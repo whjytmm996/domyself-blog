@@ -1,0 +1,302 @@
+#!/usr/bin/env node
+// DoMyself 本地后台：仅监听 127.0.0.1，零外部依赖（Node 内置模块）
+// 用法：pnpm admin  →  http://127.0.0.1:4319（可用环境变量 ADMIN_PORT 改端口）
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import { existsSync, createReadStream } from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const POSTS_DIR = path.join(ROOT, 'src', 'content', 'posts');
+const IMAGES_DIR = path.join(ROOT, 'public', 'images');
+const SITE_JSON = path.join(ROOT, 'src', 'data', 'site.json');
+const UI_HTML = path.join(ROOT, 'scripts', 'admin-ui.html');
+const PORT = Number(process.env.ADMIN_PORT || 4319);
+const HOST = '127.0.0.1';
+
+const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,80}$/i;
+const IMG_NAME_RE = /^[a-z0-9][a-z0-9._-]{0,80}$/i;
+const SITE_KEYS = ['name', 'owner', 'sign', 'bio', 'telegram', 'wechat', 'email', 'github', 'startDate'];
+
+function safePostPath(slug) {
+  if (!SLUG_RE.test(slug)) return null;
+  return path.join(POSTS_DIR, `${slug}.md`);
+}
+
+function splitFrontmatter(raw) {
+  const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  if (!m) return { fm: {}, body: raw };
+  const fm = {};
+  for (const line of m[1].split(/\r?\n/)) {
+    const kv = line.match(/^([A-Za-z_]+):\s*(.*)$/);
+    if (kv) fm[kv[1]] = kv[2].trim();
+  }
+  return { fm, body: m[2] };
+}
+
+function yamlStr(v, quote = true) {
+  const s = String(v ?? '').replace(/\r?\n/g, ' ').trim();
+  // 简单场景：含特殊字符或需要保真时用双引号
+  if (quote) return JSON.stringify(s);
+  return s;
+}
+
+function parsePostMeta(slug, raw) {
+  const { fm } = splitFrontmatter(raw);
+  return {
+    slug,
+    title: fm.title ? fm.title.replace(/^["']|["']$/g, '') : slug,
+    published: fm.published || '',
+    draft: fm.draft === 'true',
+    updatedAt: raw.length,
+  };
+}
+
+function buildPostFile(data) {
+  const tags = Array.isArray(data.tags)
+    ? data.tags.map((t) => String(t).trim()).filter(Boolean)
+    : String(data.tags || '').split(/[,，]/).map((t) => t.trim()).filter(Boolean);
+  const title = String(data.title || '').trim();
+  const description = String(data.description || '').trim();
+  if (!title) throw new Error('标题不能为空');
+  if (!description) throw new Error('摘要不能为空');
+  const published = String(data.published || '').trim() || new Date().toISOString();
+  const lines = ['---'];
+  lines.push(`title: ${yamlStr(title)}`);
+  lines.push(`published: ${published.includes('T') ? published : `${published}T09:00:00+08:00`}`);
+  lines.push(`description: ${yamlStr(description)}`);
+  if (data.cover) lines.push(`cover: ${yamlStr(String(data.cover).trim())}`);
+  lines.push(`category: ${yamlStr(String(data.category || '随笔').trim() || '随笔')}`);
+  lines.push(`tags: [${tags.map((t) => yamlStr(t)).join(', ')}]`);
+  lines.push(`pinned: ${data.pinned ? 'true' : 'false'}`);
+  lines.push(`draft: ${data.draft ? 'true' : 'false'}`);
+  lines.push('---');
+  lines.push('');
+  lines.push(String(data.body || '').replace(/\r\n/g, '\n'));
+  lines.push('');
+  return lines.join('\n');
+}
+
+function readBody(req, limit = 12 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) {
+        reject(new Error('请求体过大'));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+function json(res, code, payload) {
+  const body = JSON.stringify(payload);
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(body);
+}
+
+async function listPosts() {
+  await fs.mkdir(POSTS_DIR, { recursive: true });
+  const files = (await fs.readdir(POSTS_DIR)).filter((f) => f.endsWith('.md'));
+  const out = [];
+  for (const f of files) {
+    const raw = await fs.readFile(path.join(POSTS_DIR, f), 'utf8');
+    const { fm, body } = splitFrontmatter(raw);
+    const meta = parsePostMeta(f.replace(/\.md$/, ''), raw);
+    out.push({
+      ...meta,
+      description: (fm.description || '').replace(/^["']|["']$/g, ''),
+      category: (fm.category || '随笔').replace(/^["']|["']$/g, ''),
+      cover: (fm.cover || '').replace(/^["']|["']$/g, ''),
+      pinned: fm.pinned === 'true',
+      tags: (fm.tags || '').replace(/^\[|\]$/g, '').split(',').map((t) => t.trim().replace(/^["']|["']$/g, '')).filter(Boolean),
+      body,
+    });
+  }
+  out.sort((a, b) => String(b.published).localeCompare(String(a.published)));
+  return out;
+}
+
+function run(cmd, args, timeoutMs = 240000) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    let out = '';
+    const child = spawn(cmd, args, { cwd: ROOT, shell: true, env: { ...process.env, FORCE_COLOR: '0' } });
+    const timer = setTimeout(() => {
+      out += '\n[超时] 命令执行超过时限，已终止。\n';
+      child.kill();
+    }, timeoutMs);
+    child.stdout.on('data', (d) => (out += d.toString()));
+    child.stderr.on('data', (d) => (out += d.toString()));
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      resolve({ code, out, ms: Date.now() - started });
+    });
+    child.on('error', (err) => {
+      clearTimeout(timer);
+      resolve({ code: -1, out: out + String(err), ms: Date.now() - started });
+    });
+  });
+}
+
+// 同一时刻只允许一个发布任务
+let publishing = false;
+let lastPublish = null;
+
+async function publish(pushGit) {
+  if (publishing) return { ok: false, busy: true, log: '已有一个发布任务在运行，请稍候。' };
+  publishing = true;
+  const log = [];
+  try {
+    log.push('$ pnpm build');
+    const b = await run('pnpm', ['build']);
+    log.push(b.out.trim());
+    if (b.code !== 0) {
+      lastPublish = { ok: false, at: new Date().toISOString(), log: log.join('\n') };
+      return { ok: false, log: log.join('\n') };
+    }
+    log.push('\n$ wrangler pages deploy dist');
+    const d = await run('pnpm', ['dlx', 'wrangler', 'pages', 'deploy', 'dist', '--project-name=domyself-blog', '--branch=main', '--commit-dirty=true']);
+    log.push(d.out.trim());
+    if (d.code !== 0) {
+      lastPublish = { ok: false, at: new Date().toISOString(), log: log.join('\n') };
+      return { ok: false, log: log.join('\n') };
+    }
+    if (pushGit) {
+      log.push('\n$ git add -A && git commit && git push');
+      const stamp = new Date().toISOString().replace('T', ' ').slice(0, 16);
+      const c = await run('git', ['add', '-A']);
+      const c2 = await run('git', ['commit', '-m', `chore: update content (${stamp})`]);
+      log.push(c.out.trim(), c2.out.trim());
+      if (c2.code === 0) {
+        const p = await run('git', ['push'], 120000);
+        log.push(p.out.trim());
+      } else {
+        log.push('（没有可提交的变更，跳过 push）');
+      }
+    }
+    lastPublish = { ok: true, at: new Date().toISOString(), log: log.join('\n') };
+    return { ok: true, log: log.join('\n') };
+  } catch (err) {
+    log.push(`\n[异常] ${String(err)}`);
+    lastPublish = { ok: false, at: new Date().toISOString(), log: log.join('\n') };
+    return { ok: false, log: log.join('\n') };
+  } finally {
+    publishing = false;
+  }
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, `http://${HOST}:${PORT}`);
+    const pathname = decodeURIComponent(url.pathname);
+    const method = req.method || 'GET';
+
+    if (pathname === '/' && method === 'GET') {
+      const html = await fs.readFile(UI_HTML, 'utf8');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(html);
+      return;
+    }
+
+    // 预览 public/images 里的图片给后台用
+    if (pathname.startsWith('/images/') && method === 'GET') {
+      const name = pathname.slice('/images/'.length);
+      if (!IMG_NAME_RE.test(name)) return json(res, 400, { error: '非法文件名' });
+      const fp = path.join(IMAGES_DIR, name);
+      if (!existsSync(fp)) return json(res, 404, { error: '文件不存在' });
+      const ext = path.extname(name).toLowerCase();
+      const type = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : ext === '.gif' ? 'image/gif' : ext === '.svg' ? 'image/svg+xml' : 'image/jpeg';
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+      createReadStream(fp).pipe(res);
+      return;
+    }
+
+    if (pathname === '/api/state' && method === 'GET') {
+      const posts = await listPosts();
+      const site = JSON.parse(await fs.readFile(SITE_JSON, 'utf8'));
+      return json(res, 200, { posts, site, publishing, lastPublish });
+    }
+
+    if (pathname === '/api/site' && method === 'PUT') {
+      const data = JSON.parse(await readBody(req));
+      const current = JSON.parse(await fs.readFile(SITE_JSON, 'utf8'));
+      for (const k of SITE_KEYS) {
+        if (typeof data[k] === 'string') current[k] = data[k].trim();
+      }
+      await fs.writeFile(SITE_JSON, JSON.stringify(current, null, 2) + '\n', 'utf8');
+      return json(res, 200, { ok: true, site: current });
+    }
+
+    if (pathname === '/api/upload' && method === 'POST') {
+      const data = JSON.parse(await readBody(req));
+      const rawName = String(data.filename || '');
+      let base = path.basename(rawName).toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
+      const m = String(data.data || '').match(/^data:image\/([a-z0-9+]+);base64,(.+)$/i);
+      if (!m) return json(res, 400, { error: '只支持上传图片（jpg/png/webp/gif）' });
+      const ext = base.includes('.') ? path.extname(base) : `.${m[1] === 'jpeg' ? 'jpg' : m[1]}`;
+      if (!/\.(jpg|jpeg|png|webp|gif)$/i.test(ext)) return json(res, 400, { error: '仅支持 jpg/png/webp/gif' });
+      base = (base.slice(0, base.length - ext.length) || 'image') + ext;
+      if (!IMG_NAME_RE.test(base)) base = `img-${Date.now()}${ext}`;
+      const buf = Buffer.from(m[2], 'base64');
+      if (buf.length > 8 * 1024 * 1024) return json(res, 400, { error: '图片超过 8MB' });
+      await fs.mkdir(IMAGES_DIR, { recursive: true });
+      await fs.writeFile(path.join(IMAGES_DIR, base), buf);
+      return json(res, 200, { ok: true, url: `/images/${base}` });
+    }
+
+    const postMatch = pathname.match(/^\/api\/post\/([^/]+)$/);
+    if (postMatch) {
+      const slug = postMatch[1];
+      const fp = safePostPath(slug);
+      if (!fp) return json(res, 400, { error: 'slug 只能包含字母、数字和短横线' });
+      if (method === 'GET') {
+        if (!existsSync(fp)) return json(res, 404, { error: '文章不存在' });
+        return json(res, 200, { ok: true, raw: await fs.readFile(fp, 'utf8') });
+      }
+      if (method === 'PUT') {
+        const data = JSON.parse(await readBody(req));
+        const content = buildPostFile(data);
+        await fs.mkdir(POSTS_DIR, { recursive: true });
+        await fs.writeFile(fp, content, 'utf8');
+        return json(res, 200, { ok: true, slug, content });
+      }
+      if (method === 'DELETE') {
+        if (existsSync(fp)) await fs.unlink(fp);
+        return json(res, 200, { ok: true });
+      }
+    }
+
+    if (pathname === '/api/publish' && method === 'POST') {
+      const data = JSON.parse((await readBody(req)) || '{}');
+      const result = await publish(data.git !== false);
+      return json(res, 200, result);
+    }
+
+    return json(res, 404, { error: 'Not Found' });
+  } catch (err) {
+    return json(res, 500, { error: String(err?.message || err) });
+  }
+});
+
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`端口 ${PORT} 已被其他程序占用，请换一个： ADMIN_PORT=4320 pnpm admin`);
+  } else {
+    console.error('后台启动失败：', err);
+  }
+  process.exit(1);
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`DoMyself 本地后台已启动： http://${HOST}:${PORT}`);
+  console.log('按 Ctrl+C 停止。改动只有点击「发布上线」后才会推到线上。');
+});

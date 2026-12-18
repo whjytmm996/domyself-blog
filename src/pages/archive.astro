@@ -23,6 +23,9 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
   <div class="narrow page-body">
     <div class="panel" data-reveal>
       <p class="archive-hint">共 {posts.length} 篇 · {years.length} 个年份 · <a href="/tags/" style="color: var(--accent); font-weight: 600;">按标签浏览 →</a></p>
+      {posts.length === 0 && (
+        <p class="empty">还没有文章，第一篇正在路上。</p>
+      )}
       {years.map((year) => (
         <section class="year-group" aria-label={`${year} 年`}>
           <h2 class="year-heading"><span class="year-pill">{year}</span><span class="year-count">{byYear.get(year).length} 篇</span></h2>

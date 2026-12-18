@@ -1,4 +1,6 @@
 // 命令面板：Ctrl/⌘+K 打开，支持导航命令 + Pagefind 全文搜索
+import site from '../data/site.json';
+
 type Cmd = { label: string; hint: string; href?: string; action?: () => void };
 
 const overlay = document.getElementById('cmdk') as HTMLElement | null;
@@ -34,9 +36,9 @@ if (overlay && input && listEl) {
     { label: '标签', hint: '/tags/', href: '/tags/' },
     { label: '联系方式', hint: '/about/#contact', href: '/about/#contact' },
     { label: '关于', hint: '/about/', href: '/about/' },
-    { label: 'Telegram @Nice_598', hint: 't.me/Nice_598', href: 'https://t.me/Nice_598' },
-    { label: '复制微信号 nice598_', hint: 'wechat', action: copy('nice598_') },
-    { label: '复制邮箱 whjytmm99@gmail.com', hint: 'email', action: copy('whjytmm99@gmail.com') },
+    { label: `Telegram @${site.telegram}`, hint: `t.me/${site.telegram}`, href: `https://t.me/${site.telegram}` },
+    { label: `复制微信号 ${site.wechat}`, hint: 'wechat', action: copy(site.wechat) },
+    { label: `复制邮箱 ${site.email}`, hint: 'email', action: copy(site.email) },
     { label: '播放 / 暂停雨声', hint: 'rain', action: () => (window as any).toggleRain?.() },
     { label: '全文搜索页', hint: '/search/', href: '/search/' },
     { label: 'RSS 订阅', hint: '/rss.xml', href: '/rss.xml' },

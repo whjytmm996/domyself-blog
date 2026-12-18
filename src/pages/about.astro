@@ -1,10 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import site from '../data/site.json';
 
 const contacts = {
-  tg: 'Nice_598',
-  wx: 'nice598_',
-  mail: 'whjytmm99@gmail.com',
+  tg: site.telegram,
+  wx: site.wechat,
+  mail: site.email,
 };
 ---
 
@@ -19,8 +20,8 @@ const contacts = {
     <div class="panel about-hero-card" data-reveal>
       <img class="about-avatar" src="/images/avatar.jpg" alt="DoMyself 头像" width="96" height="96" />
       <div>
-        <h2 class="about-name">DoMyself · Bob</h2>
-        <p class="about-sign">物物而不物于物，念念而不念于念。</p>
+        <h2 class="about-name">{site.name} · {site.owner}</h2>
+        <p class="about-sign">{site.sign}</p>
         <div class="about-tags">
           <span class="chip">通信出海</span>
           <span class="chip">运维开发</span>

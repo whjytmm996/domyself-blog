@@ -34,7 +34,7 @@
   --shadow: 0 20px 55px -24px rgba(84, 66, 170, 0.42);
   --shadow-sm: 0 10px 28px -16px rgba(84, 66, 170, 0.4);
   --nav-bg: rgba(255, 255, 255, 0.66);
-  --overlay: linear-gradient(180deg, rgba(243, 240, 251, 0.04) 0%, rgba(243, 240, 251, 0.34) 34%, rgba(243, 240, 251, 0.86) 62%, #f3f0fb 100%);
+  --overlay: linear-gradient(180deg, rgba(236, 242, 255, 0.78) 0%, rgba(240, 244, 255, 0.86) 36%, rgba(243, 240, 251, 0.95) 62%, #f3f0fb 100%);
   --code-bg: rgba(34, 31, 60, 0.06);
   --btn-ink: #ffffff;
 }
@@ -52,7 +52,7 @@
   --shadow: 0 22px 60px -26px rgba(0, 0, 0, 0.75);
   --shadow-sm: 0 12px 30px -18px rgba(0, 0, 0, 0.7);
   --nav-bg: rgba(18, 21, 48, 0.66);
-  --overlay: linear-gradient(180deg, rgba(9, 11, 28, 0.06) 0%, rgba(9, 11, 28, 0.36) 38%, rgba(9, 11, 28, 0.86) 66%, #0d0f24 100%);
+  --overlay: linear-gradient(180deg, rgba(5, 9, 24, 0.1) 0%, rgba(5, 9, 24, 0.38) 38%, rgba(5, 9, 24, 0.85) 66%, #0d0f24 100%);
   --code-bg: rgba(255, 255, 255, 0.07);
 }
 
@@ -127,13 +127,17 @@ img {
 .bg-image {
   position: absolute;
   inset: -3%;
-  background: url('/images/hero-bg.jpg') center 38% / cover no-repeat;
+  background: url('/images/hero-bg.jpg') center 32% / cover no-repeat;
   transform: scale(1.04);
-  filter: saturate(1.05);
+  filter: saturate(1.06);
 }
 
 [data-theme='dark'] .bg-image {
-  filter: saturate(0.95) brightness(0.74);
+  filter: saturate(1.1) brightness(0.96);
+}
+
+[data-theme='light'] .bg-image {
+  filter: saturate(1.05) brightness(1.12);
 }
 
 .bg-veil {

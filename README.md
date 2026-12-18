@@ -1,6 +1,6 @@
 # DoMyself
 
-个人博客 · 星光玻璃（Starlight Glass）视觉。全屏原创插画壁纸 + 毛玻璃卡片 + 侧边栏组件 + 自建访问统计。
+个人博客 · 赛博雷雨夜景 + 玻璃拟态（Starlight Glass）视觉。全屏原创雨夜都市壁纸 + 斜雨粒子 + 偶发轻闪电 + 双层 Web Audio 雨声。
 
 - 线上地址：https://domyself-blog.pages.dev（暂用 Cloudflare Pages 默认域名，未绑定自定义域名）
 - 仓库：https://github.com/whjytmm996/domyself-blog
@@ -19,7 +19,24 @@ pnpm build    # 输出 dist/ 并自动生成 pagefind 搜索索引
 pnpm preview  # 预览构建产物（不含 /api/views 函数）
 pnpm index    # 仅重建搜索索引（改完 dist 后手动用）
 pnpm deploy   # 构建并发布到 Cloudflare Pages（需本机已 wrangler login）
+pnpm admin    # 本地可视化后台 → http://127.0.0.1:4319（端口可用 ADMIN_PORT 改）
 ```
+
+## 本地后台（admin）
+
+`pnpm admin` 启动仅监听 `127.0.0.1` 的本地后台（`scripts/admin.mjs` + `scripts/admin-ui.html`，零外部依赖）：
+
+- **文章**：新建 / 编辑 / 删除 `src/content/posts/*.md`（标题、日期、分类、标签、摘要、封面、草稿/置顶、Markdown 正文），编辑器内可上传图片到 `public/images/` 并自动插入
+- **站点设置**：可视化改 `src/data/site.json`（站点名、站长、签名、简介、TG / 微信 / 邮箱 / GitHub、开始计时时间）
+- **发布上线**：一键执行 `pnpm build` → `wrangler pages deploy`，可选同步 `git commit + push`
+- 后台只改本地文件；不点「发布上线」不会影响线上。默认端口 `4319`（`4310` 可能被本机其他程序占用）
+
+## 站点配置与内容
+
+- 站点资料集中在 `src/data/site.json`（首页 Hero、关于页、侧边栏、命令面板都从这里读）
+- 示例文章已全部清空；首页 / 归档 / 侧边栏 / 分类标签均有空状态文案
+- 背景：`public/images/hero-bg.jpg`（赛博雷雨都市夜景，1920×1080），叠层在 `src/styles/global.css` 的 `--overlay` / `.bg-image`，默认暗色主题
+- 雨声电台：Web Audio 双层滤波白噪声（低频 520Hz lowpass + 高频 1.1k–6.5kHz bandpass），诊断：播放后 `<html data-rain-rms>` > 0 且 `data-rain-state=running` 即表示有真实音频信号输出
 
 ## 页面与功能
 
@@ -48,6 +65,9 @@ pnpm dlx wrangler d1 execute domyself-views --remote --command "DELETE FROM coun
 functions/api/views.js     访问统计 API（Pages Functions + D1）
 wrangler.toml              Pages 配置与 D1 绑定
 public/images/             原创插画素材（Hero 壁纸、头像、吉祥物、文章封面）
+scripts/admin.mjs          本地 admin 后台服务（Node 内置模块，仅 127.0.0.1）
+scripts/admin-ui.html      本地 admin 后台前端
+src/data/site.json         站点可配置资料（名称/签名/联系方式/开始时间）
 src/
 ├── components/PostList.astro  封面文章卡片列表
 ├── components/Sidebar.astro   侧边栏组件（联系我 / 统计 / 一言 / 日历 / 雨声电台）

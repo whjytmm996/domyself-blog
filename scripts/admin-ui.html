@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DoMyself 本地后台</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d0f24; --panel:rgba(22,26,54,.86); --line:rgba(255,255,255,.1); --text:#eef1ff; --muted:#98a2c7; --accent:#7c6cff; --ok:#34d399; --bad:#f87171; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; background: radial-gradient(circle at 20% 0%, #1b1f50, var(--bg) 60%); color: var(--text); min-height: 100vh; }
+  header { display:flex; align-items:center; gap:14px; padding:14px 22px; border-bottom:1px solid var(--line); background:rgba(13,15,36,.7); backdrop-filter: blur(10px); position:sticky; top:0; z-index:5; }
+  header b { font-size:16px; letter-spacing:.3px; }
+  header .hint { color: var(--muted); font-size:12px; }
+  nav { display:flex; gap:6px; margin-left:auto; }
+  nav button { background:transparent; border:1px solid transparent; color:var(--muted); padding:7px 14px; border-radius:10px; cursor:pointer; font-size:13px; }
+  nav button.active { background:rgba(124,108,255,.18); border-color:rgba(124,108,255,.45); color:#fff; }
+  main { padding: 18px 22px 40px; max-width: 1320px; margin: 0 auto; }
+  .view { display:none; } .view.active { display:block; }
+  .grid { display:grid; grid-template-columns: 280px 1fr; gap: 16px; align-items:start; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .post-item { padding:10px 12px; border-radius:10px; border:1px solid transparent; cursor:pointer; margin-bottom:6px; }
+  .post-item:hover { background:rgba(255,255,255,.05); }
+  .post-item.active { background:rgba(124,108,255,.16); border-color:rgba(124,108,255,.4); }
+  .post-item .t { font-size:13.5px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .post-item .m { font-size:11.5px; color:var(--muted); margin-top:3px; }
+  .badge { display:inline-block; font-size:10.5px; padding:1px 6px; border-radius:6px; background:rgba(255,255,255,.12); margin-left:5px; }
+  .badge.draft { background:rgba(250,204,21,.2); color:#facc15; }
+  .badge.pin { background:rgba(52,211,153,.2); color:#34d399; }
+  label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
+  input, textarea, select { width:100%; background:rgba(9,11,28,.7); color:var(--text); border:1px solid var(--line); border-radius:9px; padding:9px 11px; font-size:13.5px; font-family:inherit; }
+  input:focus, textarea:focus { outline:none; border-color:rgba(124,108,255,.7); }
+  textarea.body { min-height: 380px; resize:vertical; font-family: ui-monospace, "JetBrains Mono", Consolas, monospace; line-height:1.65; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; } .row > div { flex:1; min-width:180px; }
+  .checks { display:flex; gap:18px; margin:12px 0 4px; } .checks label { display:flex; align-items:center; gap:6px; margin:0; color:var(--text); } .checks input { width:auto; }
+  .actions { display:flex; gap:10px; align-items:center; margin-top:14px; flex-wrap:wrap; }
+  button.btn { border:1px solid var(--line); background:rgba(255,255,255,.07); color:var(--text); padding:9px 16px; border-radius:10px; cursor:pointer; font-size:13.5px; }
+  button.btn:hover { background:rgba(255,255,255,.12); }
+  button.btn.primary { background:linear-gradient(120deg,#5b4bff,#0ea5c9); border:none; font-weight:600; }
+  button.btn.danger { color:#fca5a5; border-color:rgba(248,113,113,.35); }
+  button.btn:disabled { opacity:.5; cursor:not-allowed; }
+  .msg { font-size:12.5px; color:var(--muted); }
+  .msg.ok { color:var(--ok); } .msg.bad { color:var(--bad); }
+  pre.log { background:#070918; border:1px solid var(--line); border-radius:12px; padding:14px; font-size:12px; line-height:1.55; max-height:520px; overflow:auto; white-space:pre-wrap; word-break:break-all; margin:12px 0 0; }
+  .muted { color:var(--muted); font-size:12.5px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <b>🛠 DoMyself 本地后台</b>
+  <span class="hint">只在本机 127.0.0.1 运行 · 改动需点「发布上线」才推送到 pages.dev</span>
+  <nav>
+    <button data-tab="posts" class="active">文章</button>
+    <button data-tab="site">站点设置</button>
+    <button data-tab="publish">发布上线</button>
+  </nav>
+</header>
+<main>
+  <!-- 文章 -->
+  <section class="view active" id="view-posts">
+    <div class="grid">
+      <div class="card">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+          <b style="font-size:14px;">文章列表</b>
+          <button class="btn primary" id="newPost" style="padding:6px 11px; font-size:12.5px;">＋ 新建</button>
+        </div>
+        <div id="postList"><div class="muted">加载中…</div></div>
+      </div>
+      <div class="card">
+        <div id="editorEmpty" class="muted">左侧选择一篇文章，或点「＋ 新建」。</div>
+        <div id="editor" style="display:none;">
+          <div class="row">
+            <div><label>Slug（文件名 / 文章 URL，仅字母数字短横线）</label><input id="f-slug" /></div>
+            <div><label>标题</label><input id="f-title" /></div>
+          </div>
+          <div class="row">
+            <div><label>发布日期（YYYY-MM-DD 或完整 ISO）</label><input id="f-published" placeholder="2026-12-18" /></div>
+            <div><label>分类</label><input id="f-category" placeholder="随笔" /></div>
+            <div><label>标签（英文逗号分隔）</label><input id="f-tags" placeholder="运维, 生活" /></div>
+          </div>
+          <label>摘要</label><input id="f-description" placeholder="一两句话概括本文" />
+          <label>封面图路径（可选，留空用默认封面）</label><input id="f-cover" placeholder="/images/cover-framework.jpg" />
+          <div class="checks">
+            <label><input type="checkbox" id="f-pinned" />置顶</label>
+            <label><input type="checkbox" id="f-draft" />草稿（不公开显示）</label>
+          </div>
+          <label>正文（Markdown）</label>
+          <textarea id="f-body" class="body" placeholder="支持 Markdown 语法，例如 ## 小标题、**加粗**、列表、代码块..."></textarea>
+          <div class="actions">
+            <button class="btn primary" id="savePost">保存</button>
+            <button class="btn danger" id="deletePost">删除</button>
+            <label class="btn" style="margin:0; cursor:pointer; color:var(--text);">上传图片 <input type="file" id="uploadImg" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" /></label>
+            <span class="msg" id="postMsg"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 站点设置 -->
+  <section class="view" id="view-site">
+    <div class="card" style="max-width:760px;">
+      <div class="row">
+        <div><label>站点名称（name）</label><input id="s-name" /></div>
+        <div><label>站长称呼（owner）</label><input id="s-owner" /></div>
+      </div>
+      <label>签名 / 签名档（sign）</label><input id="s-sign" />
+      <label>简介（bio）</label><input id="s-bio" />
+      <div class="row">
+        <div><label>Telegram 用户名（不带 @）</label><input id="s-telegram" /></div>
+        <div><label>微信号</label><input id="s-wechat" /></div>
+      </div>
+      <div class="row">
+        <div><label>邮箱</label><input id="s-email" /></div>
+        <div><label>GitHub 用户名</label><input id="s-github" /></div>
+      </div>
+      <label>开始计时时间（ISO，用于页脚“已运行”）</label><input id="s-startDate" />
+      <div class="actions">
+        <button class="btn primary" id="saveSite">保存设置</button>
+        <span class="msg" id="siteMsg"></span>
+      </div>
+      <p class="muted" style="margin-top:10px;">保存只改本地文件；到「发布上线」点一下才会生效到线上。</p>
+    </div>
+  </section>
+
+  <!-- 发布 -->
+  <section class="view" id="view-publish">
+    <div class="card" style="max-width:900px;">
+      <b style="font-size:14px;">一键发布</b>
+      <p class="muted" style="margin:8px 0 0;">依次执行：<code>pnpm build</code> → <code>wrangler pages deploy</code> → （可选）git 提交并推送 GitHub。</p>
+      <div class="checks"><label><input type="checkbox" id="pushGit" checked />同时提交并推送到 GitHub</label></div>
+      <div class="actions">
+        <button class="btn primary" id="publishBtn">发布上线</button>
+        <span class="msg" id="pubMsg"></span>
+      </div>
+      <pre class="log" id="pubLog">尚未发布。</pre>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let state = { posts: [], site: {}, publishing: false, lastPublish: null };
+let currentSlug = null;
+
+async function api(url, opts) {
+  const res = await fetch(url, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+  return data;
+}
+
+function splitFrontmatter(raw) {
+  const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  const fm = {};
+  let body = raw;
+  if (m) {
+    body = m[2];
+    for (const line of m[1].split(/\r?\n/)) {
+      const kv = line.match(/^([A-Za-z_]+):\s*(.*)$/);
+      if (kv) {
+        let v = kv[2].trim();
+        if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+          try { v = v.startsWith('"') ? JSON.parse(v) : v.slice(1, -1); } catch { v = v.slice(1, -1); }
+        }
+        fm[kv[1]] = v;
+      }
+    }
+  }
+  return { fm, body };
+}
+
+function parseTags(v) {
+  const s = String(v || '').trim();
+  if (!s) return [];
+  return s.replace(/^\[|\]$/g, '').split(',').map((t) => t.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function renderList() {
+  const box = $('postList');
+  if (!state.posts.length) { box.innerHTML = '<div class="muted">还没有文章，点「＋ 新建」写第一篇。</div>'; return; }
+  box.innerHTML = state.posts.map((p) => `
+    <div class="post-item ${p.slug === currentSlug ? 'active' : ''}" data-slug="${esc(p.slug)}">
+      <div class="t">${esc(p.title)}${p.pinned ? '<span class="badge pin">置顶</span>' : ''}${p.draft ? '<span class="badge draft">草稿</span>' : ''}</div>
+      <div class="m">${esc(String(p.published).slice(0, 10))} · ${esc(p.category)}</div>
+    </div>`).join('');
+  box.querySelectorAll('.post-item').forEach((el) => el.addEventListener('click', () => openPost(el.dataset.slug)));
+}
+
+function showEditor(show) {
+  $('editor').style.display = show ? '' : 'none';
+  $('editorEmpty').style.display = show ? 'none' : '';
+}
+
+async function openPost(slug) {
+  currentSlug = slug;
+  renderList();
+  $('postMsg').textContent = '';
+  try {
+    const { raw } = await api('/api/post/' + encodeURIComponent(slug));
+    const { fm, body } = splitFrontmatter(raw);
+    $('f-slug').value = slug; $('f-slug').disabled = true;
+    $('f-title').value = fm.title || '';
+    $('f-published').value = (fm.published || '').replace(/^"|"$/g, '');
+    $('f-category').value = fm.category || '随笔';
+    $('f-tags').value = parseTags(fm.tags).join(', ');
+    $('f-description').value = fm.description || '';
+    $('f-cover').value = fm.cover || '';
+    $('f-pinned').checked = fm.pinned === 'true';
+    $('f-draft').checked = fm.draft === 'true';
+    $('f-body').value = body.replace(/^\n+/, '');
+    showEditor(true);
+  } catch (e) { $('postMsg').textContent = '打开失败：' + e.message; $('postMsg').className = 'msg bad'; }
+}
+
+function newPost() {
+  currentSlug = null;
+  renderList();
+  $('postMsg').textContent = '';
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  $('f-slug').value = ''; $('f-slug').disabled = false;
+  $('f-title').value = ''; $('f-published').value = today;
+  $('f-category').value = '随笔'; $('f-tags').value = '';
+  $('f-description').value = ''; $('f-cover').value = '';
+  $('f-pinned').checked = false; $('f-draft').checked = false;
+  $('f-body').value = '';
+  showEditor(true);
+  $('f-title').focus();
+}
+
+async function savePost() {
+  const msg = $('postMsg');
+  const slug = $('f-slug').value.trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]{0,80}$/.test(slug)) { msg.textContent = 'Slug 只能用小写字母、数字、短横线，且以字母数字开头'; msg.className = 'msg bad'; return; }
+  const payload = {
+    title: $('f-title').value, description: $('f-description').value,
+    published: $('f-published').value, category: $('f-category').value,
+    tags: $('f-tags').value, cover: $('f-cover').value.trim(),
+    pinned: $('f-pinned').checked, draft: $('f-draft').checked,
+    body: $('f-body').value,
+  };
+  msg.textContent = '保存中…'; msg.className = 'msg';
+  try {
+    await api('/api/post/' + encodeURIComponent(slug), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    msg.textContent = '已保存到本地（记得去「发布上线」）'; msg.className = 'msg ok';
+    await refresh();
+    renderList();
+  } catch (e) { msg.textContent = '保存失败：' + e.message; msg.className = 'msg bad'; }
+}
+
+async function deletePost() {
+  if (!currentSlug) return;
+  if (!confirm(`确定删除文章 ${currentSlug} 吗？（只删本地文件，未发布前不影响线上）`)) return;
+  try {
+    await api('/api/post/' + encodeURIComponent(currentSlug), { method: 'DELETE' });
+    currentSlug = null; showEditor(false); await refresh(); renderList();
+  } catch (e) { alert('删除失败：' + e.message); }
+}
+
+async function uploadImage(ev) {
+  const file = ev.target.files?.[0]; ev.target.value = '';
+  if (!file) return;
+  const msg = $('postMsg');
+  msg.textContent = '上传中…'; msg.className = 'msg';
+  const dataUrl = await new Promise((resolve, reject) => {
+    const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(file);
+  });
+  try {
+    const res = await api('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename: file.name, data: dataUrl }) });
+    const ta = $('f-body');
+    const insert = `\n![图片描述](${res.url})\n`;
+    const start = ta.selectionStart ?? ta.value.length;
+    ta.value = ta.value.slice(0, start) + insert + ta.value.slice(start);
+    ta.focus();
+    msg.textContent = '图片已上传并插入正文：' + res.url; msg.className = 'msg ok';
+  } catch (e) { msg.textContent = '上传失败：' + e.message; msg.className = 'msg bad'; }
+}
+
+function fillSite(site) {
+  for (const k of ['name', 'owner', 'sign', 'bio', 'telegram', 'wechat', 'email', 'github', 'startDate']) $('s-' + k).value = site[k] || '';
+}
+
+async function saveSite() {
+  const msg = $('siteMsg');
+  const payload = {};
+  for (const k of ['name', 'owner', 'sign', 'bio', 'telegram', 'wechat', 'email', 'github', 'startDate']) payload[k] = $('s-' + k).value;
+  msg.textContent = '保存中…'; msg.className = 'msg';
+  try {
+    const res = await api('/api/site', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    state.site = res.site;
+    msg.textContent = '已保存到本地（记得去「发布上线」）'; msg.className = 'msg ok';
+  } catch (e) { msg.textContent = '保存失败：' + e.message; msg.className = 'msg bad'; }
+}
+
+async function publishNow() {
+  const btn = $('publishBtn'); const msg = $('pubMsg'); const log = $('pubLog');
+  btn.disabled = true; msg.textContent = '正在构建并部署，通常 30~90 秒，别关页面…'; msg.className = 'msg';
+  log.textContent = '执行中…';
+  try {
+    const res = await api('/api/publish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ git: $('pushGit').checked }) });
+    log.textContent = res.log || '(无输出)';
+    if (res.ok) { msg.textContent = '发布成功！线上地址：https://domyself-blog.pages.dev（CDN 可能有几十秒缓存）'; msg.className = 'msg ok'; }
+    else { msg.textContent = res.busy ? '已有发布任务在运行，请稍候。' : '发布失败，请查看下方日志。'; msg.className = 'msg bad'; }
+  } catch (e) { msg.textContent = '发布异常：' + e.message; msg.className = 'msg bad'; }
+  finally { btn.disabled = false; }
+}
+
+async function refresh() {
+  state = await api('/api/state');
+  fillSite(state.site);
+  if (state.lastPublish) $('pubLog').textContent = state.lastPublish.log;
+  if (state.publishing) { $('publishBtn').disabled = true; $('pubMsg').textContent = '后台有发布任务正在运行…'; }
+}
+
+document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + b.dataset.tab));
+}));
+$('newPost').addEventListener('click', newPost);
+$('savePost').addEventListener('click', savePost);
+$('deletePost').addEventListener('click', deletePost);
+$('uploadImg').addEventListener('change', uploadImage);
+$('saveSite').addEventListener('click', saveSite);
+$('publishBtn').addEventListener('click', publishNow);
+
+refresh().then(renderList).catch((e) => { $('postList').innerHTML = '<div class="msg bad">加载失败：' + esc(e.message) + '</div>'; });
+</script>
+</body>
+</html>

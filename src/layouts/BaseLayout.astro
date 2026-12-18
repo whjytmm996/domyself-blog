@@ -2,6 +2,7 @@
 import '@fontsource-variable/jetbrains-mono';
 import '@fontsource-variable/space-grotesk';
 import '../styles/global.css';
+import site from '../data/site.json';
 
 interface Props {
   title?: string;
@@ -10,12 +11,12 @@ interface Props {
 }
 
 const { title, description = '物物而不物于物，念念而不念于念。这里是 DoMyself 的小站。', active } = Astro.props;
-const siteName = 'DoMyself';
+const siteName = site.name;
 const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代码、运维与生活`;
 ---
 
 <!doctype html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="dark" data-start={site.startDate}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -38,7 +39,7 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
           if (p.get('self') === '0') localStorage.removeItem('ds_owner');
           if (localStorage.getItem('ds_owner') === '1') d.classList.add('is-owner');
           var t = localStorage.getItem('theme');
-          if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          if (!t) t = 'dark';
           d.dataset.theme = t;
         } catch (e) {}
       })();
@@ -278,7 +279,7 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
           var io = new IntersectionObserver(
             function (entries) {
               entries.forEach(function (en) {
-                if (en.isIntersecting || en.boundingRect.top < 0) {
+                if (en.isIntersecting || en.boundingClientRect.top < 0) {
                   en.target.classList.add('is-in');
                   io.unobserve(en.target);
                 }
@@ -299,7 +300,7 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
         els.forEach(function (el) { el.textContent = g; });
       })();
 
-      // ===== 背景飘落粒子（花瓣 / 星屑） =====
+      // ===== 背景雨幕（斜雨 + 偶尔远处闪电微光） =====
       (function () {
         var canvas = document.getElementById('fx');
         if (!canvas) return;
@@ -308,8 +309,7 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
         var ctx = canvas.getContext('2d');
         if (!ctx) return;
         var w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
-        var colors = ['rgba(255,170,205,0.75)', 'rgba(255,225,240,0.8)', 'rgba(160,225,255,0.65)', 'rgba(255,245,210,0.8)'];
-        var parts = [];
+        var drops = [];
         function resize() {
           w = canvas.clientWidth;
           h = canvas.clientHeight;
@@ -318,48 +318,52 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
         function make(initial) {
+          var depth = Math.random();
           return {
-            x: Math.random() * w,
-            y: initial ? Math.random() * h : -12,
-            r: 2.6 + Math.random() * 4.2,
-            vy: 0.25 + Math.random() * 0.55,
-            vx: -0.18 + Math.random() * 0.36,
-            a: Math.random() * Math.PI * 2,
-            va: (-0.5 + Math.random()) * 0.02,
-            c: colors[Math.floor(Math.random() * colors.length)],
-            sw: 0.4 + Math.random() * 0.8,
-            ph: Math.random() * Math.PI * 2
+            x: Math.random() * (w + 120) - 60,
+            y: initial ? Math.random() * h : -30 - Math.random() * 60,
+            len: 10 + depth * 22,
+            sp: 6 + depth * 11,
+            vx: -(1.2 + depth * 1.8),
+            a: 0.1 + depth * 0.26,
+            lw: 0.7 + depth * 0.9
           };
         }
         resize();
-        var count = Math.min(34, Math.max(14, Math.round(w / 46)));
-        for (var i = 0; i < count; i++) parts.push(make(true));
-        window.addEventListener('resize', function () {
-          resize();
-          parts.forEach(function (p) { if (p.x > w) p.x = Math.random() * w; if (p.y > h) p.y = Math.random() * h; });
-        });
-        var t = 0;
+        var count = Math.min(95, Math.max(36, Math.round(w / 12)));
+        for (var i = 0; i < count; i++) drops.push(make(true));
+        window.addEventListener('resize', function () { resize(); });
+        // 远处闪电：偶发、极轻，不抢内容
+        var flash = 0, nextFlash = 4 + Math.random() * 7;
         function tick() {
-          t += 0.016;
           ctx.clearRect(0, 0, w, h);
-          for (var i = 0; i < parts.length; i++) {
-            var p = parts[i];
-            p.y += p.vy;
-            p.x += p.vx + Math.sin(t * p.sw + p.ph) * 0.25;
-            p.a += p.va;
-            if (p.y > h + 14 || p.x < -20 || p.x > w + 20) {
-              parts[i] = make(false);
-              parts[i].x = Math.random() * w;
+          for (var i = 0; i < drops.length; i++) {
+            var d = drops[i];
+            d.x += d.vx;
+            d.y += d.sp;
+            if (d.y > h + 30 || d.x < -80) {
+              drops[i] = make(false);
+              drops[i].x = Math.random() * (w + 120);
               continue;
             }
-            ctx.save();
-            ctx.translate(p.x, p.y);
-            ctx.rotate(p.a);
             ctx.beginPath();
-            ctx.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2);
-            ctx.fillStyle = p.c;
-            ctx.fill();
-            ctx.restore();
+            ctx.strokeStyle = 'rgba(170, 215, 255, ' + d.a.toFixed(3) + ')';
+            ctx.lineWidth = d.lw;
+            ctx.lineCap = 'round';
+            ctx.moveTo(d.x, d.y);
+            ctx.lineTo(d.x - d.vx * (d.len / d.sp) * 2.2, d.y - d.len);
+            ctx.stroke();
+          }
+          if (flash > 0.002) {
+            ctx.fillStyle = 'rgba(170, 210, 255, ' + (flash * 0.35).toFixed(3) + ')';
+            ctx.fillRect(0, 0, w, h);
+            flash *= 0.86;
+          } else {
+            nextFlash -= 0.016;
+            if (nextFlash <= 0) {
+              flash = 0.55;
+              nextFlash = 9 + Math.random() * 12;
+            }
           }
           requestAnimationFrame(tick);
         }
@@ -370,7 +374,8 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
       (function () {
         var el = document.getElementById('run-time');
         if (!el) return;
-        var start = new Date('2026-12-16T00:00:00+08:00').getTime();
+        var start = new Date(document.documentElement.dataset.start || '2026-12-16T00:00:00+08:00').getTime();
+        if (!isFinite(start)) start = Date.now();
         function pad(n) { return n < 10 ? '0' + n : '' + n; }
         function update() {
           var diff = Math.max(0, Date.now() - start);
@@ -520,7 +525,7 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
 
       // ===== 雨声电台（Web Audio 实时合成，无外部音频） =====
       (function () {
-        var ctx = null, src = null, gain = null, playing = false;
+        var ctx = null, master = null, playing = false, analyser = null, timeData = null;
         function build() {
           var AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return false;
@@ -529,27 +534,44 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
           var len = ctx.sampleRate * 3;
           var buf = ctx.createBuffer(1, len, ctx.sampleRate);
           var data = buf.getChannelData(0);
-          var last = 0;
-          for (var i = 0; i < len; i++) {
-            var white = Math.random() * 2 - 1;
-            last = (last + 0.02 * white) / 1.02;
-            data[i] = last * 3.2 + white * 0.25;
-          }
-          src = ctx.createBufferSource();
+          for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          var src = ctx.createBufferSource();
           src.buffer = buf;
           src.loop = true;
+
+          master = ctx.createGain();
+          master.gain.value = 0;
+
+          // 低频雨幕（滚动感）
           var lp = ctx.createBiquadFilter();
           lp.type = 'lowpass';
-          lp.frequency.value = 1100;
+          lp.frequency.value = 520;
+          lp.Q.value = 0.6;
+          var rumble = ctx.createGain();
+          rumble.gain.value = 0.15;
+          src.connect(lp);
+          lp.connect(rumble);
+          rumble.connect(master);
+
+          // 高频雨丝（沙沙声）
           var hp = ctx.createBiquadFilter();
           hp.type = 'highpass';
-          hp.frequency.value = 180;
-          gain = ctx.createGain();
-          gain.gain.value = 0;
+          hp.frequency.value = 1100;
+          var lp2 = ctx.createBiquadFilter();
+          lp2.type = 'lowpass';
+          lp2.frequency.value = 6500;
+          var hiss = ctx.createGain();
+          hiss.gain.value = 0.055;
           src.connect(hp);
-          hp.connect(lp);
-          lp.connect(gain);
-          gain.connect(ctx.destination);
+          hp.connect(lp2);
+          lp2.connect(hiss);
+          hiss.connect(master);
+
+          analyser = ctx.createAnalyser();
+          analyser.fftSize = 512;
+          timeData = new Float32Array(analyser.fftSize);
+          master.connect(analyser);
+          analyser.connect(ctx.destination);
           src.start(0);
           return true;
         }
@@ -571,12 +593,41 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
             return;
           }
           if (ctx.state === 'suspended') ctx.resume();
-          var target = playing ? 0 : 0.16;
           playing = !playing;
           var t = ctx.currentTime;
-          gain.gain.cancelScheduledValues(t);
-          gain.gain.setTargetAtTime(target, t, 0.35);
+          master.gain.cancelScheduledValues(t);
+          master.gain.setTargetAtTime(playing ? 1 : 0, t, 0.35);
           setUI();
+          if (playing) startMeter();
+        };
+        // 实时信号电平：写入 <html data-rain-rms> 供诊断（也用于页面上的音量律动）
+        var meterTimer = null;
+        function startMeter() {
+          if (meterTimer) return;
+          meterTimer = setInterval(function () {
+            if (!analyser || !ctx || !timeData) return;
+            analyser.getFloatTimeDomainData(timeData);
+            var sum = 0;
+            for (var k = 0; k < timeData.length; k++) sum += timeData[k] * timeData[k];
+            var rms = Math.sqrt(sum / timeData.length);
+            document.documentElement.dataset.rainRms = rms.toFixed(4);
+            document.documentElement.dataset.rainState = ctx.state;
+            document.documentElement.dataset.rainGain = (master ? master.gain.value : 0).toFixed(3);
+            if (!playing) {
+              clearInterval(meterTimer);
+              meterTimer = null;
+            }
+          }, 250);
+        }
+        // 诊断接口：rms > 0 表示确实有音频信号输出（可在控制台执行 __rainDebug()）
+        window.__rainDebug = function () {
+          if (!analyser || !ctx || !playing || !timeData) {
+            return { playing: playing, ctxState: ctx ? ctx.state : 'none', rms: 0 };
+          }
+          analyser.getFloatTimeDomainData(timeData);
+          var sum = 0;
+          for (var i = 0; i < timeData.length; i++) sum += timeData[i] * timeData[i];
+          return { playing: playing, ctxState: ctx.state, masterGain: master.gain.value, rms: Math.sqrt(sum / timeData.length) };
         };
         var ids = ['rain-top-btn', 'rain-btn'];
         ids.forEach(function (id) {

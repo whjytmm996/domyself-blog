@@ -9,6 +9,7 @@
     "index": "pagefind --site dist",
     "preview": "astro preview",
     "deploy": "pnpm build && pnpm dlx wrangler pages deploy dist --project-name=domyself-blog --branch=main",
+    "admin": "node scripts/admin.mjs",
     "check": "astro check"
   },
   "dependencies": {
