@@ -8,6 +8,7 @@
     "build": "astro build && pagefind --site dist",
     "index": "pagefind --site dist",
     "preview": "astro preview",
+    "deploy": "pnpm build && pnpm dlx wrangler pages deploy dist --project-name=domyself-blog --branch=main",
     "check": "astro check"
   },
   "dependencies": {
