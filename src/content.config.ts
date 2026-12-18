@@ -7,6 +7,7 @@ const posts = defineCollection({
     title: z.string(),
     published: z.coerce.date(),
     description: z.string(),
+    cover: z.string().default('/images/cover-framework.jpg'),
     category: z.string().default('随笔'),
     tags: z.array(z.string()).default([]),
     pinned: z.boolean().default(false),

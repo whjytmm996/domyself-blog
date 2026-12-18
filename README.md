@@ -1,9 +1,10 @@
 # DoMyself
 
-个人博客，Astro 7 静态站 + 工程终端风格。
+个人博客 · 星光玻璃（Starlight Glass）视觉。全屏原创插画壁纸 + 毛玻璃卡片 + 侧边栏组件 + 自建访问统计。
 
 - 线上地址：https://domyself-blog.pages.dev（暂用 Cloudflare Pages 默认域名，未绑定自定义域名）
 - 仓库：https://github.com/whjytmm996/domyself-blog
+- 联系方式（已上线在首页 Hero、侧边栏、关于页、页脚）：Telegram [@Nice_598](https://t.me/Nice_598) · 微信 `nice598_`（点击复制） · 邮箱 `whjytmm99@gmail.com`
 
 ## 本地命令
 
@@ -15,40 +16,48 @@
 pnpm install
 pnpm dev      # 本地开发 http://localhost:4321
 pnpm build    # 输出 dist/ 并自动生成 pagefind 搜索索引
-pnpm preview  # 预览构建产物
+pnpm preview  # 预览构建产物（不含 /api/views 函数）
 pnpm index    # 仅重建搜索索引（改完 dist 后手动用）
 pnpm deploy   # 构建并发布到 Cloudflare Pages（需本机已 wrangler login）
 ```
 
-## 交互
+## 页面与功能
 
-- `Ctrl/⌘ + K`：命令面板（导航命令 + Pagefind 全文搜索，↑↓ 选择，Enter 打开，Esc 关闭）
-- `/search/`：Pagefind 搜索页（仅构建后可用，dev 模式下无索引）
-- 归档页：`↑ ↓` 或 `j k` 移动，`Enter` 打开
-- 文章页：顶部阅读进度条、代码块一键复制
-- 深浅色切换，选择存入 localStorage
+- 首页：全屏壁纸 Hero（问候语、头像、三条联系方式胶囊、社交 Dock、吉祥物、飘落粒子 Canvas）
+- 侧边栏：联系我 / 站点统计（实时访问）/ 今日一言 / 日历与时间进度 / 分类标签 / 雨声电台（Web Audio 实时合成，无音频文件）
+- 子页面：`/archive/`、`/tags/`、`/categories/`、`/search/`、`/about/#contact`、`/posts/[slug]/`、404、RSS、sitemap
+- 交互：`Ctrl/⌘ + K` 命令面板（导航 + 联系方式 + Pagefind 全文搜索）；归档页 `↑ ↓` / `j k` 移动、`Enter` 打开；文章页顶部阅读进度条、代码块一键复制；深浅色切换（记忆到 localStorage）
+- 移动端：悬浮底部 Dock（首页滑出 Hero 后出现）；联系方式在 Hero 中为纵向大按钮
+
+## 访问统计（自建，不依赖第三方）
+
+- 入口：`functions/api/views.js`（Cloudflare Pages Functions）+ D1 数据库 `domyself-views`（绑定名 `DB`，见 `wrangler.toml`）
+- 表结构：`counters(key TEXT PRIMARY KEY, count INTEGER)`、`visitors(id TEXT PRIMARY KEY, first_seen TEXT, last_seen TEXT)`
+- 指标：今日访客 / 今日访问 / 本站访客（按浏览器本地 ID 去重）/ 本站访问 / 本页浏览
+- 站长模式（本人访问不计入）：访问一次 `https://domyself-blog.pages.dev/?self=1`，该浏览器会写入 `localStorage.ds_owner=1` 并永久跳过计数（页脚显示「站长模式 · 不计入访问」）；访问 `?self=0` 取消
+- 数据查看/清零示例：
+
+```bash
+pnpm dlx wrangler d1 execute domyself-views --remote --command "SELECT * FROM counters ORDER BY count DESC"
+pnpm dlx wrangler d1 execute domyself-views --remote --command "DELETE FROM counters; DELETE FROM visitors;"
+```
 
 ## 目录结构
 
 ```
+functions/api/views.js     访问统计 API（Pages Functions + D1）
+wrangler.toml              Pages 配置与 D1 绑定
+public/images/             原创插画素材（Hero 壁纸、头像、吉祥物、文章封面）
 src/
-├── components/PostList.astro  文章列表组件
+├── components/PostList.astro  封面文章卡片列表
+├── components/Sidebar.astro   侧边栏组件（联系我 / 统计 / 一言 / 日历 / 雨声电台）
 ├── content/posts/       Markdown 文章
-├── layouts/BaseLayout.astro
-├── lib/posts.ts         文章排序、阅读时长、标签/分类统计与链接
-├── pages/
-│   ├── index.astro      首页
-│   ├── archive.astro    归档（含键盘导航）
-│   ├── tags/            标签索引 + /tags/[tag]/
-│   ├── categories/      分类索引 + /categories/[category]/
-│   ├── search.astro     Pagefind 搜索页
-│   ├── posts/[...slug].astro   文章详情（进度条、复制代码、上下篇）
-│   ├── about.astro
-│   ├── 404.astro
-│   └── rss.xml.js
+├── layouts/BaseLayout.astro   全局壳：背景舞台、顶栏、页脚、移动 Dock、命令面板、统计与交互脚本
+├── lib/posts.ts         文章排序、阅读时长、字数、标签/分类统计与链接
+├── pages/               首页、归档、标签、分类、搜索、文章页、关于、404、rss
 ├── scripts/palette.ts   命令面板 Ctrl/⌘+K
-├── styles/global.css    design tokens 与全局样式
-└── content.config.ts    文章 schema
+├── styles/global.css    星光玻璃 design tokens 与全局样式
+└── content.config.ts    文章 schema（含 cover 封面字段）
 ```
 
 ## 新增文章
@@ -60,6 +69,7 @@ src/
 title: 标题
 published: 2026-12-18
 description: 一句话摘要
+cover: /images/cover-framework.jpg   # 可选，放 public/images/
 category: 随笔
 tags: [标签]
 pinned: false
@@ -75,11 +85,11 @@ draft: false
 pnpm deploy
 ```
 
-等价于 `pnpm build && pnpm dlx wrangler pages deploy dist --project-name=domyself-blog --branch=main`。
+等价于 `pnpm build && pnpm dlx wrangler pages deploy dist --project-name=domyself-blog --branch=main`（`wrangler.toml` 已声明 `pages_build_output_dir = "dist"` 与 D1 绑定，functions 会自动打包上传）。
 
 - 仓库尚未接 Cloudflare 自动构建；要 push 自动上线：Dashboard → Pages 项目 → Settings → Builds & deployments → Connect to Git
-- `pnpm-lock.yaml` 暂未纳入 Git（本地通过 `.git/info/exclude` 忽略），配好 Git 凭据后 `git push` 即可补上
-- `src/pages/about.astro` 里的联系方式等资料待替换
+- `pnpm-lock.yaml` 暂未纳入 Git（本地通过 `.git/info/exclude` 忽略）
+- 参考站 rainzt.cn 的公开素材（二次元壁纸、角色、歌曲）均未使用；本站图片为原创生成，雨声为 Web Audio 实时合成
 
 ## 换正式域名时
 
@@ -91,3 +101,4 @@ pnpm deploy
 
 - Cloudflare Pages 控制台 Deployment 列表可回滚到任意历史版本。
 - 本地保留的 `dist/` 可随时用 `wrangler pages deploy dist --project-name=domyself-blog --branch=main` 重新上传。
+- 访问统计数据在 D1 `domyself-views`，回滚页面不影响计数；需要清零见上方命令。

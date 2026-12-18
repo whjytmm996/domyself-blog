@@ -2,6 +2,7 @@
 title: 为什么重新开始写博客
 published: 2026-12-16
 description: 写给自己的第一篇随笔，说明这个站点存在的理由。
+cover: /images/cover-why.jpg
 category: 随笔
 tags: [随笔]
 ---

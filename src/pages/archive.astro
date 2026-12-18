@@ -13,30 +13,35 @@ for (const post of posts) {
 const years = [...byYear.keys()].sort((a, b) => b - a);
 ---
 
-<BaseLayout title="文章" active="archive">
-  <header class="page-head">
-    <span class="kicker">$ ls -la ./posts</span>
-    <h1 class="page-title">文章归档</h1>
-    <p>共 {posts.length} 篇，按年份归档。按 <kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> 移动，<kbd class="kbd">Enter</kbd> 打开。</p>
+<BaseLayout title="文章归档" description="DoMyself 的全部文章，按年份归档。" active="archive">
+  <header class="page-hero">
+    <span class="page-kicker">ARCHIVE · 全部文章</span>
+    <h1 class="page-title"><span class="grad">文章归档</span></h1>
+    <p class="page-desc">共 {posts.length} 篇，按年份归档。按 <kbd>↑</kbd> <kbd>↓</kbd> 或 <kbd>J</kbd> <kbd>K</kbd> 移动，<kbd>Enter</kbd> 打开。</p>
   </header>
 
-  {years.map((year) => (
-    <section>
-      <h2 class="year-heading">{year}</h2>
-      <PostList posts={byYear.get(year)} />
-    </section>
-  ))}
+  <div class="narrow page-body">
+    <div class="panel" data-reveal>
+      <p class="archive-hint">共 {posts.length} 篇 · {years.length} 个年份 · <a href="/tags/" style="color: var(--accent); font-weight: 600;">按标签浏览 →</a></p>
+      {years.map((year) => (
+        <section class="year-group" aria-label={`${year} 年`}>
+          <h2 class="year-heading"><span class="year-pill">{year}</span><span class="year-count">{byYear.get(year).length} 篇</span></h2>
+          <PostList posts={byYear.get(year)} />
+        </section>
+      ))}
+    </div>
+  </div>
 </BaseLayout>
 
 <script is:inline>
-  // 归档页键盘导航：↑ ↓ 移动，Enter 打开
+  // 归档页键盘导航：↑ ↓ / j k 移动，Enter 打开
   (function () {
     var rows = Array.prototype.slice.call(document.querySelectorAll('.post-card'));
     if (!rows.length) return;
     var i = -1;
     function paint() {
       rows.forEach(function (r, idx) {
-        r.classList.toggle('is-active', idx === i);
+        r.classList.toggle('is-focused', idx === i);
       });
       if (i >= 0) rows[i].scrollIntoView({ block: 'nearest' });
     }
@@ -53,7 +58,8 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
         i = (i - 1 + rows.length) % rows.length;
         paint();
       } else if (e.key === 'Enter' && i >= 0) {
-        window.location.href = rows[i].getAttribute('href');
+        var a = rows[i].querySelector('a[href]');
+        if (a) window.location.href = a.getAttribute('href');
       }
     });
   })();

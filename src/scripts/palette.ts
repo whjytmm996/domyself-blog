@@ -21,11 +21,24 @@ if (overlay && input && listEl) {
     } catch {}
   };
 
+  const copy = (val: string) => () => {
+    navigator.clipboard?.writeText(val).then(
+      () => (window as any).showToast?.('已复制：' + val),
+      () => (window as any).showToast?.('复制失败，请手动复制：' + val)
+    );
+  };
+
   const commands: Cmd[] = [
     { label: '首页', hint: '/', href: '/' },
     { label: '文章归档', hint: '/archive/', href: '/archive/' },
-    { label: '全文搜索页', hint: '/search/', href: '/search/' },
+    { label: '标签', hint: '/tags/', href: '/tags/' },
+    { label: '联系方式', hint: '/about/#contact', href: '/about/#contact' },
     { label: '关于', hint: '/about/', href: '/about/' },
+    { label: 'Telegram @Nice_598', hint: 't.me/Nice_598', href: 'https://t.me/Nice_598' },
+    { label: '复制微信号 nice598_', hint: 'wechat', action: copy('nice598_') },
+    { label: '复制邮箱 whjytmm99@gmail.com', hint: 'email', action: copy('whjytmm99@gmail.com') },
+    { label: '播放 / 暂停雨声', hint: 'rain', action: () => (window as any).toggleRain?.() },
+    { label: '全文搜索页', hint: '/search/', href: '/search/' },
     { label: 'RSS 订阅', hint: '/rss.xml', href: '/rss.xml' },
     { label: '切换深浅色主题', hint: 'theme', action: toggleTheme },
   ];

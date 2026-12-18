@@ -1,25 +1,121 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+const contacts = {
+  tg: 'Nice_598',
+  wx: 'nice598_',
+  mail: 'whjytmm99@gmail.com',
+};
 ---
 
-<BaseLayout title="关于" active="about">
-  <header class="page-head">
-    <span class="kicker">$ cat ./about.md</span>
-    <h1 class="page-title">关于</h1>
-    <p>这里是 DoMyself 的自留地，记录代码、运维与生活。</p>
+<BaseLayout title="关于 & 联系" description="关于 DoMyself 以及联系方式：Telegram @Nice_598、微信 nice598_、邮箱 whjytmm99@gmail.com。" active="about">
+  <header class="page-hero">
+    <span class="page-kicker">ABOUT · 关于 &amp; 联系</span>
+    <h1 class="page-title"><span class="grad">关于 DoMyself</span></h1>
+    <p class="page-desc">记录代码、运维与生活的自留地。想交流、合作或者只是打个招呼，随时找我。</p>
   </header>
 
-  <div class="about-card" data-reveal>
-    <div class="about-card-head">
-      <span class="term-dots"><i></i><i></i><i></i></span>
-      <span>about.md</span>
+  <div class="narrow page-body">
+    <div class="panel about-hero-card" data-reveal>
+      <img class="about-avatar" src="/images/avatar.jpg" alt="DoMyself 头像" width="96" height="96" />
+      <div>
+        <h2 class="about-name">DoMyself · Bob</h2>
+        <p class="about-sign">物物而不物于物，念念而不念于念。</p>
+        <div class="about-tags">
+          <span class="chip">通信出海</span>
+          <span class="chip">运维开发</span>
+          <span class="chip">Cloudflare</span>
+          <span class="chip">Astro</span>
+          <span class="chip">CSGO2</span>
+        </div>
+      </div>
     </div>
-    <ul class="about-list">
-      <li><span>site</span><span>DoMyself</span></li>
-      <li><span>stack</span><span>Astro 7 · Static</span></li>
-      <li><span>hosting</span><span>Cloudflare Pages</span></li>
-      <li><span>license</span><span>CC BY-NC-SA 4.0</span></li>
-      <li><span>contact</span><span>替换为你的邮箱或社交链接</span></li>
-    </ul>
+
+    <!-- 联系我：最高优先级 -->
+    <section class="panel about-section" id="contact" data-reveal aria-labelledby="contact-title">
+      <h2 id="contact-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 21l1.9-4.7A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4Z"></path></svg>
+        联系方式 <span class="badge-soft">优先</span>
+      </h2>
+      <p class="page-desc" style="margin: 0 0 14px; text-align: left;">Telegram 回复最快；微信、邮箱也都能找到我，点一下就能复制。</p>
+
+      <div class="contact-grid">
+        <div class="contact-card tg">
+          <span class="cc-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 3.5 2.8 10.7c-1.3.5-1.3 1.2-.2 1.5l4.7 1.5 1.8 5.5c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.2-2.1 4.5 3.3c.8.5 1.4.2 1.6-.8l3-14c.3-1.2-.5-1.8-1.7-1.4Z"></path></svg>
+          </span>
+          <span class="cc-label">Telegram（推荐）</span>
+          <span class="cc-value">@{contacts.tg}</span>
+          <div class="cc-actions">
+            <a class="btn btn-primary" href={`https://t.me/${contacts.tg}`} target="_blank" rel="noopener noreferrer">打开 Telegram ↗</a>
+            <button class="btn btn-ghost" type="button" data-copy={`@${contacts.tg}`}>复制</button>
+          </div>
+        </div>
+
+        <div class="contact-card wx">
+          <span class="cc-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.8 3.8c-3.7 0-6.7 2.5-6.7 5.5 0 1.7.9 3.2 2.4 4.2l-.6 2 2.5-1.3c.8.2 1.6.4 2.4.4"></path><path d="M22 14.2c0-2.6-2.5-4.7-5.6-4.7s-5.6 2.1-5.6 4.7 2.5 4.7 5.6 4.7c.7 0 1.3-.1 1.9-.3l2 1.1-.5-1.7c1.3-.9 2.2-2.2 2.2-3.8Z"></path></svg>
+          </span>
+          <span class="cc-label">微信</span>
+          <span class="cc-value">{contacts.wx}</span>
+          <div class="cc-actions">
+            <button class="btn btn-primary" type="button" data-copy={contacts.wx}>复制微信号</button>
+          </div>
+        </div>
+
+        <div class="contact-card mail">
+          <span class="cc-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="m4 7 8 6 8-6"></path></svg>
+          </span>
+          <span class="cc-label">邮箱</span>
+          <span class="cc-value">{contacts.mail}</span>
+          <div class="cc-actions">
+            <a class="btn btn-primary" href={`mailto:${contacts.mail}`}>发送邮件</a>
+            <button class="btn btn-ghost" type="button" data-copy={contacts.mail}>复制</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel about-section" data-reveal aria-labelledby="me-title">
+      <h2 id="me-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
+        关于我
+      </h2>
+      <p style="margin: 0 0 10px; color: var(--ink-2);">你好，我是 Bob，平时在通信出海行业折腾国际语音、短信和合规相关的事，业余时间写代码、做运维、搭小站。</p>
+      <p style="margin: 0; color: var(--ink-2);">这个博客叫 DoMyself，用来记录技术折腾、工作思考和生活碎片。不追求热闹，只希望每一篇都言之有物。</p>
+    </section>
+
+    <section class="panel about-section" data-reveal aria-labelledby="site-title">
+      <h2 id="site-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg>
+        本站信息
+      </h2>
+      <div class="info-list">
+        <div class="info-row"><span>站点名称</span><b>DoMyself</b></div>
+        <div class="info-row"><span>上线日期</span><b>2026-12-16</b></div>
+        <div class="info-row"><span>技术栈</span><b>Astro 7 · TypeScript · Pagefind</b></div>
+        <div class="info-row"><span>部署平台</span><b>Cloudflare Pages</b></div>
+        <div class="info-row"><span>访问统计</span><b>Cloudflare D1 自建计数</b></div>
+        <div class="info-row"><span>内容许可</span><b>CC BY-NC-SA 4.0</b></div>
+      </div>
+    </section>
+
+    <section class="panel about-section" data-reveal aria-labelledby="skill-title">
+      <h2 id="skill-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.5L20 9.4l-4 4 .9 5.6L12 16.3 7.1 19l.9-5.6-4-4 5.4-.9L12 3Z"></path></svg>
+        关键词
+      </h2>
+      <div class="skill-list">
+        <span class="skill">Linux 运维</span>
+        <span class="skill">Cloudflare Pages / Workers / D1</span>
+        <span class="skill">Astro / Next.js / React</span>
+        <span class="skill">TypeScript</span>
+        <span class="skill">VOS3000 / SIP</span>
+        <span class="skill">MySQL</span>
+        <span class="skill">国际通信出海</span>
+        <span class="skill">自动化脚本</span>
+      </div>
+    </section>
   </div>
 </BaseLayout>

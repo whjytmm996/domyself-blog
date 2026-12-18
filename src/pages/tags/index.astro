@@ -6,25 +6,29 @@ const posts = await getPublishedPosts();
 const tags = countBy(posts, (p) => p.data.tags);
 ---
 
-<BaseLayout title="标签" active="taxonomy">
-  <header class="page-head">
-    <span class="kicker">$ ls ./tags</span>
-    <h1 class="page-title">标签</h1>
-    <p>共 {tags.length} 个标签。<a href="/categories/">按分类浏览 →</a></p>
+<BaseLayout title="标签" description="按标签浏览 DoMyself 的全部文章。" active="taxonomy">
+  <header class="page-hero">
+    <span class="page-kicker">TAGS · 标签</span>
+    <h1 class="page-title"><span class="grad">标签</span></h1>
+    <p class="page-desc">共 {tags.length} 个标签。<a href="/categories/">按分类浏览 →</a></p>
   </header>
 
-  {tags.length === 0 ? (
-    <p class="empty">// 暂无标签。</p>
-  ) : (
-    <ul class="taxonomy-list" data-reveal>
-      {tags.map((t) => (
-        <li>
-          <a href={tagHref(t.name)}>
-            <span class="taxonomy-name">#{t.name}</span>
-            <span class="taxonomy-count">{t.count}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
-  )}
+  <div class="narrow page-body">
+    <div class="panel" data-reveal>
+      {tags.length === 0 ? (
+        <p class="empty">暂无标签。</p>
+      ) : (
+        <ul class="tax-list">
+          {tags.map((t) => (
+            <li class="tax-item">
+              <a href={tagHref(t.name)}>
+                <span class="taxonomy-name">#{t.name}</span>
+                <span class="taxonomy-count">{t.count}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  </div>
 </BaseLayout>

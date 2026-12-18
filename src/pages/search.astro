@@ -2,16 +2,18 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="搜索" description="站内全文搜索">
-  <header class="page-head">
-    <span class="kicker">$ grep -r "" ./posts</span>
-    <h1 class="page-title">搜索</h1>
-    <p>Pagefind 静态全文索引，无需后端。也可以随时按 <kbd class="kbd">Ctrl</kbd> + <kbd class="kbd">K</kbd> 唤起命令面板。</p>
+<BaseLayout title="搜索" description="DoMyself 站内全文搜索，基于 Pagefind 静态索引。">
+  <header class="page-hero">
+    <span class="page-kicker">SEARCH · 全文搜索</span>
+    <h1 class="page-title"><span class="grad">全站搜索</span></h1>
+    <p class="page-desc">Pagefind 静态全文索引，无需后端，秒出结果。也可以随时按 <kbd>Ctrl</kbd> + <kbd>K</kbd> 唤起命令面板。</p>
   </header>
 
-  <div class="search-panel">
-    <div id="search" class="search-box"></div>
-    <p class="empty" id="search-fallback" hidden>// 搜索索引只在 pnpm build 之后生成，请使用构建产物或线上站点。</p>
+  <div class="narrow page-body">
+    <div class="panel search-panel" data-reveal>
+      <div id="search" class="search-box"></div>
+      <p class="empty" id="search-fallback" hidden>搜索索引只在 pnpm build 之后生成，请使用构建产物或线上站点。</p>
+    </div>
   </div>
 </BaseLayout>
 

@@ -1,7 +1,8 @@
 ---
 title: 站点框架搭建完成
 published: 2026-12-18
-description: 第一版骨架：Astro 静态站 + 工程终端风格，包含首页、归档、文章页、关于、RSS 与 sitemap。
+description: 从终端控制台到星光玻璃：DoMyself 的新视觉、联系方式页与本站访问统计的上线记录。
+cover: /images/cover-framework.jpg
 category: 建站
 tags: [Astro, 建站]
 pinned: true

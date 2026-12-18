@@ -4,14 +4,18 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 <BaseLayout title="404">
   <section class="notfound">
-    <span class="kicker">$ cat ./not-found</span>
-    <p class="code grad">404</p>
-    <p class="hero-sub">页面不存在，或者已经搬走了。</p>
-    <a class="btn btn-primary" href="/">
-      cd ~
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M5 12h14M13 6l6 6-6 6"></path>
-      </svg>
-    </a>
+    <span class="page-kicker">ERROR · 页面走丢了</span>
+    <p class="nf-code">404</p>
+    <img class="nf-mascot" src="/images/mascot.jpg" alt="猫耳机器人吉祥物" width="110" height="110" />
+    <p class="nf-text">这里什么也没有，这只小猫也不知道页面去哪了。</p>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+      <a class="btn btn-primary" href="/">
+        回到首页
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h14M13 6l6 6-6 6"></path>
+        </svg>
+      </a>
+      <a class="btn btn-ghost" href="/about/#contact">联系我</a>
+    </div>
   </section>
 </BaseLayout>

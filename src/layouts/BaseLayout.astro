@@ -6,58 +6,78 @@ import '../styles/global.css';
 interface Props {
   title?: string;
   description?: string;
-  active?: 'posts' | 'archive' | 'about' | 'taxonomy';
+  active?: 'home' | 'archive' | 'about' | 'taxonomy';
 }
 
-const { title, description = '物物而不物于物，念念而不念于念。', active } = Astro.props;
+const { title, description = '物物而不物于物，念念而不念于念。这里是 DoMyself 的小站。', active } = Astro.props;
 const siteName = 'DoMyself';
-const fullTitle = title ? `${title} · ${siteName}` : siteName;
-const path = Astro.url.pathname;
-const builtAt = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代码、运维与生活`;
 ---
 
 <!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#06080b" />
+    <meta name="theme-color" content="#f3f0fb" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://domyself-blog.pages.dev/images/hero-bg.jpg" />
     <title>{fullTitle}</title>
     <script is:inline>
       (function () {
-        document.documentElement.classList.add('js');
+        var d = document.documentElement;
+        d.classList.add('js');
         try {
+          var p = new URLSearchParams(location.search);
+          if (p.get('self') === '1') localStorage.setItem('ds_owner', '1');
+          if (p.get('self') === '0') localStorage.removeItem('ds_owner');
+          if (localStorage.getItem('ds_owner') === '1') d.classList.add('is-owner');
           var t = localStorage.getItem('theme');
-          if (!t) t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-          document.documentElement.dataset.theme = t;
+          if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          d.dataset.theme = t;
         } catch (e) {}
       })();
     </script>
   </head>
   <body>
-    <header class="site-header" data-pagefind-ignore>
-      <div class="wrap">
-        <a class="brand" href="/" aria-label="DoMyself 首页">
-          <span class="brand-mark">&gt;_</span>
-          <span>domyself<span class="brand-sub">/blog</span></span>
+    <!-- 背景舞台 -->
+    <div class="bg-stage" aria-hidden="true">
+      <div class="bg-image"></div>
+      <div class="bg-veil"></div>
+      <canvas id="fx"></canvas>
+    </div>
+
+    <!-- 顶部导航 -->
+    <header class="topbar" data-pagefind-ignore>
+      <div class="topbar-inner">
+        <a class="brand-pill" href="/" aria-label="DoMyself 首页">
+          <img src="/images/avatar.jpg" alt="" width="34" height="34" />
+          <b>DoMyself</b>
+          <span class="brand-dot" aria-hidden="true"></span>
         </a>
-        <nav class="nav" aria-label="主导航">
-          <a href="/archive/" aria-current={active === 'archive' ? 'page' : undefined}>文章</a>
-          <a href="/tags/" aria-current={active === 'taxonomy' ? 'page' : undefined}>标签</a>
-          <a href="/about/" aria-current={active === 'about' ? 'page' : undefined}>关于</a>
-          <button class="cmdk-trigger" id="cmdk-open" type="button" aria-label="打开命令面板搜索">
+        <nav class="nav-pill" aria-label="主导航">
+          <a class="nav-link" href="/" aria-current={active === 'home' ? 'page' : undefined}>首页</a>
+          <a class="nav-link" href="/archive/" aria-current={active === 'archive' ? 'page' : undefined}>归档</a>
+          <a class="nav-link" href="/tags/" aria-current={active === 'taxonomy' ? 'page' : undefined}>标签</a>
+          <a class="nav-link" href="/about/" aria-current={active === 'about' ? 'page' : undefined}>关于</a>
+          <button class="icon-btn" id="cmdk-open" type="button" aria-label="打开命令面板搜索" title="搜索 (Ctrl/⌘ + K)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
               <circle cx="11" cy="11" r="7"></circle>
               <path d="m20 20-3.5-3.5"></path>
             </svg>
-            <span class="cmdk-trigger-text">搜索</span>
-            <kbd>⌘K</kbd>
+          </button>
+          <button class="icon-btn" id="rain-top-btn" type="button" aria-label="播放或暂停雨声" title="雨声电台" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v6"></path>
+              <path d="M8 7l4 4 4-4"></path>
+              <path d="M4 16a8 8 0 0 0 16 0"></path>
+              <path d="M8 20v1M12 20v2M16 20v1"></path>
+            </svg>
           </button>
           <button class="icon-btn" id="theme-btn" type="button" aria-label="切换深浅色主题" title="切换深浅色主题">
             <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -73,18 +93,79 @@ const builtAt = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
     </header>
 
     <main>
-      <div class="wrap">
-        <slot />
-      </div>
+      <slot />
     </main>
 
+    <!-- 页脚 -->
     <footer class="site-footer" data-pagefind-ignore>
-      <div class="wrap">
-        <span><span class="status-dot"></span>build {builtAt}</span>
-        <span>© {new Date().getFullYear()} {siteName} · <a href="/rss.xml">RSS</a> · <a href="/sitemap-index.xml">sitemap</a></span>
+      <div class="footer-inner">
+        <div class="footer-top">
+          <div class="footer-run">
+            <span class="heart" aria-hidden="true">♥</span>
+            <span>本站已运行 <b id="run-time">--</b></span>
+            <span class="owner-badge">站长模式 · 不计入访问</span>
+          </div>
+          <div class="footer-stats" aria-label="访问统计">
+            <span class="fs-item">今日访客 <b class="fs-num" data-view="today_visitors">--</b></span>
+            <span class="sep">|</span>
+            <span class="fs-item">今日访问 <b class="fs-num" data-view="today_views">--</b></span>
+            <span class="sep">|</span>
+            <span class="fs-item">本站访客 <b class="fs-num" data-view="total_visitors">--</b></span>
+            <span class="sep">|</span>
+            <span class="fs-item">本站访问 <b class="fs-num" data-view="total_views">--</b></span>
+          </div>
+        </div>
+
+        <div class="footer-brand" aria-hidden="true">
+          <span>D</span><span>o</span><span>M</span><span>y</span><span>s</span><span>e</span><span>l</span><span>f</span>
+        </div>
+
+        <div class="footer-meta">
+          <span>© {new Date().getFullYear()} DoMyself</span>
+          <a href="/archive/">文章</a>
+          <a href="/about/#contact">联系我</a>
+          <a href="/rss.xml">RSS</a>
+          <a href="/sitemap-index.xml">Sitemap</a>
+          <span>Powered by Astro · Cloudflare Pages</span>
+        </div>
       </div>
     </footer>
 
+    <!-- 移动端底部 Dock -->
+    <nav class="mobile-dock" aria-label="快捷导航" data-pagefind-ignore>
+      <a href="/" aria-label="首页" aria-current={active === 'home' ? 'page' : undefined}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5"></path>
+          <path d="M5 9.5V21h14V9.5"></path>
+          <path d="M9.5 21v-6h5v6"></path>
+        </svg>
+      </a>
+      <a href="/archive/" aria-label="归档" aria-current={active === 'archive' ? 'page' : undefined}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h10"></path>
+        </svg>
+      </a>
+      <a href="/tags/" aria-label="标签" aria-current={active === 'taxonomy' ? 'page' : undefined}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"></path>
+          <circle cx="7.5" cy="7.5" r="1.5"></circle>
+        </svg>
+      </a>
+      <a href="/about/#contact" aria-label="联系方式">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 21l1.9-4.7A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4Z"></path>
+          <path d="M8.5 11h.01M12 11h.01M15.5 11h.01"></path>
+        </svg>
+      </a>
+      <a href="/about/" aria-label="关于" aria-current={active === 'about' ? 'page' : undefined}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="4"></circle>
+          <path d="M4 21a8 8 0 0 1 16 0"></path>
+        </svg>
+      </a>
+    </nav>
+
+    <!-- 命令面板 -->
     <div class="cmdk" id="cmdk" hidden data-pagefind-ignore>
       <div class="cmdk-panel" role="dialog" aria-modal="true" aria-label="命令面板">
         <input
@@ -103,7 +184,61 @@ const builtAt = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
       </div>
     </div>
 
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
     <script is:inline>
+      // ===== 通用工具：Toast / 复制 =====
+      (function () {
+        var toastEl = document.getElementById('toast');
+        var timer = null;
+        window.showToast = function (msg) {
+          if (!toastEl) return;
+          toastEl.textContent = msg;
+          toastEl.classList.add('is-show');
+          clearTimeout(timer);
+          timer = setTimeout(function () {
+            toastEl.classList.remove('is-show');
+          }, 2200);
+        };
+
+        function copyText(text) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            return navigator.clipboard.writeText(text);
+          }
+          return new Promise(function (resolve, reject) {
+            try {
+              var ta = document.createElement('textarea');
+              ta.value = text;
+              ta.style.position = 'fixed';
+              ta.style.opacity = '0';
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              document.body.removeChild(ta);
+              resolve();
+            } catch (e) {
+              reject(e);
+            }
+          });
+        }
+
+        document.addEventListener('click', function (e) {
+          var el = e.target.closest ? e.target.closest('[data-copy]') : null;
+          if (!el) return;
+          var val = el.getAttribute('data-copy');
+          if (!val) return;
+          copyText(val).then(
+            function () {
+              window.showToast('已复制：' + val);
+            },
+            function () {
+              window.showToast('复制失败，请手动复制：' + val);
+            }
+          );
+        });
+      })();
+
+      // ===== 主题切换 =====
       (function () {
         var btn = document.getElementById('theme-btn');
         if (!btn) return;
@@ -117,7 +252,23 @@ const builtAt = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
         });
       })();
 
-      // 滚动进场 + 卡片聚光
+      // ===== 移动端 Dock：首页滑出 Hero 后再出现，避免遮挡联系方式 =====
+      (function () {
+        var dock = document.querySelector('.mobile-dock');
+        if (!dock) return;
+        var hero = document.querySelector('.hero');
+        if (!hero) {
+          dock.classList.add('is-show');
+          return;
+        }
+        function upd() {
+          dock.classList.toggle('is-show', window.scrollY > Math.min(hero.offsetHeight * 0.6, 520));
+        }
+        window.addEventListener('scroll', upd, { passive: true });
+        upd();
+      })();
+
+      // ===== 滚动进场 =====
       (function () {
         var items = document.querySelectorAll('[data-reveal]');
         var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -127,7 +278,7 @@ const builtAt = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
           var io = new IntersectionObserver(
             function (entries) {
               entries.forEach(function (en) {
-                if (en.isIntersecting || en.boundingClientRect.top < 0) {
+                if (en.isIntersecting || en.boundingRect.top < 0) {
                   en.target.classList.add('is-in');
                   io.unobserve(en.target);
                 }
@@ -137,16 +288,302 @@ const builtAt = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
           );
           items.forEach(function (el) { io.observe(el); });
         }
+      })();
 
-        if (window.matchMedia && window.matchMedia('(hover: hover)').matches) {
-          document.querySelectorAll('.post-card').forEach(function (card) {
-            card.addEventListener('mousemove', function (e) {
-              var r = card.getBoundingClientRect();
-              card.style.setProperty('--mx', e.clientX - r.left + 'px');
-              card.style.setProperty('--my', e.clientY - r.top + 'px');
-            });
+      // ===== 问候语 =====
+      (function () {
+        var els = document.querySelectorAll('[data-greet]');
+        if (!els.length) return;
+        var h = new Date().getHours();
+        var g = h < 5 ? '夜深了' : h < 8 ? '早上好' : h < 12 ? '上午好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好';
+        els.forEach(function (el) { el.textContent = g; });
+      })();
+
+      // ===== 背景飘落粒子（花瓣 / 星屑） =====
+      (function () {
+        var canvas = document.getElementById('fx');
+        if (!canvas) return;
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduce) return;
+        var ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        var w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var colors = ['rgba(255,170,205,0.75)', 'rgba(255,225,240,0.8)', 'rgba(160,225,255,0.65)', 'rgba(255,245,210,0.8)'];
+        var parts = [];
+        function resize() {
+          w = canvas.clientWidth;
+          h = canvas.clientHeight;
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        function make(initial) {
+          return {
+            x: Math.random() * w,
+            y: initial ? Math.random() * h : -12,
+            r: 2.6 + Math.random() * 4.2,
+            vy: 0.25 + Math.random() * 0.55,
+            vx: -0.18 + Math.random() * 0.36,
+            a: Math.random() * Math.PI * 2,
+            va: (-0.5 + Math.random()) * 0.02,
+            c: colors[Math.floor(Math.random() * colors.length)],
+            sw: 0.4 + Math.random() * 0.8,
+            ph: Math.random() * Math.PI * 2
+          };
+        }
+        resize();
+        var count = Math.min(34, Math.max(14, Math.round(w / 46)));
+        for (var i = 0; i < count; i++) parts.push(make(true));
+        window.addEventListener('resize', function () {
+          resize();
+          parts.forEach(function (p) { if (p.x > w) p.x = Math.random() * w; if (p.y > h) p.y = Math.random() * h; });
+        });
+        var t = 0;
+        function tick() {
+          t += 0.016;
+          ctx.clearRect(0, 0, w, h);
+          for (var i = 0; i < parts.length; i++) {
+            var p = parts[i];
+            p.y += p.vy;
+            p.x += p.vx + Math.sin(t * p.sw + p.ph) * 0.25;
+            p.a += p.va;
+            if (p.y > h + 14 || p.x < -20 || p.x > w + 20) {
+              parts[i] = make(false);
+              parts[i].x = Math.random() * w;
+              continue;
+            }
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.a);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2);
+            ctx.fillStyle = p.c;
+            ctx.fill();
+            ctx.restore();
+          }
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      })();
+
+      // ===== 运行时长 =====
+      (function () {
+        var el = document.getElementById('run-time');
+        if (!el) return;
+        var start = new Date('2026-12-16T00:00:00+08:00').getTime();
+        function pad(n) { return n < 10 ? '0' + n : '' + n; }
+        function update() {
+          var diff = Math.max(0, Date.now() - start);
+          var d = Math.floor(diff / 86400000);
+          var h = Math.floor((diff % 86400000) / 3600000);
+          var m = Math.floor((diff % 3600000) / 60000);
+          var s = Math.floor((diff % 60000) / 1000);
+          el.textContent = d + ' 天 ' + pad(h) + ' 时 ' + pad(m) + ' 分 ' + pad(s) + ' 秒';
+        }
+        update();
+        setInterval(update, 1000);
+      })();
+
+      // ===== 访问统计（/api/views · Cloudflare D1） =====
+      (function () {
+        var isOwner = document.documentElement.classList.contains('is-owner');
+        var path = location.pathname;
+        function fmt(n) {
+          return typeof n === 'number' ? n.toLocaleString('en-US') : String(n == null ? '--' : n);
+        }
+        function render(d) {
+          if (!d) return;
+          document.querySelectorAll('[data-view]').forEach(function (el) {
+            var k = el.getAttribute('data-view');
+            if (typeof d[k] === 'number') el.textContent = fmt(d[k]);
+          });
+          document.querySelectorAll('[data-view-page]').forEach(function (el) {
+            if (typeof d.page === 'number') el.textContent = fmt(d.page);
           });
         }
+        var vid = '';
+        try {
+          vid = localStorage.getItem('ds_vid') || '';
+          if (!vid) {
+            vid = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+            localStorage.setItem('ds_vid', vid);
+          }
+        } catch (e) {
+          vid = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        }
+        function getStats() {
+          fetch('/api/views?path=' + encodeURIComponent(path), { headers: { Accept: 'application/json' } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(render)
+            .catch(function () {});
+        }
+        if (!/^https?:$/.test(location.protocol)) return;
+        if (isOwner) {
+          getStats();
+        } else {
+          fetch('/api/views', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ path: path, vid: vid })
+          })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) { if (d) render(d); else getStats(); })
+            .catch(getStats);
+        }
+      })();
+
+      // ===== 今日一言 =====
+      (function () {
+        var textEl = document.getElementById('quote-text');
+        var srcEl = document.getElementById('quote-src');
+        if (!textEl || !srcEl) return;
+        var quotes = [
+          { t: '物物而不物于物，念念而不念于念。', s: '《庄子 · 外篇》' },
+          { t: '不患人之不己知，患不知人也。', s: '《论语》' },
+          { t: '凡心所向，素履以往；生如逆旅，一苇以航。', s: '七堇年' },
+          { t: '慢慢来，比较快。', s: '佚名' },
+          { t: '星光不问赶路人，时光不负有心人。', s: '佚名' },
+          { t: '我们一路奋战，不是为了改变世界，而是为了不让世界改变我们。', s: '《熔炉》' },
+          { t: '山不让尘，川不辞盈。', s: '张华' },
+          { t: '且将新火试新茶，诗酒趁年华。', s: '苏轼' }
+        ];
+        var now = new Date();
+        var start = new Date(now.getFullYear(), 0, 0);
+        var day = Math.floor((now - start) / 86400000);
+        var q = quotes[day % quotes.length];
+        textEl.textContent = '“' + q.t + '”';
+        srcEl.textContent = '—— ' + q.s;
+      })();
+
+      // ===== 日历 + 时间进度 =====
+      (function () {
+        var calBox = document.getElementById('cal-box');
+        var head = document.getElementById('cal-month');
+        if (calBox && head) {
+          var view = new Date();
+          var weekWk = ['日', '一', '二', '三', '四', '五', '六'];
+          function renderCal() {
+            var y = view.getFullYear(), m = view.getMonth();
+            head.textContent = y + ' 年 ' + (m + 1) + ' 月';
+            var first = new Date(y, m, 1).getDay();
+            var days = new Date(y, m + 1, 0).getDate();
+            var prevDays = new Date(y, m, 0).getDate();
+            var today = new Date();
+            var isCur = today.getFullYear() === y && today.getMonth() === m;
+            var html = weekWk.map(function (w) { return '<span class="wk">' + w + '</span>'; }).join('');
+            for (var i = 0; i < first; i++) {
+              html += '<span class="cal-cell is-other">' + (prevDays - first + 1 + i) + '</span>';
+            }
+            for (var d = 1; d <= days; d++) {
+              html += '<span class="cal-cell' + (isCur && today.getDate() === d ? ' is-today' : '') + '">' + d + '</span>';
+            }
+            var tail = (7 - ((first + days) % 7)) % 7;
+            for (var k = 1; k <= tail; k++) {
+              html += '<span class="cal-cell is-other">' + k + '</span>';
+            }
+            calBox.innerHTML = html;
+          }
+          var prevBtn = document.getElementById('cal-prev');
+          var nextBtn = document.getElementById('cal-next');
+          if (prevBtn) prevBtn.addEventListener('click', function () { view.setMonth(view.getMonth() - 1); renderCal(); });
+          if (nextBtn) nextBtn.addEventListener('click', function () { view.setMonth(view.getMonth() + 1); renderCal(); });
+          renderCal();
+          var resetBtn = document.getElementById('cal-today');
+          if (resetBtn) resetBtn.addEventListener('click', function () { view = new Date(); renderCal(); });
+        }
+
+        function setProg(key, ratio) {
+          var pct = Math.max(0, Math.min(100, ratio * 100));
+          document.querySelectorAll('[data-prog="' + key + '"]').forEach(function (el) {
+            el.style.width = pct.toFixed(1) + '%';
+          });
+          document.querySelectorAll('[data-prog-text="' + key + '"]').forEach(function (el) {
+            el.textContent = pct.toFixed(1) + '%';
+          });
+        }
+        function updateProgress() {
+          var now = new Date();
+          var y = now.getFullYear();
+          var yStart = new Date(y, 0, 1).getTime();
+          var yEnd = new Date(y + 1, 0, 1).getTime();
+          setProg('year', (now.getTime() - yStart) / (yEnd - yStart));
+          var mStart = new Date(y, now.getMonth(), 1).getTime();
+          var mEnd = new Date(y, now.getMonth() + 1, 1).getTime();
+          setProg('month', (now.getTime() - mStart) / (mEnd - mStart));
+          var dow = (now.getDay() + 6) % 7;
+          var wStart = new Date(y, now.getMonth(), now.getDate() - dow).getTime();
+          setProg('week', (now.getTime() - wStart) / (7 * 86400000));
+        }
+        updateProgress();
+        setInterval(updateProgress, 60000);
+      })();
+
+      // ===== 雨声电台（Web Audio 实时合成，无外部音频） =====
+      (function () {
+        var ctx = null, src = null, gain = null, playing = false;
+        function build() {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return false;
+          if (ctx) return true;
+          ctx = new AC();
+          var len = ctx.sampleRate * 3;
+          var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+          var data = buf.getChannelData(0);
+          var last = 0;
+          for (var i = 0; i < len; i++) {
+            var white = Math.random() * 2 - 1;
+            last = (last + 0.02 * white) / 1.02;
+            data[i] = last * 3.2 + white * 0.25;
+          }
+          src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          var lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 1100;
+          var hp = ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 180;
+          gain = ctx.createGain();
+          gain.gain.value = 0;
+          src.connect(hp);
+          hp.connect(lp);
+          lp.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(0);
+          return true;
+        }
+        function setUI() {
+          document.querySelectorAll('.rain-card').forEach(function (el) {
+            el.classList.toggle('is-playing', playing);
+          });
+          document.querySelectorAll('#rain-top-btn, #rain-btn').forEach(function (el) {
+            el.setAttribute('aria-pressed', playing ? 'true' : 'false');
+          });
+          var label = document.getElementById('rain-btn-label');
+          if (label) label.textContent = playing ? '暂停雨声' : '播放雨声';
+          var st = document.getElementById('rain-status');
+          if (st) st.textContent = playing ? '正在下雨 · 轻点暂停' : 'Web Audio 实时合成 · 0 流量';
+        }
+        window.toggleRain = function () {
+          if (!build()) {
+            window.showToast && window.showToast('当前浏览器不支持 Web Audio');
+            return;
+          }
+          if (ctx.state === 'suspended') ctx.resume();
+          var target = playing ? 0 : 0.16;
+          playing = !playing;
+          var t = ctx.currentTime;
+          gain.gain.cancelScheduledValues(t);
+          gain.gain.setTargetAtTime(target, t, 0.35);
+          setUI();
+        };
+        var ids = ['rain-top-btn', 'rain-btn'];
+        ids.forEach(function (id) {
+          var b = document.getElementById(id);
+          if (b) b.addEventListener('click', window.toggleRain);
+        });
+        setUI();
       })();
     </script>
     <script>

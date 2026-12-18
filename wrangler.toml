@@ -1,0 +1,9 @@
+name = "domyself-blog"
+compatibility_date = "2026-12-18"
+pages_build_output_dir = "dist"
+
+# 访问统计（Cloudflare D1）
+[[d1_databases]]
+binding = "DB"
+database_name = "domyself-views"
+database_id = "f20093a7-431a-49d2-8497-4e10f44ec67b"
