@@ -219,6 +219,36 @@ async function publish(pushGit) {
   }
 }
 
+// 解析 wrangler d1 execute --json 的输出（可能混有日志行）
+function parseWranglerJson(out) {
+  const start = out.indexOf('[');
+  const end = out.lastIndexOf(']');
+  if (start < 0 || end <= start) return null;
+  try {
+    return JSON.parse(out.slice(start, end + 1));
+  } catch {
+    return null;
+  }
+}
+
+// 远程 D1 查询留言（留言板数据在 Cloudflare，不在本地文件里）
+async function d1Query(sql) {
+  if (/["`$]/.test(sql)) return { ok: false, error: 'SQL 含不支持字符' };
+  const r = await run(
+    'pnpm',
+    ['dlx', 'wrangler', 'd1', 'execute', 'domyself-views', '--remote', '--json', '--command', `"${sql}"`],
+    180000
+  );
+  const parsed = parseWranglerJson(r.out);
+  if (!parsed) return { ok: false, error: '无法解析 wrangler 输出', log: r.out.slice(0, 4000) };
+  if (r.code !== 0) return { ok: false, error: 'wrangler 执行失败', log: r.out.slice(0, 4000) };
+  const first = Array.isArray(parsed) ? parsed[0] : parsed;
+  if (!first || first.success === false) {
+    return { ok: false, error: 'D1 返回失败', log: r.out.slice(0, 4000) };
+  }
+  return { ok: true, results: first.results || [] };
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${HOST}:${PORT}`);
@@ -276,6 +306,30 @@ const server = http.createServer(async (req, res) => {
       await fs.mkdir(IMAGES_DIR, { recursive: true });
       await fs.writeFile(path.join(IMAGES_DIR, base), buf);
       return json(res, 200, { ok: true, url: `/images/${base}` });
+    }
+
+    if (pathname === '/api/messages' && method === 'GET') {
+      const r = await d1Query(
+        'SELECT id, name, content, created_at FROM messages ORDER BY id DESC LIMIT 200'
+      );
+      if (!r.ok) return json(res, 500, { error: r.error, log: r.log });
+      return json(res, 200, {
+        ok: true,
+        messages: r.results.map((m) => ({
+          id: m.id,
+          name: m.name,
+          content: m.content,
+          created_at: m.created_at,
+        })),
+      });
+    }
+
+    const msgMatch = pathname.match(/^\/api\/messages\/(\d+)$/);
+    if (msgMatch && method === 'DELETE') {
+      const id = Number(msgMatch[1]);
+      const r = await d1Query(`DELETE FROM messages WHERE id = ${id}`);
+      if (!r.ok) return json(res, 500, { error: r.error, log: r.log });
+      return json(res, 200, { ok: true, id });
     }
 
     const postMatch = pathname.match(/^\/api\/post\/(.+)$/);

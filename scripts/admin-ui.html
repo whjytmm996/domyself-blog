@@ -52,6 +52,7 @@
   <nav>
     <button data-tab="posts" class="active">文章</button>
     <button data-tab="site">站点设置</button>
+    <button data-tab="messages">留言管理</button>
     <button data-tab="publish">发布上线</button>
   </nav>
 </header>
@@ -133,6 +134,19 @@
         <span class="msg" id="siteMsg"></span>
       </div>
       <p class="muted" style="margin-top:10px;">保存只改本地文件；到「发布上线」点一下才会生效到线上。</p>
+    </div>
+  </section>
+
+  <!-- 留言管理 -->
+  <section class="view" id="view-messages">
+    <div class="card" style="max-width:900px;">
+      <b style="font-size:14px;">线上留言</b>
+      <p class="muted" style="margin:8px 0 0;">直接读写 Cloudflare D1 的 <code>messages</code> 表：删除立刻生效，不需要再点发布。列表最多显示最新 200 条。</p>
+      <div class="actions">
+        <button class="btn" id="loadMsg">刷新留言</button>
+        <span class="msg" id="msgState">未加载</span>
+      </div>
+      <div id="msgList" style="margin-top:14px;display:flex;flex-direction:column;gap:10px;"></div>
     </div>
   </section>
 
@@ -326,6 +340,62 @@ async function publishNow() {
   finally { btn.disabled = false; }
 }
 
+async function loadMessages() {
+  const box = $('msgList');
+  const st = $('msgState');
+  st.textContent = '读取中…（首次约 5–15 秒）'; st.className = 'msg';
+  try {
+    const res = await api('/api/messages');
+    const list = res.messages || [];
+    st.textContent = `共 ${list.length} 条`; st.className = 'msg ok';
+    box.innerHTML = '';
+    if (!list.length) {
+      box.innerHTML = '<p class="muted">还没有留言。</p>';
+      return;
+    }
+    for (const m of list) {
+      const row = document.createElement('div');
+      row.style.cssText = 'border:1px solid #e3e0f0;border-radius:10px;padding:10px 12px;background:#fbfaff;display:flex;gap:12px;align-items:flex-start;';
+      const left = document.createElement('div');
+      left.style.flex = '1';
+      left.style.minWidth = '0';
+      const head = document.createElement('div');
+      head.style.cssText = 'font-size:12px;color:#6b6690;margin-bottom:4px;';
+      const t = new Date(m.created_at);
+      const pad = (n) => String(n).padStart(2, '0');
+      head.textContent = `#${m.id} · ${m.name} · ${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
+      const body = document.createElement('div');
+      body.style.cssText = 'font-size:13.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word;color:#221f3c;';
+      body.textContent = m.content;
+      left.appendChild(head);
+      left.appendChild(body);
+      const del = document.createElement('button');
+      del.className = 'btn';
+      del.style.cssText = 'flex:none;font-size:12px;padding:5px 10px;';
+      del.textContent = '删除';
+      del.addEventListener('click', () => deleteMessage(m.id, m.name));
+      row.appendChild(left);
+      row.appendChild(del);
+      box.appendChild(row);
+    }
+  } catch (e) {
+    st.textContent = '读取失败：' + e.message; st.className = 'msg bad';
+  }
+}
+
+async function deleteMessage(id, name) {
+  if (!confirm(`确定删除 #${id}（${name}）这条留言吗？删除会立刻影响线上。`)) return;
+  const st = $('msgState');
+  st.textContent = '删除中…'; st.className = 'msg';
+  try {
+    await api('/api/messages/' + id, { method: 'DELETE' });
+    st.textContent = `已删除 #${id}`; st.className = 'msg ok';
+    await loadMessages();
+  } catch (e) {
+    st.textContent = '删除失败：' + e.message; st.className = 'msg bad';
+  }
+}
+
 async function refresh() {
   state = await api('/api/state');
   fillSite(state.site);
@@ -342,6 +412,10 @@ $('savePost').addEventListener('click', savePost);
 $('deletePost').addEventListener('click', deletePost);
 $('uploadImg').addEventListener('change', uploadImage);
 $('saveSite').addEventListener('click', saveSite);
+$('loadMsg').addEventListener('click', loadMessages);
+document.querySelector('nav button[data-tab="messages"]').addEventListener('click', () => {
+  if (!$('msgList').childElementCount) loadMessages();
+});
 $('publishBtn').addEventListener('click', publishNow);
 
 refresh().then(renderList).catch((e) => { $('postList').innerHTML = '<div class="msg bad">加载失败：' + esc(e.message) + '</div>'; });
