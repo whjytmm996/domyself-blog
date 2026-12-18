@@ -35,14 +35,17 @@ pnpm admin    # 本地可视化后台 → http://127.0.0.1:4319（端口可用 A
 
 - 站点资料集中在 `src/data/site.json`（首页 Hero、关于页、侧边栏、命令面板都从这里读）
 - 示例文章已全部清空；首页 / 归档 / 侧边栏 / 分类标签均有空状态文案
-- 背景：`public/images/hero-bg.jpg`（赛博雷雨都市夜景，1920×1080），叠层在 `src/styles/global.css` 的 `--overlay` / `.bg-image`，默认暗色主题
-- 雨声电台：Web Audio 双层滤波白噪声（低频 520Hz lowpass + 高频 1.1k–6.5kHz bandpass），诊断：播放后 `<html data-rain-rms>` > 0 且 `data-rain-state=running` 即表示有真实音频信号输出
+- 背景：深色主题用 `public/images/hero-bg.jpg`，浅色主题用 `public/images/hero-bg-light.jpg`（均为 1920×1080，赛博雷雨 / 明亮雨后都市），`position: fixed` 全屏固定铺满，遮罩叠加见 `src/styles/global.css` 的 `--overlay` 与 `.bg-image`
+- 雨夜互动：光标移动触发背景视差与柔光，点击/轻触非交互区域触发闪电微光与扩散涟漪；雨声电台为 Web Audio 双层滤波白噪声（低频 520Hz lowpass + 高频 1.1k–6.5kHz bandpass），诊断：播放后 `<html data-rain-rms>` > 0 且 `data-rain-state=running` 即表示有真实音频信号输出
 
 ## 页面与功能
 
 - 首页：全屏壁纸 Hero（问候语、头像、三条联系方式胶囊、社交 Dock、吉祥物、飘落粒子 Canvas）
 - 侧边栏：联系我 / 站点统计（实时访问）/ 今日一言 / 日历与时间进度 / 分类标签 / 雨声电台（Web Audio 实时合成，无音频文件）
-- 子页面：`/archive/`、`/tags/`、`/categories/`、`/search/`、`/about/#contact`、`/posts/[slug]/`、404、RSS、sitemap
+- 子页面：`/archive/`、`/tech/`（技术博客更新日志，可按时间 / 按类型切换）、`/guestbook/`（留言板）、`/tags/`、`/categories/`、`/search/`、`/about/#contact`、`/posts/[slug]/`、404、RSS、sitemap
+- 文章分类：`src/content/posts/技术博客/` 专放版本更新与 Bug 修复日志（frontmatter 支持 `changeType` 与 `version`）；另有「项目作品」展示文章
+- 留言板：`functions/api/messages.js` + D1 `messages` 表；前端在 `src/pages/guestbook.astro`，含留言须知、字数统计、昵称记忆、蜜罐字段与前后端双重校验（昵称 1–20 字、正文 2–300 字、同 IP 每分钟最多 3 条、10 分钟内重复内容拦截）
+- 头像：赛博雨夜风格 `public/images/avatar-cyber.jpg`（512×512），配旋转霓虹光环；`hero-bg.jpg` 为赛博雷雨背景（1920×1080），`cover-projects.jpg` 为项目作品文章封面
 - 交互：`Ctrl/⌘ + K` 命令面板（导航 + 联系方式 + Pagefind 全文搜索）；归档页 `↑ ↓` / `j k` 移动、`Enter` 打开；文章页顶部阅读进度条、代码块一键复制；深浅色切换（记忆到 localStorage）
 - 移动端：悬浮底部 Dock（首页滑出 Hero 后出现）；联系方式在 Hero 中为纵向大按钮
 
@@ -59,25 +62,49 @@ pnpm dlx wrangler d1 execute domyself-views --remote --command "SELECT * FROM co
 pnpm dlx wrangler d1 execute domyself-views --remote --command "DELETE FROM counters; DELETE FROM visitors;"
 ```
 
+## 留言板（D1 `messages` 表）
+
+- 接口：`GET /api/messages` 返回最新 100 条留言与总数；`POST /api/messages` 提交留言（JSON：`{ name, content, website }`，`website` 为蜜罐字段，正常用户留空）
+- 建表 SQL：
+
+```sql
+CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  content TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  ip_hash TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_messages_created ON messages(created_at DESC);
+```
+
+- 查看 / 删除测试留言：
+
+```bash
+pnpm dlx wrangler d1 execute domyself-views --remote --command "SELECT id,name,content,datetime(created_at/1000,'unixepoch','+8 hours') AS t FROM messages ORDER BY id DESC LIMIT 20"
+pnpm dlx wrangler d1 execute domyself-views --remote --command "DELETE FROM messages WHERE id = 1"
+```
+
 ## 目录结构
 
 ```
 functions/api/views.js     访问统计 API（Pages Functions + D1）
+functions/api/messages.js  留言板 API（GET / POST，含校验与限流）
 wrangler.toml              Pages 配置与 D1 绑定
-public/images/             原创插画素材（Hero 壁纸、头像、吉祥物、文章封面）
+public/images/             原创插画素材（Hero 壁纸、头像 avatar-cyber.jpg、吉祥物、文章封面）
 scripts/admin.mjs          本地 admin 后台服务（Node 内置模块，仅 127.0.0.1）
 scripts/admin-ui.html      本地 admin 后台前端
 src/data/site.json         站点可配置资料（名称/签名/联系方式/开始时间）
 src/
-├── components/PostList.astro  封面文章卡片列表
+├── components/PostList.astro  封面文章卡片列表（技术博客卡片显示类型与版本徽章）
 ├── components/Sidebar.astro   侧边栏组件（联系我 / 统计 / 一言 / 日历 / 雨声电台）
-├── content/posts/       Markdown 文章
+├── content/posts/       Markdown 文章（含 技术博客/ 更新日志目录）
 ├── layouts/BaseLayout.astro   全局壳：背景舞台、顶栏、页脚、移动 Dock、命令面板、统计与交互脚本
 ├── lib/posts.ts         文章排序、阅读时长、字数、标签/分类统计与链接
-├── pages/               首页、归档、标签、分类、搜索、文章页、关于、404、rss
+├── pages/               首页、归档、技术博客、留言板、标签、分类、搜索、文章页、关于、404、rss
 ├── scripts/palette.ts   命令面板 Ctrl/⌘+K
 ├── styles/global.css    星光玻璃 design tokens 与全局样式
-└── content.config.ts    文章 schema（含 cover 封面字段）
+└── content.config.ts    文章 schema（含 cover、changeType、version 字段与 技术博客/ 目录 ID 映射）
 ```
 
 ## 新增文章
@@ -95,6 +122,10 @@ tags: [标签]
 pinned: false
 draft: false
 ---
+
+# 技术博客更新日志额外字段（放在 src/content/posts/技术博客/ 目录下）
+changeType: 功能更新   # 功能更新 | Bug 修复 | 体验优化 | 站点初始化
+version: v1.2.0
 ```
 
 ## 发布

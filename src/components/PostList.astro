@@ -23,6 +23,8 @@ const { posts } = Astro.props;
           <div class="post-body">
             <div class="post-meta">
               <a class="post-cat" href={categoryHref(post.data.category)}>{post.data.category}</a>
+              {post.data.category === '技术博客' && <span class="type-badge" data-type={post.data.changeType}>{post.data.changeType}</span>}
+              {post.data.category === '技术博客' && post.data.version && <span class="ver-badge mono">{post.data.version}</span>}
               <span>{formatDate(post.data.published)}</span>
               <span>·</span>
               <span>{wordCount(post.body)} 字</span>

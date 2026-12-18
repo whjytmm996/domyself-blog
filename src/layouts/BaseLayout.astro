@@ -7,7 +7,7 @@ import site from '../data/site.json';
 interface Props {
   title?: string;
   description?: string;
-  active?: 'home' | 'archive' | 'about' | 'taxonomy';
+  active?: 'home' | 'archive' | 'about' | 'taxonomy' | 'tech' | 'guestbook';
 }
 
 const { title, description = '物物而不物于物，念念而不念于念。这里是 DoMyself 的小站。', active } = Astro.props;
@@ -57,14 +57,16 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
     <header class="topbar" data-pagefind-ignore>
       <div class="topbar-inner">
         <a class="brand-pill" href="/" aria-label="DoMyself 首页">
-          <img src="/images/avatar.jpg" alt="" width="34" height="34" />
+          <img src="/images/avatar-cyber.jpg" alt="" width="34" height="34" />
           <b>DoMyself</b>
           <span class="brand-dot" aria-hidden="true"></span>
         </a>
         <nav class="nav-pill" aria-label="主导航">
           <a class="nav-link" href="/" aria-current={active === 'home' ? 'page' : undefined}>首页</a>
           <a class="nav-link" href="/archive/" aria-current={active === 'archive' ? 'page' : undefined}>归档</a>
+          <a class="nav-link" href="/tech/" aria-current={active === 'tech' ? 'page' : undefined}>技术博客</a>
           <a class="nav-link" href="/tags/" aria-current={active === 'taxonomy' ? 'page' : undefined}>标签</a>
+          <a class="nav-link" href="/guestbook/" aria-current={active === 'guestbook' ? 'page' : undefined}>留言板</a>
           <a class="nav-link" href="/about/" aria-current={active === 'about' ? 'page' : undefined}>关于</a>
           <button class="icon-btn" id="cmdk-open" type="button" aria-label="打开命令面板搜索" title="搜索 (Ctrl/⌘ + K)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -124,6 +126,8 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
         <div class="footer-meta">
           <span>© {new Date().getFullYear()} DoMyself</span>
           <a href="/archive/">文章</a>
+          <a href="/tech/">技术博客</a>
+          <a href="/guestbook/">留言板</a>
           <a href="/about/#contact">联系我</a>
           <a href="/rss.xml">RSS</a>
           <a href="/sitemap-index.xml">Sitemap</a>
@@ -150,6 +154,17 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"></path>
           <circle cx="7.5" cy="7.5" r="1.5"></circle>
+        </svg>
+      </a>
+      <a href="/tech/" aria-label="技术博客" aria-current={active === 'tech' ? 'page' : undefined}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"></path>
+        </svg>
+      </a>
+      <a href="/guestbook/" aria-label="留言板" aria-current={active === 'guestbook' ? 'page' : undefined}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 5h16v12H8l-4 4V5Z"></path>
+          <path d="M8 10h8M8 13h5"></path>
         </svg>
       </a>
       <a href="/about/#contact" aria-label="联系方式">
@@ -300,7 +315,7 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
         els.forEach(function (el) { el.textContent = g; });
       })();
 
-      // ===== 背景雨幕（斜雨 + 偶尔远处闪电微光） =====
+      // ===== 背景雨幕（斜雨 + 闪电 + 光标光晕 + 点击涟漪/闪电 + 背景视差） =====
       (function () {
         var canvas = document.getElementById('fx');
         if (!canvas) return;
@@ -333,10 +348,84 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
         var count = Math.min(95, Math.max(36, Math.round(w / 12)));
         for (var i = 0; i < count; i++) drops.push(make(true));
         window.addEventListener('resize', function () { resize(); });
-        // 远处闪电：偶发、极轻，不抢内容
+
+        // 远处闪电 + 可被点击触发的近场闪电
         var flash = 0, nextFlash = 4 + Math.random() * 7;
+
+        // 光标位置 / 光晕 / 点击涟漪
+        var pointer = { x: -9999, y: -9999, active: false, last: 0 };
+        var ripples = [];
+        var isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+
+        // 背景视差（跟随光标轻微移动，自动平滑归位）
+        var bgImage = document.querySelector('.bg-image');
+        var px = 0, py = 0, tX = 0, tY = 0, rafPar = 0;
+        function stepParallax() {
+          rafPar = 0;
+          px += (tX - px) * 0.12;
+          py += (tY - py) * 0.12;
+          if (bgImage) {
+            bgImage.style.setProperty('--bg-x', px.toFixed(2) + 'px');
+            bgImage.style.setProperty('--bg-y', py.toFixed(2) + 'px');
+          }
+          if (Math.abs(tX - px) > 0.04 || Math.abs(tY - py) > 0.04) rafPar = requestAnimationFrame(stepParallax);
+        }
+        function kickParallax() { if (!rafPar) rafPar = requestAnimationFrame(stepParallax); }
+
+        window.addEventListener('pointermove', function (e) {
+          if (e.pointerType === 'touch') return;
+          pointer.x = e.clientX;
+          pointer.y = e.clientY;
+          pointer.active = true;
+          pointer.last = performance.now();
+          if (bgImage && !isCoarse) {
+            tX = ((e.clientX / Math.max(1, window.innerWidth)) - 0.5) * -14;
+            tY = ((e.clientY / Math.max(1, window.innerHeight)) - 0.5) * -10;
+            kickParallax();
+          }
+        }, { passive: true });
+        window.addEventListener('pointerdown', function (e) {
+          var t = e.target;
+          if (t && t.closest && t.closest('a,button,input,textarea,select,label,[role="button"],[role="dialog"]')) return;
+          pointer.x = e.clientX;
+          pointer.y = e.clientY;
+          pointer.active = true;
+          pointer.last = performance.now();
+          ripples.push({ x: e.clientX, y: e.clientY, r: 6, max: 108 + Math.random() * 46, life: 1, lw: 1.6 });
+          ripples.push({ x: e.clientX, y: e.clientY, r: 0, max: 58, life: 0.75, lw: 1.1 });
+          if (ripples.length > 16) ripples.splice(0, ripples.length - 16);
+          flash = Math.min(0.9, Math.max(flash, 0.68));
+          if (bgImage && !isCoarse) {
+            tX = ((e.clientX / Math.max(1, window.innerWidth)) - 0.5) * -22;
+            tY = ((e.clientY / Math.max(1, window.innerHeight)) - 0.5) * -16;
+            kickParallax();
+            setTimeout(function () { tX = 0; tY = 0; kickParallax(); }, 380);
+          }
+        }, { passive: true });
+        window.addEventListener('pointerleave', function () {
+          pointer.active = false;
+          pointer.x = -9999;
+          pointer.y = -9999;
+        });
+
         function tick() {
+          var light = document.documentElement.getAttribute('data-theme') === 'light';
           ctx.clearRect(0, 0, w, h);
+
+          // 光标柔光：很淡，只在鼠标附近提亮雨幕
+          if (pointer.active && performance.now() - pointer.last < 2400 && pointer.x > -1000) {
+            var glow = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 170);
+            if (light) {
+              glow.addColorStop(0, 'rgba(120, 170, 235, 0.10)');
+              glow.addColorStop(1, 'rgba(120, 170, 235, 0)');
+            } else {
+              glow.addColorStop(0, 'rgba(120, 205, 255, 0.09)');
+              glow.addColorStop(1, 'rgba(120, 205, 255, 0)');
+            }
+            ctx.fillStyle = glow;
+            ctx.fillRect(pointer.x - 170, pointer.y - 170, 340, 340);
+          }
+
           for (var i = 0; i < drops.length; i++) {
             var d = drops[i];
             d.x += d.vx;
@@ -346,16 +435,36 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
               drops[i].x = Math.random() * (w + 120);
               continue;
             }
+            var near = false;
+            if (pointer.active && pointer.x > -1000) {
+              var dx = d.x - pointer.x, dy = d.y - pointer.y;
+              near = dx * dx + dy * dy < 150 * 150;
+            }
+            var alpha = Math.min(0.7, d.a * (near ? 1.85 : 1));
             ctx.beginPath();
-            ctx.strokeStyle = 'rgba(170, 215, 255, ' + d.a.toFixed(3) + ')';
+            ctx.strokeStyle = (light ? 'rgba(72, 122, 186, ' : 'rgba(175, 222, 255, ') + alpha.toFixed(3) + ')';
             ctx.lineWidth = d.lw;
             ctx.lineCap = 'round';
             ctx.moveTo(d.x, d.y);
             ctx.lineTo(d.x - d.vx * (d.len / d.sp) * 2.2, d.y - d.len);
             ctx.stroke();
           }
+
+          // 点击涟漪
+          for (var r = ripples.length - 1; r >= 0; r--) {
+            var rp = ripples[r];
+            rp.r += (rp.max - rp.r) * 0.085;
+            rp.life -= 0.02;
+            if (rp.life <= 0) { ripples.splice(r, 1); continue; }
+            ctx.beginPath();
+            ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+            ctx.strokeStyle = (light ? 'rgba(66, 118, 186, ' : 'rgba(170, 228, 255, ') + (rp.life * 0.58).toFixed(3) + ')';
+            ctx.lineWidth = rp.lw;
+            ctx.stroke();
+          }
+
           if (flash > 0.002) {
-            ctx.fillStyle = 'rgba(170, 210, 255, ' + (flash * 0.35).toFixed(3) + ')';
+            ctx.fillStyle = (light ? 'rgba(255, 255, 255, ' : 'rgba(175, 215, 255, ') + (flash * (light ? 0.32 : 0.38)).toFixed(3) + ')';
             ctx.fillRect(0, 0, w, h);
             flash *= 0.86;
           } else {

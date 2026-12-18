@@ -16,13 +16,19 @@ const UI_HTML = path.join(ROOT, 'scripts', 'admin-ui.html');
 const PORT = Number(process.env.ADMIN_PORT || 4319);
 const HOST = '127.0.0.1';
 
-const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,80}$/i;
+const SLUG_SEG_RE = /^[\p{L}\p{N}][\p{L}\p{N}\-_ ]{0,60}$/u;
 const IMG_NAME_RE = /^[a-z0-9][a-z0-9._-]{0,80}$/i;
 const SITE_KEYS = ['name', 'owner', 'sign', 'bio', 'telegram', 'wechat', 'email', 'github', 'startDate'];
 
 function safePostPath(slug) {
-  if (!SLUG_RE.test(slug)) return null;
-  return path.join(POSTS_DIR, `${slug}.md`);
+  if (typeof slug !== 'string' || !slug || slug.length > 160) return null;
+  const clean = slug.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+  const parts = clean.split('/');
+  if (!parts.length || parts.length > 3) return null;
+  if (!parts.every((p) => SLUG_SEG_RE.test(p))) return null;
+  const full = path.resolve(POSTS_DIR, ...parts) + '.md';
+  if (!full.startsWith(path.resolve(POSTS_DIR) + path.sep)) return null;
+  return full;
 }
 
 function splitFrontmatter(raw) {
@@ -72,6 +78,8 @@ function buildPostFile(data) {
   lines.push(`tags: [${tags.map((t) => yamlStr(t)).join(', ')}]`);
   lines.push(`pinned: ${data.pinned ? 'true' : 'false'}`);
   lines.push(`draft: ${data.draft ? 'true' : 'false'}`);
+  if (data.changeType) lines.push(`changeType: ${yamlStr(String(data.changeType).trim(), false)}`);
+  if (data.version) lines.push(`version: ${yamlStr(String(data.version).trim())}`);
   lines.push('---');
   lines.push('');
   lines.push(String(data.body || '').replace(/\r\n/g, '\n'));
@@ -105,18 +113,35 @@ function json(res, code, payload) {
 
 async function listPosts() {
   await fs.mkdir(POSTS_DIR, { recursive: true });
-  const files = (await fs.readdir(POSTS_DIR)).filter((f) => f.endsWith('.md'));
+  const files = [];
+  async function walk(dir, prefix) {
+    const entries = await fs.readdir(dir, { withFileTypes: true });
+    for (const ent of entries) {
+      if (ent.name.startsWith('.')) continue;
+      const rel = prefix ? `${prefix}/${ent.name}` : ent.name;
+      if (ent.isDirectory()) {
+        await walk(path.join(dir, ent.name), rel);
+      } else if (ent.name.endsWith('.md')) {
+        files.push({ file: path.join(dir, ent.name), rel });
+      }
+    }
+  }
+  await walk(POSTS_DIR, '');
   const out = [];
-  for (const f of files) {
-    const raw = await fs.readFile(path.join(POSTS_DIR, f), 'utf8');
+  for (const { file, rel } of files) {
+    const f = path.basename(file);
+    const raw = await fs.readFile(file, 'utf8');
     const { fm, body } = splitFrontmatter(raw);
-    const meta = parsePostMeta(f.replace(/\.md$/, ''), raw);
+    const slug = rel.replace(/\.md$/, '').split(path.sep).join('/');
+    const meta = parsePostMeta(slug, raw);
     out.push({
       ...meta,
       description: (fm.description || '').replace(/^["']|["']$/g, ''),
       category: (fm.category || '随笔').replace(/^["']|["']$/g, ''),
       cover: (fm.cover || '').replace(/^["']|["']$/g, ''),
       pinned: fm.pinned === 'true',
+      changeType: (fm.changeType || '').replace(/^["']|["']$/g, ''),
+      version: (fm.version || '').replace(/^["']|["']$/g, ''),
       tags: (fm.tags || '').replace(/^\[|\]$/g, '').split(',').map((t) => t.trim().replace(/^["']|["']$/g, '')).filter(Boolean),
       body,
     });
@@ -253,7 +278,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, url: `/images/${base}` });
     }
 
-    const postMatch = pathname.match(/^\/api\/post\/([^/]+)$/);
+    const postMatch = pathname.match(/^\/api\/post\/(.+)$/);
     if (postMatch) {
       const slug = postMatch[1];
       const fp = safePostPath(slug);

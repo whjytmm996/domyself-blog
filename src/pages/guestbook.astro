@@ -1,0 +1,324 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import site from '../data/site.json';
+---
+
+<BaseLayout title="留言板" description="给 DoMyself 留言：说说你的想法、建议，或者只是打个招呼。" active="guestbook">
+  <header class="page-hero">
+    <span class="page-kicker">GUESTBOOK · 留言板</span>
+    <h1 class="page-title"><span class="grad">留下你的脚印</span></h1>
+    <p class="page-desc">路过就是缘分。说点什么、提个建议，或者只是打个招呼，我都会看到。</p>
+  </header>
+
+  <div class="guestbook page-body">
+    <section class="panel gb-compose" aria-labelledby="gb-form-title" data-pagefind-ignore>
+      <div class="gb-head">
+        <div class="gb-head-left">
+          <span class="sec-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 21l1.9-4.7A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4Z"></path><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"></path></svg>
+          </span>
+          <h2 class="sec-title" id="gb-form-title">评论区</h2>
+        </div>
+        <span class="badge-soft">公开可见 · 友善交流</span>
+      </div>
+
+      <div class="gb-guide" aria-label="留言须知">
+        <p class="gb-guide-title">留言须知</p>
+        <ul>
+          <li>保持友善与尊重，对事不对人；广告、引流和人身攻击会被清理。</li>
+          <li>留言内容公开展示，请勿填写手机号、住址等个人隐私信息。</li>
+          <li>昵称 1–20 字，正文 2–300 字；提交即表示同意本站展示该留言。</li>
+        </ul>
+      </div>
+
+      <form id="gb-form" class="gb-form" novalidate autocomplete="off">
+        <div class="gb-field">
+          <label for="gb-name">昵称 <span class="gb-req">*</span></label>
+          <input id="gb-name" name="name" type="text" maxlength="20" placeholder="怎么称呼你？（最多 20 字）" required aria-describedby="gb-name-err" />
+          <p class="gb-err" id="gb-name-err" role="alert"></p>
+        </div>
+
+        <div class="gb-field">
+          <div class="gb-label-row">
+            <label for="gb-content">留言内容 <span class="gb-req">*</span></label>
+            <span class="gb-counter mono" id="gb-counter" aria-live="polite">0 / 300</span>
+          </div>
+          <textarea id="gb-content" name="content" rows="4" maxlength="300" placeholder="想说的话写在这里…（2–300 字）" required aria-describedby="gb-content-err"></textarea>
+          <p class="gb-err" id="gb-content-err" role="alert"></p>
+        </div>
+
+        <!-- 蜜罐字段：正常用户看不到，机器人会填 -->
+        <div class="gb-hp" aria-hidden="true">
+          <label for="gb-website">网站</label>
+          <input id="gb-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <div class="gb-actions">
+          <button class="btn btn-primary gb-submit" id="gb-submit" type="submit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"></path><path d="M22 2 15 22l-4-9-9-4 20-7Z"></path></svg>
+            <span>发布留言</span>
+          </button>
+          <p class="gb-note">留言会立即公开，请不要填写手机号等隐私信息。</p>
+        </div>
+        <p class="gb-status" id="gb-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="panel gb-board" aria-labelledby="gb-list-title" data-pagefind-ignore>
+      <div class="gb-head">
+        <div class="gb-head-left">
+          <span class="sec-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H8l-4 4V5Z"></path></svg>
+          </span>
+          <h2 class="sec-title" id="gb-list-title">大家的留言</h2>
+        </div>
+        <span class="gb-total mono" id="gb-total">共 -- 条</span>
+      </div>
+
+      <div class="gb-list" id="gb-list" aria-live="polite">
+        <div class="gb-loading"><span class="gb-spinner" aria-hidden="true"></span>正在加载留言…</div>
+      </div>
+    </section>
+
+    <p class="gb-foot-note">
+      想私下联系？去 <a href="/about/#contact" style="color: var(--accent); font-weight: 600;">关于 &amp; 联系方式</a> 找 Telegram / 微信 / 邮箱。
+    </p>
+  </div>
+</BaseLayout>
+
+<script is:inline>
+  (function () {
+    var form = document.getElementById('gb-form');
+    var nameEl = document.getElementById('gb-name');
+    var contentEl = document.getElementById('gb-content');
+    var websiteEl = document.getElementById('gb-website');
+    var submitBtn = document.getElementById('gb-submit');
+    var counterEl = document.getElementById('gb-counter');
+    var statusEl = document.getElementById('gb-status');
+    var listEl = document.getElementById('gb-list');
+    var totalEl = document.getElementById('gb-total');
+    var nameErrEl = document.getElementById('gb-name-err');
+    var contentErrEl = document.getElementById('gb-content-err');
+    if (!form || !nameEl || !contentEl || !listEl) return;
+
+    var messages = [];
+    var NAME_MAX = 20;
+    var CONTENT_MIN = 2;
+    var CONTENT_MAX = 300;
+
+    function charLen(s) { return Array.from(s).length; }
+
+    function setText(el, text) { if (el) el.textContent = text; }
+
+    function updateCounter() {
+      var n = charLen(contentEl.value.trim());
+      if (counterEl) {
+        counterEl.textContent = n + ' / ' + CONTENT_MAX;
+        counterEl.classList.toggle('is-warn', n > CONTENT_MAX - 40);
+        counterEl.classList.toggle('is-over', n > CONTENT_MAX);
+      }
+    }
+
+    function clearErrors() {
+      setText(nameErrEl, '');
+      setText(contentErrEl, '');
+      nameEl.classList.remove('is-invalid');
+      contentEl.classList.remove('is-invalid');
+    }
+
+    function showStatus(text, kind) {
+      if (!statusEl) return;
+      statusEl.textContent = text || '';
+      statusEl.className = 'gb-status' + (kind ? ' is-' + kind : '');
+    }
+
+    function formatTime(ts) {
+      var d = new Date(ts);
+      var diff = Date.now() - ts;
+      if (diff < 60 * 1000) return '刚刚';
+      if (diff < 60 * 60 * 1000) return Math.floor(diff / 60000) + ' 分钟前';
+      if (diff < 24 * 60 * 60 * 1000) return Math.floor(diff / 3600000) + ' 小时前';
+      if (diff < 7 * 24 * 60 * 60 * 1000) return Math.floor(diff / 86400000) + ' 天前';
+      var y = d.getFullYear();
+      var m = String(d.getMonth() + 1).padStart(2, '0');
+      var day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    }
+
+    function fullTime(ts) {
+      var d = new Date(ts);
+      var pad = function (n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    function hueOf(name) {
+      var h = 0;
+      for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
+      return h;
+    }
+
+    function renderMessage(msg, isNew) {
+      var item = document.createElement('article');
+      item.className = 'gb-item' + (isNew ? ' is-new' : '');
+      item.dataset.id = String(msg.id);
+
+      var avatar = document.createElement('span');
+      avatar.className = 'gb-avatar';
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.style.setProperty('--h', String(hueOf(String(msg.name || '?'))));
+      avatar.textContent = Array.from(String(msg.name || '?'))[0] || '?';
+
+      var body = document.createElement('div');
+      body.className = 'gb-item-body';
+
+      var meta = document.createElement('div');
+      meta.className = 'gb-item-meta';
+      var nm = document.createElement('b');
+      nm.className = 'gb-item-name';
+      nm.textContent = msg.name;
+      var tm = document.createElement('time');
+      tm.className = 'gb-item-time';
+      tm.dateTime = new Date(msg.created_at).toISOString();
+      tm.title = fullTime(msg.created_at);
+      tm.textContent = formatTime(msg.created_at);
+      meta.appendChild(nm);
+      meta.appendChild(tm);
+
+      var text = document.createElement('p');
+      text.className = 'gb-item-text';
+      text.textContent = msg.content;
+
+      body.appendChild(meta);
+      body.appendChild(text);
+      item.appendChild(avatar);
+      item.appendChild(body);
+      return item;
+    }
+
+    function renderAll() {
+      listEl.innerHTML = '';
+      if (!messages.length) {
+        var empty = document.createElement('div');
+        empty.className = 'gb-empty';
+        var icon = document.createElement('div');
+        icon.className = 'gb-empty-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = '✉️';
+        var t1 = document.createElement('p');
+        t1.className = 'gb-empty-title';
+        t1.textContent = '还没有留言，来抢个沙发吧。';
+        var t2 = document.createElement('p');
+        t2.className = 'gb-empty-sub';
+        t2.textContent = '写下第一条留言，让这里热闹起来。';
+        empty.appendChild(icon);
+        empty.appendChild(t1);
+        empty.appendChild(t2);
+        listEl.appendChild(empty);
+        return;
+      }
+      var frag = document.createDocumentFragment();
+      messages.forEach(function (m) { frag.appendChild(renderMessage(m, false)); });
+      listEl.appendChild(frag);
+    }
+
+    function setTotal(n) {
+      if (totalEl) totalEl.textContent = '共 ' + n + ' 条';
+    }
+
+    async function loadMessages() {
+      try {
+        var res = await fetch('/api/messages', { headers: { Accept: 'application/json' } });
+        var data = await res.json().catch(function () { return {}; });
+        if (!res.ok) throw new Error(data.error || '加载失败');
+        messages = Array.isArray(data.messages) ? data.messages : [];
+        setTotal(typeof data.total === 'number' ? data.total : messages.length);
+        renderAll();
+      } catch (err) {
+        listEl.innerHTML = '';
+        var fail = document.createElement('div');
+        fail.className = 'gb-empty';
+        var p = document.createElement('p');
+        p.className = 'gb-empty-title';
+        p.textContent = '留言暂时加载失败，请稍后刷新重试。';
+        fail.appendChild(p);
+        listEl.appendChild(fail);
+      }
+    }
+
+    function validate() {
+      clearErrors();
+      var name = nameEl.value.trim().replace(/\s+/g, ' ');
+      var content = contentEl.value.trim();
+      var ok = true;
+      var nLen = charLen(name);
+      var cLen = charLen(content);
+      if (nLen < 1) { setText(nameErrEl, '请填写昵称'); nameEl.classList.add('is-invalid'); nameEl.focus(); ok = false; }
+      else if (nLen > NAME_MAX) { setText(nameErrEl, '昵称最多 ' + NAME_MAX + ' 个字'); nameEl.classList.add('is-invalid'); nameEl.focus(); ok = false; }
+      else if (!/[\p{L}\p{N}]/u.test(name)) { setText(nameErrEl, '昵称需要包含文字或数字'); nameEl.classList.add('is-invalid'); nameEl.focus(); ok = false; }
+      if (ok) {
+        if (cLen < CONTENT_MIN) { setText(contentErrEl, '留言至少 ' + CONTENT_MIN + ' 个字'); contentEl.classList.add('is-invalid'); contentEl.focus(); ok = false; }
+        else if (cLen > CONTENT_MAX) { setText(contentErrEl, '留言最多 ' + CONTENT_MAX + ' 个字'); contentEl.classList.add('is-invalid'); contentEl.focus(); ok = false; }
+      }
+      return ok;
+    }
+
+    // 记住上次填写的昵称
+    try {
+      var savedName = localStorage.getItem('ds_gb_name') || '';
+      if (savedName) nameEl.value = savedName;
+    } catch (e) {}
+    updateCounter();
+
+    nameEl.addEventListener('input', function () { if (nameErrEl && nameErrEl.textContent) { nameErrEl.textContent = ''; nameEl.classList.remove('is-invalid'); } });
+    contentEl.addEventListener('input', function () { updateCounter(); if (contentErrEl && contentErrEl.textContent) { contentErrEl.textContent = ''; contentEl.classList.remove('is-invalid'); } });
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      showStatus('', '');
+      if (!validate()) return;
+      var payload = {
+        name: nameEl.value.trim(),
+        content: contentEl.value.trim(),
+        website: websiteEl ? websiteEl.value : ''
+      };
+      submitBtn.disabled = true;
+      var label = submitBtn.querySelector('span');
+      if (label) label.textContent = '发布中…';
+      try {
+        var res = await fetch('/api/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        var data = await res.json().catch(function () { return {}; });
+        if (!res.ok) throw new Error(data.error || '提交失败，请稍后再试');
+        var msg = data.message;
+        if (msg) {
+          messages.unshift(msg);
+          if (messages.length > 100) messages.length = 100;
+          if (!listEl.querySelector('.gb-item')) listEl.innerHTML = '';
+          var firstItem = renderMessage(msg, true);
+          // 无留言时清掉空状态
+          var emptyEl = listEl.querySelector('.gb-empty');
+          if (emptyEl) emptyEl.remove();
+          listEl.insertBefore(firstItem, listEl.firstChild);
+          setTotal(typeof data.total === 'number' ? data.total : messages.length);
+        } else {
+          await loadMessages();
+        }
+        try { localStorage.setItem('ds_gb_name', payload.name); } catch (e2) {}
+        contentEl.value = '';
+        updateCounter();
+        showStatus('留言已发布，谢谢你的脚印 ✨', 'ok');
+        if (window.showToast) window.showToast('留言发布成功');
+      } catch (err) {
+        showStatus(err.message || '提交失败，请稍后再试', 'bad');
+      } finally {
+        submitBtn.disabled = false;
+        if (label) label.textContent = '发布留言';
+      }
+    });
+
+    loadMessages();
+  })();
+</script>

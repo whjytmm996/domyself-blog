@@ -1,0 +1,176 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPublishedPosts, formatDate, tagHref, categoryHref } from '../../lib/posts';
+
+const TYPE_ORDER = ['功能更新', 'Bug 修复', '体验优化', '站点初始化'];
+const logs = (await getPublishedPosts()).filter((p) => p.data.category === '技术博客');
+
+// 按月份分组（时间线视图）
+const byMonth = new Map<string, typeof logs>();
+for (const log of logs) {
+  const d = log.data.published;
+  const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  if (!byMonth.has(key)) byMonth.set(key, []);
+  byMonth.get(key)!.push(log);
+}
+const months = [...byMonth.entries()].map(([key, items]) => {
+  const [y, m] = key.split('-');
+  return { key, label: `${y} 年 ${Number(m)} 月`, items };
+});
+
+// 按类型分组（类型视图）
+const types = TYPE_ORDER.map((type) => ({
+  type,
+  items: logs.filter((l) => l.data.changeType === type),
+})).filter((g) => g.items.length > 0);
+const extraTypes = [...new Set(logs.map((l) => l.data.changeType))].filter((t) => !TYPE_ORDER.includes(t));
+for (const t of extraTypes) types.push({ type: t, items: logs.filter((l) => l.data.changeType === t) });
+
+const latest = logs[0];
+const fixCount = logs.filter((l) => l.data.changeType === 'Bug 修复').length;
+const featureCount = logs.filter((l) => l.data.changeType === '功能更新' || l.data.changeType === '站点初始化').length;
+---
+
+<BaseLayout title="技术博客" description="DoMyself 技术博客：记录每一次功能更新、Bug 修复与体验优化，支持按时间线或按类型查看。" active="tech">
+  <header class="page-hero">
+    <span class="page-kicker">TECH LOG · 技术博客</span>
+    <h1 class="page-title"><span class="grad">更新日志</span></h1>
+    <p class="page-desc">每一次功能更新、Bug 修复与体验优化都记在这里。可以按时间线看版本演进，也可以按类型快速筛选。</p>
+  </header>
+
+  <div class="narrow page-body">
+    <div class="tech-toolbar" data-reveal>
+      <div class="tech-switch" role="tablist" aria-label="查看方式">
+        <button class="tech-tab is-active" id="tab-time" type="button" role="tab" aria-selected="true" aria-controls="view-time" data-view="time">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+          按时间
+        </button>
+        <button class="tech-tab" id="tab-type" type="button" role="tab" aria-selected="false" aria-controls="view-type" data-view="type">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>
+          按类型
+        </button>
+      </div>
+      <div class="tech-summary mono">
+        <span>共 <b>{logs.length}</b> 条日志</span>
+        <span>·</span>
+        <span>功能 {featureCount}</span>
+        <span>·</span>
+        <span>修复 {fixCount}</span>
+        {latest && <><span>·</span><span>最近更新 {formatDate(latest.data.published)}</span></>}
+      </div>
+    </div>
+
+    {logs.length === 0 && (
+      <div class="panel" data-reveal>
+        <p class="empty">还没有更新日志，第一条正在路上。</p>
+      </div>
+    )}
+
+    <!-- 按时间：时间线 -->
+    <div id="view-time" class="tech-view" role="tabpanel" aria-labelledby="tab-time">
+      {months.map((month) => (
+        <section class="tl-month" aria-label={month.label} data-reveal>
+          <h2 class="tl-month-head">
+            <span class="tl-month-pill">{month.label}</span>
+            <span class="tl-month-count">{month.items.length} 条更新</span>
+          </h2>
+          <ol class="tl">
+            {month.items.map((log) => (
+              <li class="tl-item">
+                <span class="tl-dot" data-type={log.data.changeType} aria-hidden="true"></span>
+                <article class="tl-card panel">
+                  <div class="tl-meta">
+                    <time datetime={log.data.published.toISOString()}>{formatDate(log.data.published)}</time>
+                    {log.data.version && <span class="ver-badge mono">{log.data.version}</span>}
+                    <span class="type-badge" data-type={log.data.changeType}>{log.data.changeType}</span>
+                  </div>
+                  <h3 class="tl-title"><a href={`/posts/${log.id}/`}>{log.data.title}</a></h3>
+                  <p class="tl-desc">{log.data.description}</p>
+                  <div class="tl-foot">
+                    <div class="post-tags">
+                      {log.data.tags.map((tag) => <a class="tag" href={tagHref(tag)}>#{tag}</a>)}
+                    </div>
+                    <a class="read-more" href={`/posts/${log.id}/`}>查看详情 →</a>
+                  </div>
+                </article>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+      {logs.length > 0 && (
+        <p class="tech-more">
+          想看全部文章？去 <a href="/archive/">文章归档</a> 或 <a href={categoryHref('技术博客')}>技术博客分类</a>。
+        </p>
+      )}
+    </div>
+
+    <!-- 按类型：分组列表 -->
+    <div id="view-type" class="tech-view" role="tabpanel" aria-labelledby="tab-type" hidden>
+      {types.map((group) => (
+        <section class="tech-group panel" data-reveal data-type-group={group.type}>
+          <div class="tech-group-head">
+            <span class="type-badge" data-type={group.type}>{group.type}</span>
+            <span class="tech-group-count">{group.items.length} 条</span>
+          </div>
+          <ul class="tech-type-list">
+            {group.items.map((log) => (
+              <li>
+                <a class="tech-row" href={`/posts/${log.id}/`}>
+                  <span class="tech-row-date mono">{formatDate(log.data.published)}</span>
+                  {log.data.version && <span class="ver-badge mono">{log.data.version}</span>}
+                  <span class="tech-row-title">{log.data.title}</span>
+                  <span class="tech-row-arrow" aria-hidden="true">→</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {types.length === 0 && <div class="panel"><p class="empty">暂无日志。</p></div>}
+    </div>
+  </div>
+</BaseLayout>
+
+<script is:inline>
+  (function () {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.tech-tab'));
+    var views = { time: document.getElementById('view-time'), type: document.getElementById('view-type') };
+    if (!tabs.length || !views.time || !views.type) return;
+
+    function activate(view) {
+      if (view !== 'time' && view !== 'type') view = 'time';
+      tabs.forEach(function (t) {
+        var on = t.dataset.view === view;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      views.time.hidden = view !== 'time';
+      views.type.hidden = view !== 'type';
+      try {
+        var url = new URL(location.href);
+        if (view === 'type') url.searchParams.set('view', 'type');
+        else url.searchParams.delete('view');
+        history.replaceState(null, '', url.pathname + (url.search || '') + url.hash);
+      } catch (e) {}
+    }
+
+    tabs.forEach(function (t) {
+      t.addEventListener('click', function () { activate(t.dataset.view); });
+    });
+
+    // 支持键盘左右方向键切换
+    tabs.forEach(function (t, i) {
+      t.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        var next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        next.focus();
+        activate(next.dataset.view);
+      });
+    });
+
+    var initial = new URLSearchParams(location.search).get('view');
+    activate(initial === 'type' ? 'type' : 'time');
+  })();
+</script>
