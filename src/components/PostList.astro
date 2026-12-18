@@ -1,0 +1,25 @@
+---
+import { formatDate, readingTime, type Post } from '../lib/posts';
+
+interface Props {
+  posts: Post[];
+}
+
+const { posts } = Astro.props;
+---
+
+<ul class="post-list">
+  {posts.map((post) => (
+    <li>
+      <a class="post-row" href={`/posts/${post.id}/`}>
+        <time datetime={post.data.published.toISOString()}>{formatDate(post.data.published)}</time>
+        <span class="title">
+          {post.data.title}
+          {post.data.pinned && <span class="pin">[置顶]</span>}
+        </span>
+        <span class="meta">{post.data.category} · {readingTime(post.body)} min</span>
+        <p class="desc">{post.data.description}</p>
+      </a>
+    </li>
+  ))}
+</ul>

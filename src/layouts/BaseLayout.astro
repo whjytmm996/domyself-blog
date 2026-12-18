@@ -1,0 +1,100 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  active?: 'posts' | 'archive' | 'about' | 'taxonomy';
+}
+
+const { title, description = '物物而不物于物，念念而不念于念。', active } = Astro.props;
+const siteName = 'DoMyself';
+const fullTitle = title ? `${title} · ${siteName}` : siteName;
+const path = Astro.url.pathname;
+const builtAt = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+---
+
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="description" content={description} />
+    <title>{fullTitle}</title>
+    <script is:inline>
+      (function () {
+        try {
+          var t = localStorage.getItem('theme');
+          if (!t) t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+          document.documentElement.dataset.theme = t;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header" data-pagefind-ignore>
+      <div class="wrap">
+        <a class="brand" href="/"><span class="prompt">~/</span>{siteName.toLowerCase()}</a>
+        <nav class="nav" aria-label="主导航">
+          <a href="/archive/" aria-current={active === 'archive' ? 'page' : undefined}>文章</a>
+          <a href="/tags/" aria-current={active === 'taxonomy' ? 'page' : undefined}>标签</a>
+          <a href="/about/" aria-current={active === 'about' ? 'page' : undefined}>关于</a>
+          <button class="cmdk-trigger" id="cmdk-open" type="button" aria-label="打开命令面板搜索">
+            <span class="cmdk-trigger-text">搜索</span><kbd>⌘K</kbd>
+          </button>
+          <button class="theme-btn" id="theme-btn" type="button" aria-label="切换深浅色">[T]</button>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <div class="wrap">
+        <slot />
+      </div>
+    </main>
+
+    <footer class="site-footer" data-pagefind-ignore>
+      <div class="wrap">
+        <span><span class="status-dot"></span>build {builtAt}</span>
+        <span>© {new Date().getFullYear()} {siteName} · <a href="/rss.xml">RSS</a> · <a href="/sitemap-index.xml">sitemap</a></span>
+      </div>
+    </footer>
+
+    <div class="cmdk" id="cmdk" hidden data-pagefind-ignore>
+      <div class="cmdk-panel" role="dialog" aria-modal="true" aria-label="命令面板">
+        <input
+          class="cmdk-input mono"
+          id="cmdk-input"
+          type="text"
+          placeholder="搜索文章，或输入命令…"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="搜索或输入命令"
+        />
+        <ul class="cmdk-list" id="cmdk-list" role="listbox"></ul>
+        <div class="cmdk-foot mono">
+          <span>↑↓ 选择</span><span>Enter 打开</span><span>Esc 关闭</span>
+        </div>
+      </div>
+    </div>
+
+    <script is:inline>
+      (function () {
+        var btn = document.getElementById('theme-btn');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+          var root = document.documentElement;
+          var next = root.dataset.theme === 'light' ? 'dark' : 'light';
+          root.dataset.theme = next;
+          try {
+            localStorage.setItem('theme', next);
+          } catch (e) {}
+        });
+      })();
+    </script>
+    <script>
+      import '../scripts/palette';
+    </script>
+  </body>
+</html>
