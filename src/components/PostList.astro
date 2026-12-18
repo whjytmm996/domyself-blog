@@ -3,22 +3,35 @@ import { formatDate, readingTime, type Post } from '../lib/posts';
 
 interface Props {
   posts: Post[];
+  offset?: number;
 }
 
-const { posts } = Astro.props;
+const { posts, offset = 0 } = Astro.props;
 ---
 
 <ul class="post-list">
-  {posts.map((post) => (
-    <li>
-      <a class="post-row" href={`/posts/${post.id}/`}>
-        <time datetime={post.data.published.toISOString()}>{formatDate(post.data.published)}</time>
-        <span class="title">
-          {post.data.title}
-          {post.data.pinned && <span class="pin">[置顶]</span>}
-        </span>
-        <span class="meta">{post.data.category} · {readingTime(post.body)} min</span>
-        <p class="desc">{post.data.description}</p>
+  {posts.map((post, i) => (
+    <li data-reveal style={`transition-delay:${Math.min(i, 4) * 50}ms`}>
+      <a class="post-card" href={`/posts/${post.id}/`}>
+        <div class="post-card-top">
+          <span class="post-num">{String(offset + i + 1).padStart(2, '0')}</span>
+          <time datetime={post.data.published.toISOString()}>{formatDate(post.data.published)}</time>
+          <span class="cat-pill">{post.data.category}</span>
+          {post.data.pinned && <span class="pin-pill">置顶</span>}
+        </div>
+        <h3 class="post-card-title">{post.data.title}</h3>
+        <p class="post-card-desc">{post.data.description}</p>
+        <div class="post-card-foot">
+          <span class="post-tags">
+            {post.data.tags.length > 0 ? post.data.tags.map((t) => <span>#{t}</span>) : <span>—</span>}
+          </span>
+          <span class="post-arrow">
+            {readingTime(post.body)} min read
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6"></path>
+            </svg>
+          </span>
+        </div>
       </a>
     </li>
   ))}

@@ -17,8 +17,10 @@ const { posts } = Astro.props;
 ---
 
 <BaseLayout title={`#${tag}`} description={`标签 ${tag} 下的全部文章`} active="taxonomy">
-  <p class="hero-line"><span class="prompt">$</span> grep -l "#{tag}" ./posts</p>
-  <h1>#{tag}</h1>
-  <p class="hero-sub">共 {posts.length} 篇。<a href="/tags/" style="color: var(--accent)">全部标签 →</a></p>
+  <header class="page-head">
+    <span class="kicker">$ grep -l "#{tag}" ./posts</span>
+    <h1 class="page-title"><span class="grad">#{tag}</span></h1>
+    <p>共 {posts.length} 篇。<a href="/tags/">全部标签 →</a></p>
+  </header>
   <PostList posts={posts} />
 </BaseLayout>

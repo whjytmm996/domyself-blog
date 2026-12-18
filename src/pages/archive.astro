@@ -14,8 +14,11 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
 ---
 
 <BaseLayout title="文章" active="archive">
-  <h1 class="hero-line"><span class="prompt">$</span> ls -la ./posts</h1>
-  <p class="hero-sub">共 {posts.length} 篇，按年份归档。按 <kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> 移动，<kbd class="kbd">Enter</kbd> 打开。</p>
+  <header class="page-head">
+    <span class="kicker">$ ls -la ./posts</span>
+    <h1 class="page-title">文章归档</h1>
+    <p>共 {posts.length} 篇，按年份归档。按 <kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> 移动，<kbd class="kbd">Enter</kbd> 打开。</p>
+  </header>
 
   {years.map((year) => (
     <section>
@@ -28,7 +31,7 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
 <script is:inline>
   // 归档页键盘导航：↑ ↓ 移动，Enter 打开
   (function () {
-    var rows = Array.prototype.slice.call(document.querySelectorAll('.post-row'));
+    var rows = Array.prototype.slice.call(document.querySelectorAll('.post-card'));
     if (!rows.length) return;
     var i = -1;
     function paint() {

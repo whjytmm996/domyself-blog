@@ -7,14 +7,16 @@ const tags = countBy(posts, (p) => p.data.tags);
 ---
 
 <BaseLayout title="标签" active="taxonomy">
-  <p class="hero-line"><span class="prompt">$</span> ls ./tags</p>
-  <h1>标签</h1>
-  <p class="hero-sub">共 {tags.length} 个标签。<a href="/categories/" style="color: var(--accent)">按分类浏览 →</a></p>
+  <header class="page-head">
+    <span class="kicker">$ ls ./tags</span>
+    <h1 class="page-title">标签</h1>
+    <p>共 {tags.length} 个标签。<a href="/categories/">按分类浏览 →</a></p>
+  </header>
 
   {tags.length === 0 ? (
     <p class="empty">// 暂无标签。</p>
   ) : (
-    <ul class="taxonomy-list">
+    <ul class="taxonomy-list" data-reveal>
       {tags.map((t) => (
         <li>
           <a href={tagHref(t.name)}>

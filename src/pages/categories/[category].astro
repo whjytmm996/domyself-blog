@@ -17,8 +17,10 @@ const { posts } = Astro.props;
 ---
 
 <BaseLayout title={category} description={`分类「${category}」下的全部文章`} active="taxonomy">
-  <p class="hero-line"><span class="prompt">$</span> ls ./categories/{category}</p>
-  <h1>{category}</h1>
-  <p class="hero-sub">共 {posts.length} 篇。<a href="/categories/" style="color: var(--accent)">全部分类 →</a></p>
+  <header class="page-head">
+    <span class="kicker">$ ls ./categories/{category}</span>
+    <h1 class="page-title"><span class="grad">{category}</span></h1>
+    <p>共 {posts.length} 篇。<a href="/categories/">全部分类 →</a></p>
+  </header>
   <PostList posts={posts} />
 </BaseLayout>

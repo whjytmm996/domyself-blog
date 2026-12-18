@@ -3,7 +3,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title="404">
-  <p class="hero-line"><span class="prompt">$</span> cat ./not-found</p>
-  <h1>404</h1>
-  <p class="hero-sub">页面不存在。<a href="/" style="color: var(--accent)">cd ~</a></p>
+  <section class="notfound">
+    <span class="kicker">$ cat ./not-found</span>
+    <p class="code grad">404</p>
+    <p class="hero-sub">页面不存在，或者已经搬走了。</p>
+    <a class="btn btn-primary" href="/">
+      cd ~
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 12h14M13 6l6 6-6 6"></path>
+      </svg>
+    </a>
+  </section>
 </BaseLayout>

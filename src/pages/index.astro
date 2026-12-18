@@ -4,28 +4,100 @@ import PostList from '../components/PostList.astro';
 import { getPublishedPosts, formatDate } from '../lib/posts';
 
 const posts = await getPublishedPosts();
-const latest = posts.slice(0, 8);
+const latest = posts.slice(0, 6);
 const lastUpdated = posts[0]?.data.published;
 ---
 
 <BaseLayout active="posts">
   <section class="hero">
-    <p class="hero-line"><span class="prompt">$</span> whoami</p>
-    <h1 class="caret">DoMyself</h1>
-    <p class="hero-sub">物物而不物于物，念念而不念于念。记录代码、运维与生活的一场长期实验。</p>
-    <div class="hero-meta">
-      <span>posts <b>{posts.length}</b></span>
-      <span>last_update <b>{lastUpdated ? formatDate(lastUpdated) : '--'}</b></span>
-      <span>stack <b>Astro 7 · static</b></span>
+    <div class="hero-copy">
+      <p class="status-pill"><span class="dot"></span>SYSTEM ONLINE · BUILD {lastUpdated ? formatDate(lastUpdated) : '--'}</p>
+      <h1 class="hero-title">在终端里，<br /><span class="grad">记录思考与代码。</span></h1>
+      <p class="hero-sub">物物而不物于物，念念而不念于念。这里是 DoMyself，记录代码、运维与生活的一场长期实验。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="/archive/">
+          浏览文章
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6"></path>
+          </svg>
+        </a>
+        <a class="btn btn-ghost" href="/about/">关于我</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>{String(posts.length).padStart(2, '0')}</b><span>posts</span></div>
+        <div class="stat"><b>{lastUpdated ? formatDate(lastUpdated) : '--'}</b><span>updated</span></div>
+        <div class="stat"><b>27ms</b><span>static</span></div>
+      </div>
+    </div>
+
+    <div class="terminal" aria-hidden="true">
+      <div class="term-bar">
+        <span class="term-dots"><i></i><i></i><i></i></span>
+        <span>zsh — domyself@blog</span>
+      </div>
+      <div class="term-body">
+        <p class="term-line"><span class="p">$</span> whoami</p>
+        <p class="term-line"><span class="k">→</span> <span class="v">DoMyself</span> · builder &amp; note-taker</p>
+        <p class="term-line"><span class="p">$</span> cat ./focus.txt</p>
+        <p class="term-line"><span class="k">→</span> <span class="v">code · ops · writing</span></p>
+        <p class="term-line"><span class="p">$</span> uptime</p>
+        <p class="term-line"><span class="k">→</span> <span class="v">online</span> · {posts.length} posts indexed<span class="caret"></span></p>
+      </div>
     </div>
   </section>
 
-  <section aria-labelledby="recent-title">
-    <h2 class="section-title" id="recent-title"><span>recent posts</span><a href="/archive/">全部 →</a></h2>
+  <section class="section" aria-labelledby="recent-title">
+    <div class="section-head" data-reveal>
+      <div>
+        <span class="kicker">01 — Recent posts</span>
+        <h2 id="recent-title">最近文章</h2>
+      </div>
+      <a class="section-link" href="/archive/">全部文章 →</a>
+    </div>
     {latest.length === 0 ? (
       <p class="empty">// 暂无文章，去 src/content/posts/ 新建第一篇。</p>
     ) : (
       <PostList posts={latest} />
     )}
+  </section>
+
+  <section class="section" aria-labelledby="explore-title">
+    <div class="section-head" data-reveal>
+      <div>
+        <span class="kicker">02 — Explore</span>
+        <h2 id="explore-title">快速入口</h2>
+      </div>
+    </div>
+    <div class="quick-grid" data-reveal>
+      <a class="quick-card" href="/archive/">
+        <span class="quick-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h10"></path>
+          </svg>
+        </span>
+        <b>文章归档</b>
+        <span>按年份浏览全部文章，支持 ↑ ↓ 键盘导航。</span>
+      </a>
+      <a class="quick-card" href="/tags/">
+        <span class="quick-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"></path>
+            <circle cx="7.5" cy="7.5" r="1.5"></circle>
+          </svg>
+        </span>
+        <b>标签与分类</b>
+        <span>按主题聚合内容，快速定位你关心的方向。</span>
+      </a>
+      <a class="quick-card" href="/search/">
+        <span class="quick-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+        </span>
+        <b>全站搜索</b>
+        <span>Pagefind 静态全文索引，随时按 Ctrl / ⌘ + K 唤起。</span>
+      </a>
+    </div>
   </section>
 </BaseLayout>

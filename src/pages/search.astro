@@ -3,12 +3,16 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title="搜索" description="站内全文搜索">
-  <p class="hero-line"><span class="prompt">$</span> grep -r "" ./posts</p>
-  <h1>搜索</h1>
-  <p class="hero-sub">Pagefind 静态全文索引，无需后端。也可以随时按 <kbd class="kbd">Ctrl</kbd> + <kbd class="kbd">K</kbd> 唤起命令面板。</p>
+  <header class="page-head">
+    <span class="kicker">$ grep -r "" ./posts</span>
+    <h1 class="page-title">搜索</h1>
+    <p>Pagefind 静态全文索引，无需后端。也可以随时按 <kbd class="kbd">Ctrl</kbd> + <kbd class="kbd">K</kbd> 唤起命令面板。</p>
+  </header>
 
-  <div id="search" class="search-box"></div>
-  <p class="empty" id="search-fallback" hidden>// 搜索索引只在 pnpm build 之后生成，请使用构建产物或线上站点。</p>
+  <div class="search-panel">
+    <div id="search" class="search-box"></div>
+    <p class="empty" id="search-fallback" hidden>// 搜索索引只在 pnpm build 之后生成，请使用构建产物或线上站点。</p>
+  </div>
 </BaseLayout>
 
 <link rel="stylesheet" href="/pagefind/pagefind-ui.css" />

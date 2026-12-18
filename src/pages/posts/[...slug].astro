@@ -32,12 +32,14 @@ const minutes = readingTime(post.body);
   <article data-pagefind-body>
     <header class="article-head">
       <p class="crumb" data-pagefind-ignore>
-        <a href="/">~/</a><a href="/archive/">文章</a>/ <a href={categoryHref(post.data.category)}>{post.data.category}</a>
+        <a href="/">~/</a><span class="sep">/</span><a href="/archive/">文章</a><span class="sep">/</span><a href={categoryHref(post.data.category)}>{post.data.category}</a>
       </p>
       <h1>{post.data.title}</h1>
       <div class="article-meta" data-pagefind-ignore>
         <time datetime={post.data.published.toISOString()}>{formatDate(post.data.published)}</time>
+        <span>·</span>
         <a href={categoryHref(post.data.category)}>{post.data.category}</a>
+        <span>·</span>
         <span>{minutes} min read</span>
         {post.data.tags.map((tag) => (
           <a class="tag" href={tagHref(tag)}>#{tag}</a>

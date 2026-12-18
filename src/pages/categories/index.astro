@@ -7,11 +7,13 @@ const categories = countBy(posts, (p) => [p.data.category]);
 ---
 
 <BaseLayout title="分类" active="taxonomy">
-  <p class="hero-line"><span class="prompt">$</span> ls ./categories</p>
-  <h1>分类</h1>
-  <p class="hero-sub">共 {categories.length} 个分类。</p>
+  <header class="page-head">
+    <span class="kicker">$ ls ./categories</span>
+    <h1 class="page-title">分类</h1>
+    <p>共 {categories.length} 个分类。<a href="/tags/">按标签浏览 →</a></p>
+  </header>
 
-  <ul class="taxonomy-list">
+  <ul class="taxonomy-list" data-reveal>
     {categories.map((c) => (
       <li>
         <a href={categoryHref(c.name)}>
