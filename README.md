@@ -47,7 +47,7 @@ pnpm admin    # 本地可视化后台 → http://127.0.0.1:4319（端口可用 A
 - 文章分类：`src/content/posts/技术博客/` 专放版本更新与 Bug 修复日志（frontmatter 支持 `changeType` 与 `version`）；另有「项目作品」展示文章
 - 留言板：`functions/api/messages.js` + D1 `messages` 表；前端在 `src/pages/guestbook.astro`，含留言须知、字数统计、昵称记忆、蜜罐字段与前后端双重校验（昵称 1–20 字、正文 2–300 字、同 IP 每分钟最多 3 条、10 分钟内重复内容拦截）
 - 头像：赛博雨夜风格 `public/images/avatar-cyber.jpg`（512×512），配旋转霓虹光环；`hero-bg.jpg` 为赛博雷雨背景（1920×1080）
-- 作品集：`src/pages/projects/index.astro`，项目数据内联在文件顶层数组里；素材在 `public/images/projects/`（`quiz.gif`、`site.gif` + 8 张 1440×900 截图 + `onlyus-cover.jpg`）。截图流程：Chrome headless `--window-size=1440,900 --hide-scrollbars --virtual-time-budget=4000` 抓 PNG → PIL 缩到 1280×800 存 JPEG（q82）→ 同组帧拼 GIF（1000×625、64 色、1400ms/帧、`dither=NONE`、`disposal=2`）
+- 作品集：`src/pages/projects/index.astro`，项目数据内联在文件顶层数组里；素材在 `public/images/projects/`（`quiz.gif`、`site.gif` + 8 张 1440×900 截图）。截图流程：Chrome headless `--window-size=1440,900 --hide-scrollbars --virtual-time-budget=4000` 抓 PNG → PIL 缩到 1280×800 存 JPEG（q82）→ 同组帧拼 GIF（1000×625、64 色、1400ms/帧、`dither=NONE`、`disposal=2`）
 - 交互：`Ctrl/⌘ + K` 命令面板（导航 + 联系方式 + Pagefind 全文搜索）；归档页 `↑ ↓` / `j k` 移动、`Enter` 打开；文章页顶部阅读进度条、代码块一键复制；深浅色切换（记忆到 localStorage）
 - 移动端：悬浮底部 Dock（首页滑出 Hero 后出现）；联系方式在 Hero 中为纵向大按钮
 
