@@ -1,0 +1,57 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostList from '../components/PostList.astro';
+import { getPublishedPosts } from '../lib/posts';
+
+const posts = await getPublishedPosts();
+const byYear = new Map();
+for (const post of posts) {
+  const y = post.data.published.getUTCFullYear();
+  if (!byYear.has(y)) byYear.set(y, []);
+  byYear.get(y).push(post);
+}
+const years = [...byYear.keys()].sort((a, b) => b - a);
+---
+
+<BaseLayout title="文章" active="archive">
+  <h1 class="hero-line"><span class="prompt">$</span> ls -la ./posts</h1>
+  <p class="hero-sub">共 {posts.length} 篇，按年份归档。按 <kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> 移动，<kbd class="kbd">Enter</kbd> 打开。</p>
+
+  {years.map((year) => (
+    <section>
+      <h2 class="year-heading">{year}</h2>
+      <PostList posts={byYear.get(year)} />
+    </section>
+  ))}
+</BaseLayout>
+
+<script is:inline>
+  // 归档页键盘导航：↑ ↓ 移动，Enter 打开
+  (function () {
+    var rows = Array.prototype.slice.call(document.querySelectorAll('.post-row'));
+    if (!rows.length) return;
+    var i = -1;
+    function paint() {
+      rows.forEach(function (r, idx) {
+        r.classList.toggle('is-active', idx === i);
+      });
+      if (i >= 0) rows[i].scrollIntoView({ block: 'nearest' });
+    }
+    document.addEventListener('keydown', function (e) {
+      var tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (document.documentElement.classList.contains('cmdk-open')) return;
+      if (e.key === 'ArrowDown' || e.key === 'j') {
+        e.preventDefault();
+        i = (i + 1) % rows.length;
+        paint();
+      } else if (e.key === 'ArrowUp' || e.key === 'k') {
+        e.preventDefault();
+        i = (i - 1 + rows.length) % rows.length;
+        paint();
+      } else if (e.key === 'Enter' && i >= 0) {
+        window.location.href = rows[i].getAttribute('href');
+      }
+    });
+  })();
+</script>

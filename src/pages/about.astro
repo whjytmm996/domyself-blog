@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="关于" active="about">
+  <p class="hero-line"><span class="prompt">$</span> cat ./about.md</p>
+  <h1>关于</h1>
+  <p class="hero-sub">这里是 DoMyself 的自留地，记录代码、运维与生活。</p>
+
+  <ul class="about-list">
+    <li><span>site</span><span>DoMyself</span></li>
+    <li><span>stack</span><span>Astro 7 · Static</span></li>
+    <li><span>hosting</span><span>Cloudflare Pages</span></li>
+    <li><span>license</span><span>CC BY-NC-SA 4.0</span></li>
+    <li><span>contact</span><span>替换为你的邮箱或社交链接</span></li>
+  </ul>
+</BaseLayout>

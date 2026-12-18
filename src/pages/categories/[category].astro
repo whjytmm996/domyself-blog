@@ -1,0 +1,24 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostList from '../../components/PostList.astro';
+import { getPublishedPosts } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  const categories = [...new Set(posts.map((p) => p.data.category))];
+  return categories.map((category) => ({
+    params: { category },
+    props: { posts: posts.filter((p) => p.data.category === category) },
+  }));
+}
+
+const { category } = Astro.params;
+const { posts } = Astro.props;
+---
+
+<BaseLayout title={category} description={`分类「${category}」下的全部文章`} active="taxonomy">
+  <p class="hero-line"><span class="prompt">$</span> ls ./categories/{category}</p>
+  <h1>{category}</h1>
+  <p class="hero-sub">共 {posts.length} 篇。<a href="/categories/" style="color: var(--accent)">全部分类 →</a></p>
+  <PostList posts={posts} />
+</BaseLayout>

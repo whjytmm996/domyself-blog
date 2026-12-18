@@ -1,0 +1,28 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPublishedPosts, countBy, tagHref } from '../../lib/posts';
+
+const posts = await getPublishedPosts();
+const tags = countBy(posts, (p) => p.data.tags);
+---
+
+<BaseLayout title="标签" active="taxonomy">
+  <p class="hero-line"><span class="prompt">$</span> ls ./tags</p>
+  <h1>标签</h1>
+  <p class="hero-sub">共 {tags.length} 个标签。<a href="/categories/" style="color: var(--accent)">按分类浏览 →</a></p>
+
+  {tags.length === 0 ? (
+    <p class="empty">// 暂无标签。</p>
+  ) : (
+    <ul class="taxonomy-list">
+      {tags.map((t) => (
+        <li>
+          <a href={tagHref(t.name)}>
+            <span class="taxonomy-name">#{t.name}</span>
+            <span class="taxonomy-count">{t.count}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )}
+</BaseLayout>

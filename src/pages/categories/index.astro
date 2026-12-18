@@ -1,0 +1,24 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPublishedPosts, countBy, categoryHref } from '../../lib/posts';
+
+const posts = await getPublishedPosts();
+const categories = countBy(posts, (p) => [p.data.category]);
+---
+
+<BaseLayout title="分类" active="taxonomy">
+  <p class="hero-line"><span class="prompt">$</span> ls ./categories</p>
+  <h1>分类</h1>
+  <p class="hero-sub">共 {categories.length} 个分类。</p>
+
+  <ul class="taxonomy-list">
+    {categories.map((c) => (
+      <li>
+        <a href={categoryHref(c.name)}>
+          <span class="taxonomy-name">{c.name}</span>
+          <span class="taxonomy-count">{c.count}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</BaseLayout>
