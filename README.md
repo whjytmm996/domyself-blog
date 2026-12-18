@@ -2,6 +2,9 @@
 
 个人博客，Astro 7 静态站 + 工程终端风格。
 
+- 线上地址：https://domyself-blog.pages.dev（暂用 Cloudflare Pages 默认域名，未绑定自定义域名）
+- 仓库：https://github.com/whjytmm996/domyself-blog
+
 ## 本地命令
 
 环境要求：Node.js 22.23.2+、pnpm 9+。
@@ -14,6 +17,7 @@ pnpm dev      # 本地开发 http://localhost:4321
 pnpm build    # 输出 dist/ 并自动生成 pagefind 搜索索引
 pnpm preview  # 预览构建产物
 pnpm index    # 仅重建搜索索引（改完 dist 后手动用）
+pnpm deploy   # 构建并发布到 Cloudflare Pages（需本机已 wrangler login）
 ```
 
 ## 交互
@@ -63,20 +67,27 @@ draft: false
 ---
 ```
 
-## 上线前要改
+## 发布
 
-1. `astro.config.mjs` 的 `site` 改成自己的域名。
-2. `public/robots.txt` 的 Sitemap 地址改成自己的域名。
-3. `src/pages/about.astro` 里的资料。
+当前为 wrangler 直传 Cloudflare Pages（项目 `domyself-blog`，生产分支 `main`）：
 
-## Cloudflare Pages 部署
+```bash
+pnpm deploy
+```
 
-- 连接 GitHub 仓库
-- Build command：`pnpm build`
-- Output directory：`dist`
-- 环境变量：`NODE_VERSION=22`
-- 绑定自己的域名，不使用 `*.pages.dev` 直接对外
+等价于 `pnpm build && pnpm dlx wrangler pages deploy dist --project-name=domyself-blog --branch=main`。
+
+- 仓库尚未接 Cloudflare 自动构建；要 push 自动上线：Dashboard → Pages 项目 → Settings → Builds & deployments → Connect to Git
+- `pnpm-lock.yaml` 暂未纳入 Git（本地通过 `.git/info/exclude` 忽略），配好 Git 凭据后 `git push` 即可补上
+- `src/pages/about.astro` 里的联系方式等资料待替换
+
+## 换正式域名时
+
+1. 域名接入 Cloudflare 后，在 Pages 项目 Custom domains 绑定。
+2. 改 `astro.config.mjs` 的 `site` 与 `public/robots.txt` 的 Sitemap 为新域名。
+3. `pnpm deploy`。
 
 ## 回滚
 
-Cloudflare Pages 控制台 Deployment 列表可回滚到任意历史版本。
+- Cloudflare Pages 控制台 Deployment 列表可回滚到任意历史版本。
+- 本地保留的 `dist/` 可随时用 `wrangler pages deploy dist --project-name=domyself-blog --branch=main` 重新上传。
