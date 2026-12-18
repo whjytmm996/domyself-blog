@@ -33,6 +33,7 @@ if (overlay && input && listEl) {
   const commands: Cmd[] = [
     { label: '首页', hint: '/', href: '/' },
     { label: '文章归档', hint: '/archive/', href: '/archive/' },
+    { label: '作品集 · 项目截图', hint: '/projects/', href: '/projects/' },
     { label: '技术博客 · 更新日志', hint: '/tech/', href: '/tech/' },
     { label: '留言板', hint: '/guestbook/', href: '/guestbook/' },
     { label: '标签', hint: '/tags/', href: '/tags/' },

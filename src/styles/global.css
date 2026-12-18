@@ -3564,3 +3564,242 @@ html.js [data-reveal].is-in {
     height: 38px;
   }
 }
+
+/* ==========================================================================
+   作品集 /projects/
+   ========================================================================== */
+.pfx {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 18px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pfx-card {
+  padding: 22px;
+  background: var(--glass-2);
+}
+
+.pfx-body.is-plain {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pfx-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pfx-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pfx-index {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 9px;
+  flex: none;
+}
+
+.pfx-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.pfx-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.pfx-status {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.pfx-status.is-live {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.pfx-status.is-private {
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+[data-theme='dark'] .pfx-status.is-live {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.3);
+}
+
+[data-theme='dark'] .pfx-status.is-private {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.3);
+}
+
+.pfx-body {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.pfx-media img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--glass-2);
+}
+
+.pfx-media-note {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.pfx-media-empty {
+  aspect-ratio: 16 / 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 14px;
+  border: 1px dashed var(--line);
+  background: var(--glass-2);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.pfx-media-empty span {
+  font-size: 22px;
+}
+
+.pfx-media-empty p {
+  margin: 0;
+}
+
+.pfx-lead {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.78;
+  color: var(--ink-2);
+}
+
+.pfx-points {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.2px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.pfx-points li::marker {
+  color: var(--accent);
+}
+
+.pfx-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.pfx-tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--accent);
+}
+
+.pfx-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.pfx-shots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.pfx-shot {
+  display: block;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--glass-2);
+}
+
+.pfx-shot img {
+  width: 100%;
+  height: auto;
+  display: block;
+  transition: transform 0.25s ease;
+}
+
+.pfx-shot:hover img {
+  transform: scale(1.03);
+}
+
+.pfx-foot {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pfx-foot a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@media (max-width: 880px) {
+  .pfx-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pfx-shots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pfx-card {
+    padding: 16px;
+  }
+
+  .pfx-name {
+    font-size: 19px;
+  }
+}

@@ -1,0 +1,176 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import site from '../../data/site.json';
+
+const projects = [
+  {
+    id: 'onlyus',
+    name: 'Only Us',
+    subtitle: '双人同步放映室',
+    status: '私有源码',
+    statusKind: 'private',
+    lead: '只服务两个人的私人同步放映室：一个 6 位房码，两台设备，同一部片。播放、暂停、拖动、倍速实时同步，断线重连接着看。',
+    points: [
+      '一个房间最多 2 个活跃客户端，第三人被拒绝，没有公开房间列表',
+      '不做弹幕、聊天、语音视频、公开主页或观影报告，没有广告和运营弹窗',
+      '片库、片源、进度默认存本地；可选云端片库在客户端加密后同步，服务器只存密文',
+      '支持 MP4 / HLS 直链、在线片源聚合、线路切换与故障回退、原生 Cast / AirPlay、可装 PWA',
+      '项目不托管、不存储、不转码、不分发影片文件',
+    ],
+    stack: ['React', 'TypeScript', 'WebRTC', 'hls.js', 'Supabase', 'PWA'],
+    gif: '',
+    cover: '/images/projects/onlyus-cover.jpg',
+    coverNote: '界面示意 · 源码未公开，非产品实拍',
+    shots: [],
+    links: [{ label: '项目介绍与隐私声明', href: 'https://github.com/whjytmm996/only-us-lite-source', external: true }],
+  },
+  {
+    id: 'opsquiz',
+    name: '网络运维刷题宝典',
+    subtitle: 'ops-quiz · 单文件训练器',
+    status: '公开可玩',
+    statusKind: 'live',
+    lead: '把故障判断练成可交付的能力：8 周主线 + 16 周扩展，按「现象、证据、根因、动作、验证」五步工单走完全程。整个应用是一个 1.8 MB 的 HTML 文件，没有构建依赖。',
+    points: [
+      '39 门专题课、22 台实验机、7 个排障场景、127 条命令、386 道题（实操 137 + 选择判断 249）',
+      '实验台是离线模拟器：命令语法与真实 Linux 一致，输出为预置数据，不执行真实命令',
+      '学习进度只存本机浏览器，不需要账号，换电脑就是干净的起点',
+      '发布走 GitHub Actions：推送后校验单文件哈希，再同步到 gh-pages 自动上线',
+    ],
+    stack: ['单文件 HTML', '原生 JS', '零构建', 'GitHub Pages'],
+    gif: '/images/projects/quiz.gif',
+    cover: '/images/projects/quiz-home.jpg',
+    coverNote: '真实界面截图',
+    shots: [
+      { src: '/images/projects/quiz-home.jpg', alt: 'ops-quiz 首页' },
+      { src: '/images/projects/quiz-browse.jpg', alt: 'ops-quiz 题库浏览与搜索' },
+      { src: '/images/projects/quiz-lab.jpg', alt: 'ops-quiz Linux 实验台' },
+      { src: '/images/projects/quiz-triage.jpg', alt: 'ops-quiz 排障台' },
+    ],
+    links: [
+      { label: '在线体验', href: 'https://whjytmm996.github.io/ops-quiz/', external: true },
+      { label: 'GitHub 仓库', href: 'https://github.com/whjytmm996/ops-quiz', external: true },
+    ],
+  },
+  {
+    id: 'domyself',
+    name: 'DoMyself',
+    subtitle: '本站 · 赛博雷雨博客',
+    status: '公开',
+    statusKind: 'live',
+    lead: '你现在看的这个站点：赛博雷雨夜背景、斜雨 Canvas、可开关的实时合成雨声，加自建留言板与访问统计。没有重型 CMS，没有数据库服务器，零域名。',
+    points: [
+      'Astro 7 静态生成，Pagefind 全文搜索，深浅双主题，移动端底部 Dock',
+      '雨声是 Web Audio 双层滤波白噪声实时合成，不加载任何音频文件',
+      '留言板与访问统计走 Cloudflare Pages Functions + D1，站长本人访问不计入',
+      '本地 admin 后台可视化改文章和站点资料，留言直接在后台删',
+    ],
+    stack: ['Astro 7', '原生 CSS/JS', 'Cloudflare Pages', 'D1', 'Web Audio'],
+    gif: '/images/projects/site.gif',
+    cover: '/images/projects/site-home.jpg',
+    coverNote: '真实界面截图',
+    shots: [
+      { src: '/images/projects/site-home.jpg', alt: 'DoMyself 首页' },
+      { src: '/images/projects/site-post.jpg', alt: 'DoMyself 文章页' },
+      { src: '/images/projects/site-tech.jpg', alt: 'DoMyself 技术博客更新日志' },
+      { src: '/images/projects/site-guestbook.jpg', alt: 'DoMyself 留言板' },
+    ],
+    links: [
+      { label: '访问本站首页', href: '/', external: false },
+      { label: 'GitHub 仓库', href: 'https://github.com/whjytmm996/domyself-blog', external: true },
+    ],
+  },
+  {
+    id: 'cs2',
+    name: 'CS2 环境管家',
+    subtitle: '网吧/陌生电脑一键恢复配置',
+    status: '私有开发中',
+    statusKind: 'private',
+    lead: '基于 Tauri 2 + React + Rust 的桌面小工具，目标是在网吧或别人的机器上，把自己的 CS2 配置、启动项和显示设置一键恢复并做基础优化。',
+    points: [
+      '当前为私有仓库，交互和稳定性还在打磨，暂不公开源码与界面',
+      '桌面端原生壳，配置检测与写回在本地完成，不依赖云服务',
+    ],
+    stack: ['Tauri 2', 'React', 'Rust', 'TypeScript'],
+    gif: '',
+    cover: '',
+    coverNote: '',
+    shots: [],
+    links: [],
+  },
+];
+---
+
+<BaseLayout title="作品集" description="DoMyself 的项目作品集：Only Us 双人同步放映室、网络运维刷题宝典、本博客与 CS2 环境管家。" active="projects">
+  <header class="page-hero">
+    <span class="page-kicker">PROJECTS · 作品集</span>
+    <h1 class="page-title"><span class="grad">做出来的东西</span></h1>
+    <p class="page-desc">几个自己写、自己在用的项目。能公开的都给在线地址，页面里的截图是真实界面；没公开源码的会标明，不放示意图冒充实拍。</p>
+  </header>
+
+  <div class="pfx page-body">
+    {projects.map((p, i) => (
+      <article class="pfx-card panel" data-reveal>
+        <div class="pfx-head">
+          <div class="pfx-title-row">
+            <span class="pfx-index mono">{String(i + 1).padStart(2, '0')}</span>
+            <div>
+              <h2 class="pfx-name">{p.name}</h2>
+              <p class="pfx-sub">{p.subtitle}</p>
+            </div>
+          </div>
+          <span class={`pfx-status is-${p.statusKind}`}>{p.status}</span>
+        </div>
+
+        <div class={`pfx-body${p.gif || p.cover ? '' : ' is-plain'}`}>
+          {p.gif || p.cover ? (
+            <div class="pfx-media">
+              {p.gif ? (
+                <img class="pfx-gif" src={p.gif} alt={`${p.name} 界面演示（多页轮播）`} loading="lazy" decoding="async" width="1000" height="625" />
+              ) : (
+                <img class="pfx-gif" src={p.cover} alt={`${p.name} 封面`} loading="lazy" decoding="async" width="1280" height="800" />
+              )}
+              {p.coverNote ? <p class="pfx-media-note">{p.coverNote}</p> : null}
+            </div>
+          ) : null}
+
+          <div class="pfx-info">
+            <p class="pfx-lead">{p.lead}</p>
+            {p.gif || p.cover ? null : <p class="pfx-media-note">🔒 界面暂不公开 · 私有仓库</p>}
+            <ul class="pfx-points">
+              {p.points.map((pt) => <li>{pt}</li>)}
+            </ul>
+            <div class="pfx-stack">
+              {p.stack.map((s) => <span class="pfx-tag mono">{s}</span>)}
+            </div>
+            {p.links.length > 0 ? (
+              <div class="pfx-links">
+                {p.links.map((l) => (
+                  <a class="btn btn-primary btn-sm" href={l.href} target={l.external ? '_blank' : undefined} rel={l.external ? 'noopener noreferrer' : undefined}>
+                    {l.label}
+                    {l.external ? ' ↗' : ' →'}
+                  </a>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        {p.shots.length > 0 ? (
+          <div class="pfx-shots">
+            {p.shots.map((s) => (
+              <a class="pfx-shot" href={s.src} target="_blank" rel="noopener noreferrer" aria-label={`查看大图：${s.alt}`}>
+                <img src={s.src} alt={s.alt} loading="lazy" decoding="async" width="1280" height="800" />
+              </a>
+            ))}
+          </div>
+        ) : null}
+      </article>
+    ))}
+
+    <p class="pfx-foot">
+      想聊哪个项目，或者要一份更细的实现说明？
+      <a href="/about/#contact">去「关于 &amp; 联系方式」</a> 找 Telegram / 微信 / 邮箱。
+    </p>
+  </div>
+</BaseLayout>
