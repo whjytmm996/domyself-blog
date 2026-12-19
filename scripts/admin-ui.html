@@ -129,6 +129,8 @@
         <div><label>GitHub 用户名</label><input id="s-github" /></div>
       </div>
       <label>开始计时时间（ISO，用于页脚“已运行”）</label><input id="s-startDate" />
+      <label>站点版本号（显示在侧边栏站点信息）</label><input id="s-version" placeholder="v1.7.0" />
+      <label>首页公告（留空则不显示公告卡片）</label><textarea id="s-announcement" rows="2" placeholder="欢迎来到 DoMyself…"></textarea>
       <div class="actions">
         <button class="btn primary" id="saveSite">保存设置</button>
         <span class="msg" id="siteMsg"></span>
@@ -312,13 +314,13 @@ async function uploadImage(ev) {
 }
 
 function fillSite(site) {
-  for (const k of ['name', 'owner', 'sign', 'bio', 'telegram', 'wechat', 'email', 'github', 'startDate']) $('s-' + k).value = site[k] || '';
+  for (const k of ['name', 'owner', 'sign', 'bio', 'telegram', 'wechat', 'email', 'github', 'startDate', 'version', 'announcement']) $('s-' + k).value = site[k] || '';
 }
 
 async function saveSite() {
   const msg = $('siteMsg');
   const payload = {};
-  for (const k of ['name', 'owner', 'sign', 'bio', 'telegram', 'wechat', 'email', 'github', 'startDate']) payload[k] = $('s-' + k).value;
+  for (const k of ['name', 'owner', 'sign', 'bio', 'telegram', 'wechat', 'email', 'github', 'startDate', 'version', 'announcement']) payload[k] = $('s-' + k).value;
   msg.textContent = '保存中…'; msg.className = 'msg';
   try {
     const res = await api('/api/site', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });

@@ -7,6 +7,7 @@ import site from '../data/site.json';
 
 const posts = await getPublishedPosts();
 const latest = posts.slice(0, 6);
+const announcement = String((site as { announcement?: string }).announcement ?? '').trim();
 ---
 
 <BaseLayout active="home">
@@ -80,6 +81,21 @@ const latest = posts.slice(0, 6);
   <div class="home-main shell" id="home-main">
     <div class="layout">
       <div class="main-col">
+        {announcement && (
+          <section class="panel announce" data-reveal aria-label="站点公告" data-announce>
+            <span class="announce-icon" aria-hidden="true">📢</span>
+            <div class="announce-body">
+              <b>欢迎来访者</b>
+              <p>{announcement}</p>
+            </div>
+            <button class="announce-close" type="button" aria-label="关闭公告" title="关闭公告">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18"></path>
+              </svg>
+            </button>
+          </section>
+        )}
+
         <section class="panel" aria-labelledby="recent-title" data-reveal>
           <div class="sec-head">
             <div class="sec-head-left">
@@ -153,3 +169,28 @@ const latest = posts.slice(0, 6);
     </div>
   </div>
 </BaseLayout>
+
+<script is:inline>
+  (function () {
+    var box = document.querySelector('[data-announce]');
+    if (!box) return;
+    var key = 'ds_announce_dismissed';
+    var p = box.querySelector('.announce-body p');
+    var sig = p ? (p.textContent || '').trim() : '';
+    try {
+      if (sig && localStorage.getItem(key) === sig) {
+        box.remove();
+        return;
+      }
+    } catch (e) {}
+    var btn = box.querySelector('.announce-close');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      try {
+        localStorage.setItem(key, sig);
+      } catch (e) {}
+      box.classList.add('is-leaving');
+      setTimeout(function () { box.remove(); }, 220);
+    });
+  })();
+</script>

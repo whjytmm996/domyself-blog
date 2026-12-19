@@ -204,19 +204,18 @@ const tgShare = `https://t.me/share/url?url=${encodeURIComponent(canonical)}&tex
       pre.appendChild(btn);
     });
 
-    // 复制当前文章链接
-    function copyCurrent(btn) {
-      var url = location.origin + location.pathname;
+    // 复制文本（带降级）+ Toast 提示
+    function copyStr(text, okMsg) {
       function done(ok) {
-        if (window.showToast) window.showToast(ok ? '已复制本文链接' : '复制失败：' + url);
+        if (window.showToast) window.showToast(ok ? okMsg : '复制失败：' + text);
       }
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); });
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
         return;
       }
       try {
         var ta = document.createElement('textarea');
-        ta.value = url;
+        ta.value = text;
         ta.style.position = 'fixed';
         ta.style.opacity = '0';
         document.body.appendChild(ta);
@@ -229,8 +228,87 @@ const tgShare = `https://t.me/share/url?url=${encodeURIComponent(canonical)}&tex
       }
     }
     document.querySelectorAll('[data-copy-current]').forEach(function (btn) {
-      btn.addEventListener('click', function () { copyCurrent(btn); });
+      btn.addEventListener('click', function () {
+        copyStr(location.origin + location.pathname, '已复制本文链接');
+      });
     });
+
+    // 标题锚点：悬停显示 #，点击复制本节链接
+    document.querySelectorAll('.prose h2[id], .prose h3[id]').forEach(function (h) {
+      var a = document.createElement('a');
+      a.className = 'heading-anchor';
+      a.href = '#' + h.id;
+      a.textContent = '#';
+      a.title = '复制本节链接';
+      a.setAttribute('aria-label', '复制本节链接');
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        try { history.replaceState(null, '', '#' + h.id); } catch (err) {}
+        copyStr(location.origin + location.pathname + '#' + h.id, '已复制本节链接');
+      });
+      h.appendChild(a);
+    });
+
+    // 正文图片灯箱：点击放大、点击大图切换原始尺寸、Esc / 点遮罩关闭
+    (function () {
+      var imgs = document.querySelectorAll('.prose img');
+      if (!imgs.length) return;
+      var lb = document.createElement('div');
+      lb.className = 'lightbox';
+      lb.setAttribute('role', 'dialog');
+      lb.setAttribute('aria-modal', 'true');
+      lb.setAttribute('aria-label', '图片预览');
+      lb.innerHTML =
+        '<button class="lightbox-close" type="button" aria-label="关闭预览">×</button>' +
+        '<figure class="lightbox-figure"><img alt="" decoding="async" /><figcaption class="lightbox-caption"></figcaption></figure>';
+      document.body.appendChild(lb);
+      var fig = lb.querySelector('.lightbox-figure');
+      var big = lb.querySelector('.lightbox-figure img');
+      var cap = lb.querySelector('.lightbox-caption');
+      var closeBtn = lb.querySelector('.lightbox-close');
+      function close() {
+        lb.classList.remove('is-open');
+        fig.classList.remove('is-zoom');
+        document.documentElement.classList.remove('lb-lock');
+        setTimeout(function () {
+          if (!lb.classList.contains('is-open')) big.removeAttribute('src');
+        }, 240);
+      }
+      function open(src, alt) {
+        big.src = src;
+        big.alt = alt || '';
+        cap.textContent = alt || '';
+        fig.classList.remove('is-zoom');
+        lb.classList.add('is-open');
+        document.documentElement.classList.add('lb-lock');
+        if (closeBtn && closeBtn.focus) closeBtn.focus();
+      }
+      imgs.forEach(function (img) {
+        if (img.closest('a[href]')) return;
+        img.classList.add('prose-zoomable');
+        img.setAttribute('tabindex', '0');
+        img.setAttribute('role', 'button');
+        img.setAttribute('aria-label', '点击查看大图');
+        img.addEventListener('click', function () { open(img.currentSrc || img.src, img.alt); });
+        img.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            open(img.currentSrc || img.src, img.alt);
+          }
+        });
+      });
+      closeBtn.addEventListener('click', close);
+      lb.addEventListener('click', function (e) {
+        if (e.target === lb) close();
+      });
+      big.addEventListener('click', function (e) {
+        e.stopPropagation();
+        fig.classList.toggle('is-zoom');
+      });
+      document.addEventListener('keydown', function (e) {
+        if (lb.classList.contains('is-open') && e.key === 'Escape') close();
+      });
+    })();
 
     // 系统分享（移动端浏览器支持时显示）
     var nativeBtn = document.querySelector('[data-native-share]');

@@ -18,7 +18,7 @@ const HOST = '127.0.0.1';
 
 const SLUG_SEG_RE = /^[\p{L}\p{N}][\p{L}\p{N}\-_ ]{0,60}$/u;
 const IMG_NAME_RE = /^[a-z0-9][a-z0-9._-]{0,80}$/i;
-const SITE_KEYS = ['name', 'owner', 'sign', 'bio', 'telegram', 'wechat', 'email', 'github', 'startDate'];
+const SITE_KEYS = ['name', 'owner', 'sign', 'bio', 'telegram', 'wechat', 'email', 'github', 'startDate', 'version', 'announcement'];
 
 function safePostPath(slug) {
   if (typeof slug !== 'string' || !slug || slug.length > 160) return null;

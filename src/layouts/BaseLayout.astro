@@ -204,6 +204,18 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+    <!-- 回到顶部：外圈为整页阅读进度环 -->
+    <button class="to-top" id="to-top" type="button" aria-label="回到顶部" title="回到顶部" data-pagefind-ignore>
+      <svg class="to-top-ring" viewBox="0 0 44 44" aria-hidden="true">
+        <circle class="to-top-track" cx="22" cy="22" r="19"></circle>
+        <circle class="to-top-fill" cx="22" cy="22" r="19"></circle>
+      </svg>
+      <svg class="to-top-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 19V5"></path>
+        <path d="m6 11 6-6 6 6"></path>
+      </svg>
+    </button>
+
     <script is:inline>
       // ===== 通用工具：Toast / 复制 =====
       (function () {
@@ -746,6 +758,41 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
           if (b) b.addEventListener('click', window.toggleRain);
         });
         setUI();
+      })();
+
+      // ===== 回到顶部：外圈显示整页滚动进度 =====
+      (function () {
+        var btn = document.getElementById('to-top');
+        if (!btn) return;
+        var fill = btn.querySelector('.to-top-fill');
+        var C = 2 * Math.PI * 19;
+        if (fill) {
+          fill.style.strokeDasharray = C.toFixed(2);
+          fill.style.strokeDashoffset = C.toFixed(2);
+        }
+        var ticking = false;
+        function update() {
+          var h = document.documentElement;
+          var max = h.scrollHeight - h.clientHeight;
+          var y = h.scrollTop || window.scrollY || 0;
+          var ratio = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+          if (fill) fill.style.strokeDashoffset = (C * (1 - ratio)).toFixed(2);
+          btn.classList.toggle('is-show', y > Math.min(h.clientHeight * 0.9, 640));
+        }
+        window.addEventListener('scroll', function () {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(function () {
+            ticking = false;
+            update();
+          });
+        }, { passive: true });
+        window.addEventListener('resize', update);
+        btn.addEventListener('click', function () {
+          var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+        });
+        update();
       })();
     </script>
     <script>

@@ -2469,6 +2469,257 @@ html.is-owner .owner-badge {
   color: var(--muted);
 }
 
+/* ---------- 回到顶部（带阅读进度环） ---------- */
+.to-top {
+  position: fixed;
+  right: 22px;
+  bottom: 26px;
+  z-index: 44;
+  width: 46px;
+  height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--ink-2);
+  background: var(--nav-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+  transform: translateY(14px) scale(0.9);
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.to-top.is-show {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.to-top:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.to-top-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.to-top-track,
+.to-top-fill {
+  fill: none;
+  stroke-width: 2.4;
+}
+
+.to-top-track {
+  stroke: var(--line);
+}
+
+.to-top-fill {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.12s linear;
+}
+
+.to-top-arrow {
+  position: relative;
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- 首页公告 ---------- */
+.announce {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.announce.is-leaving {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.announce-icon {
+  flex: none;
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.announce-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.announce-body b {
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.announce-body p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.announce-close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--muted);
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.announce-close:hover {
+  color: var(--accent);
+  background: var(--chip);
+}
+
+.announce-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- 正文标题锚点 & 图片灯箱 ---------- */
+.prose a.heading-anchor {
+  margin-left: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.78em;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.prose h2:hover .heading-anchor,
+.prose h3:hover .heading-anchor,
+.prose a.heading-anchor:focus-visible {
+  opacity: 0.75;
+}
+
+@media (hover: none) {
+  .prose a.heading-anchor {
+    opacity: 0.4;
+  }
+}
+
+.prose img.prose-zoomable {
+  cursor: zoom-in;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.prose img.prose-zoomable:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+html.lb-lock,
+html.lb-lock body {
+  overflow: hidden;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  display: flex;
+  padding: 30px;
+  overflow: auto;
+  background: rgba(5, 7, 20, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.lightbox.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.lightbox-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: min(1180px, 100%);
+  margin: auto;
+  transform: scale(0.96);
+  transition: transform 0.22s ease;
+}
+
+.lightbox.is-open .lightbox-figure {
+  transform: none;
+}
+
+.lightbox-figure img {
+  max-width: 100%;
+  max-height: 78vh;
+  border-radius: 14px;
+  object-fit: contain;
+  cursor: zoom-in;
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.85);
+  background: rgba(10, 12, 28, 0.6);
+}
+
+.lightbox-figure.is-zoom img {
+  width: min(1700px, 150vw);
+  max-width: none;
+  max-height: none;
+  cursor: zoom-out;
+}
+
+.lightbox-caption {
+  max-width: 720px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.82);
+  text-align: center;
+}
+
+.lightbox-caption:empty {
+  display: none;
+}
+
+.lightbox-close {
+  position: fixed;
+  top: 18px;
+  right: 20px;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 24px;
+  line-height: 1;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  transition: background 0.2s ease;
+}
+
+.lightbox-close:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
 /* ---------- 关于页 ---------- */
 .about-hero-card {
   display: flex;
@@ -2951,6 +3202,19 @@ html.js [data-reveal].is-in {
   }
   .toc-inline {
     margin: 14px 18px 0;
+  }
+  /* 移动端：回到顶部悬在底部 Dock 上方 */
+  .to-top {
+    right: 14px;
+    bottom: 86px;
+    width: 42px;
+    height: 42px;
+  }
+  .lightbox {
+    padding: 16px;
+  }
+  .lightbox-figure img {
+    max-height: 72vh;
   }
   .license-card {
     margin: 4px 18px 18px;
