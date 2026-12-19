@@ -5,6 +5,35 @@ import site from '../../data/site.json';
 
 const projects = [
   {
+    id: 'dibao',
+    name: '底稿',
+    subtitle: 'dibao · 只给自己用的记录系统',
+    status: '公开可用',
+    statusKind: 'live',
+    lead: '一个只给自己用的「记录 → 回看 → 沉淀」系统。打开只有三处：今天这一页用来写，右下角小圆点用来回看，最上面的日期当脊用来找。数据只留在本机，没有账号、没有推荐、没有社交。',
+    points: [
+      '写一句就能记：输入条常驻底部，支持「@某人」和提醒时间；句子按天排列，日期之间用接缝分周',
+      '回看是一副牌：一天最多 7 张，装着到期的待办、挂着的承诺、该翻的经验卡和很久没写到的人；右滑做完，左滑推一天或放掉',
+      '点开最上面的日期就是「脊」：一月一天一刻，写过的日子有刻痕，点一天就地展开',
+      '搜索空着点一下就是全部：人物、经验卡、想法、待办一起搜，命中处高亮',
+      '纯网页零构建，离线可用、可安装到桌面和手机；数据只存本机 localStorage，支持导出与恢复备份',
+    ],
+    stack: ['原生 HTML/CSS/JS', 'PWA', 'Service Worker', 'Cloudflare Pages'],
+    gif: '',
+    cover: '/images/projects/dibao-cover.jpg',
+    coverNote: '真实界面合成：今天这一页 / 回看牌组 / 深色模式（v4.10）',
+    shots: [
+      { src: '/images/projects/dibao-today.jpg', alt: '底稿 · 今天这一页（浅色）' },
+      { src: '/images/projects/dibao-deck.jpg', alt: '底稿 · 回看牌组（浅色 / 深色）' },
+      { src: '/images/projects/dibao-spine.jpg', alt: '底稿 · 时间脊与搜索' },
+      { src: '/images/projects/dibao-dark.jpg', alt: '底稿 · 深色模式与桌面端' },
+    ],
+    links: [
+      { label: '在线打开', href: 'https://dibao-ah9.pages.dev/', external: true },
+      { label: 'GitHub 仓库', href: 'https://github.com/whjytmm996/dibao', external: true },
+    ],
+  },
+  {
     id: 'opsquiz',
     name: '网络运维刷题宝典',
     subtitle: 'ops-quiz · 单文件训练器',
@@ -81,7 +110,7 @@ const projects = [
 ];
 ---
 
-<BaseLayout title="作品集" description="DoMyself 的项目作品集：网络运维刷题宝典、本博客与 CS2 环境管家。" active="projects">
+<BaseLayout title="作品集" description="DoMyself 的项目作品集：底稿、网络运维刷题宝典、本博客与 CS2 环境管家。" active="projects">
   <header class="page-hero">
     <span class="page-kicker">PROJECTS · 作品集</span>
     <h1 class="page-title"><span class="grad">做出来的东西</span></h1>
@@ -90,7 +119,7 @@ const projects = [
 
   <div class="pfx page-body">
     {projects.map((p, i) => (
-      <article class="pfx-card panel" data-reveal>
+      <article class="pfx-card panel" id={p.id} data-reveal>
         <div class="pfx-head">
           <div class="pfx-title-row">
             <span class="pfx-index mono">{String(i + 1).padStart(2, '0')}</span>

@@ -1,7 +1,7 @@
 ---
-title: "把作品摆上桌：运维刷题宝典和这座小站"
+title: "把作品摆上桌：底稿、刷题宝典和这座小站"
 published: 2026-12-18T19:00:00+08:00
-description: "整理一下我 GitHub 上公开的项目：单文件网络运维刷题宝典，以及你现在看到的 DoMyself 博客。"
+description: "整理一下我 GitHub 上公开的项目：只给自己用的记录系统「底稿」、单文件网络运维刷题宝典，以及你现在看到的 DoMyself 博客。"
 category: 项目作品
 tags: [GitHub, 运维, 开源]
 cover: /images/cover-projects.jpg
@@ -11,6 +11,20 @@ pinned: true
 写博客有个好处：作品做完了不用只躺在硬盘里，可以摆出来见见人。这篇整理一下我 GitHub 上目前公开的项目，顺带说明它们各自解决什么问题、边界在哪。
 
 > 想直接看界面？去 [作品集](/projects/)，那里有每个项目的真实截图和动图演示。
+
+## 底稿 · dibao
+
+**仓库：** [whjytmm996/dibao](https://github.com/whjytmm996/dibao)  
+**在线打开：** [dibao-ah9.pages.dev](https://dibao-ah9.pages.dev/)
+
+一个只给自己用的「记录 → 回看 → 沉淀」系统。没有账号、社交和推荐流，打开只有三处：今天这一页用来写，右下角小圆点用来回看，最上面的日期当脊用来找。
+
+- 底部输入条常驻，记一句、想法、待办都从这里进；`@某人` 会自动建人，提到时间会认成待办
+- 回看是一天一副牌，最多七张；右滑做完，左滑推一天或放掉，不制造焦虑
+- 内容分四层：流水、想法、人、经验；日记是原料，经验卡才是产品
+- 纯网页、零构建、离线可用；数据只存本机 localStorage，可导出与恢复备份
+
+细节我单独写了一篇：[底稿：只给自己用的记录系统](/posts/dibao-record-system/)。
 
 ## 网络运维刷题宝典 · ops-quiz
 
@@ -51,5 +65,6 @@ pinned: true
 
 ## 怎么逛
 
+- 想随手记点东西，打开 [底稿在线版](https://dibao-ah9.pages.dev/)，或先看 [底稿介绍](/posts/dibao-record-system/)。
 - 想直接刷运维题，点 [ops-quiz 在线版](https://whjytmm996.github.io/ops-quiz/)。
 - 想看我怎么写这个小站，仓库和每一条更新日志都在这里，旁边的「更新日志」也会持续记录改动。
