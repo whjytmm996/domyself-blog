@@ -57,16 +57,16 @@ pnpm admin    # 本地可视化后台 → http://127.0.0.1:4319（端口可用 A
 
 ## 页面与功能
 
-- 首页：开场幕布 + 到访欢迎卡 + 全屏壁纸 Hero（头像、三条联系方式胶囊、社交 Dock、吉祥物、雨幕 Canvas、可选动态壁纸视频）；主列顶部显示「欢迎来访者」公告卡片（文案读 `site.json` 的 `announcement`，留空不显示；访客手动关闭后本机记住，改了文案会重新出现）；头像下方的小状态条读 `site.json` 的 `status`（后台「近况」）
-- 侧边栏：联系我 / 站点统计（实时访问）/ 今日一言 / 日历与时间进度（含「距离下一站 · 名称 还有 N 天」倒计时，读 `site.json` 的 `nextStopName` / `nextStopDate`，日期留空不显示；当天显示「就是今天」，过完显示「已过 N 天」）/ 分类标签 / 雨声电台（Web Audio 实时合成，无音频文件）/ 站点信息（构建平台、版本、许可、构建时间 + 随机看一篇）；文章页额外在顶部显示「文章目录」
+- 首页：开场幕布 + 到访欢迎卡 + 全屏壁纸 Hero（头像、三条联系方式胶囊、社交 Dock、吉祥物、雨幕 Canvas、可选动态壁纸视频）；主列顶部显示「欢迎来访者」公告卡片（文案读 `site.json` 的 `announcement`，留空不显示；访客手动关闭后本机记住，改了文案会重新出现）；头像下方的小状态条读 `site.json` 的 `status`（后台「近况」）；v2.5.0 起文章主列表只放非「技术博客」文章（`pinned: true` 置顶在前），最新 3 条更新日志收成卡片下方「最近更新」窄带 + 全部日志入口
+- 侧边栏：联系我 / 站点统计（实时访问）/ 今日一言 / 最近留言（v2.5.0，拉 `/api/messages` 最新 3 条，点进直达 `/guestbook/#msg-<id>` 并高亮对应楼层；接口失败或暂无留言时静默隐藏）/ 日历与时间进度（含「距离下一站 · 名称 还有 N 天」倒计时，读 `site.json` 的 `nextStopName` / `nextStopDate`，日期留空不显示；当天显示「就是今天」，过完显示「已过 N 天」）/ 分类标签 / 雨声电台（Web Audio 实时合成，无音频文件）/ 站点信息（构建平台、版本、许可、构建时间 + 随机看一篇）；文章页额外在顶部显示「文章目录」
 - 子页面：`/projects/`（作品集，真实截图 + GIF 演示）、`/archive/`、`/tech/`（技术博客更新日志，可按时间 / 按类型切换）、`/guestbook/`（留言板）、`/tags/`、`/categories/`、`/search/`、`/about/#contact`、`/posts/[slug]/`、404、RSS、sitemap
 - 文章分类：`src/content/posts/技术博客/` 专放版本更新与 Bug 修复日志（frontmatter 支持 `changeType` 与 `version`）；另有「项目作品」展示文章
 - 文章评论：`functions/api/comments.js` + D1 `comments` 表；前端组件 `src/components/Comments.astro`（挂在文章页底部，样式复用留言板 `gb-*`）。`GET /api/comments?post=<文章id>` 取该文章最新 100 条；`POST /api/comments` 提交 `{ post, name, content, website }`（`website` 为蜜罐）。校验与留言板一致：昵称 1–20 字、正文 2–300 字、同 IP 每分钟最多 3 条、10 分钟内同文重复拦截
 - 留言板：`functions/api/messages.js` + D1 `messages` 表；前端在 `src/pages/guestbook.astro`，含留言须知、字数统计、昵称记忆、蜜罐字段与前后端双重校验（昵称 1–20 字、正文 2–300 字、同 IP 每分钟最多 3 条、10 分钟内重复内容拦截）
 - 头像：默认赛博雨夜风格 `public/images/avatar-cyber.jpg`（512×512，配旋转霓虹光环），路径读 `site.json` 的 `avatar`（后台「换头像」可改，留空或字段缺失时回退到默认图）；`hero-bg.jpg` 为赛博雷雨背景（1920×1080）
-- 作品集：`src/pages/projects/index.astro`，项目数据内联在文件顶层数组里；素材在 `public/images/projects/`（`quiz.gif`、`site.gif` + 8 张 1440×900 截图）。截图流程：Chrome headless `--window-size=1440,900 --hide-scrollbars --virtual-time-budget=4000` 抓 PNG → PIL 缩到 1280×800 存 JPEG（q82）→ 同组帧拼 GIF（1000×625、64 色、1400ms/帧、`dither=NONE`、`disposal=2`）
-- 交互：`Ctrl/⌘ + K` 命令面板（导航 + 联系方式 + Pagefind 全文搜索）；归档页 `↑ ↓` / `j k` 移动、`Enter` 打开；文章页顶部阅读进度条、代码块一键复制、自动目录与滚动高亮（窄屏为折叠目录）、标题悬停 `#` 锚点（点击复制本节链接）、正文图片灯箱（点击放大、点大图切换原始尺寸、Esc / 点遮罩关闭）、版权声明与分享（复制链接 / Telegram / 系统分享）、相关推荐（共享标签 ×2 + 同分类 ×1 打分取 3 篇）；文章底部独立评论区（D1 `comments`，和留言板同一套校验）；全站右下角「回到顶部」按钮（外圈为整页阅读进度环，滚动超约 0.9 屏后出现）；深浅色切换（记忆到 localStorage）
-- 移动端：悬浮底部 Dock（首页滑出 Hero 后出现）；联系方式在 Hero 中为纵向大按钮
+- 作品集：`src/pages/projects/index.astro`，项目数据内联在文件顶层数组里；素材在 `public/images/projects/`（`quiz.gif`、`site.gif` + 8 张 1440×900 截图）。截图流程：Chrome headless `--window-size=1440,900 --hide-scrollbars --virtual-time-budget=4000` 抓 PNG → PIL 缩到 1280×800 存 JPEG（q82）→ 同组帧拼 GIF（1000×625、64 色、1400ms/帧、`dither=NONE`、`disposal=2`）。v2.5.0 起每个项目的 GIF + 4 张截图组成一组，点开站内灯箱（`src/components/Lightbox.astro`：左右按钮 / `← →` 键切换、`n / 总数` 计数、图注、点大图切原始尺寸、Esc 或点遮罩关闭、底部保留「在新标签页打开原图」）
+- 交互：`Ctrl/⌘ + K` 命令面板（导航 + 联系方式 + Pagefind 全文搜索）；归档页 `↑ ↓` / `j k` 移动、`Enter` 打开；文章页顶部阅读进度条、代码块一键复制、自动目录与滚动高亮（窄屏为折叠目录）、标题悬停 `#` 锚点（点击复制本节链接）、正文图片灯箱（点击放大、点大图切换原始尺寸、Esc / 点遮罩关闭）、版权声明与分享（复制链接 / Telegram / 系统分享）、相关推荐（共享标签 ×2 + 同分类 ×1 打分取 3 篇）；文章底部独立评论区（D1 `comments`，和留言板同一套校验）；全站右下角「回到顶部」按钮（外圈为整页阅读进度环，滚动超约 0.9 屏后出现）；深浅色切换（记忆到 localStorage）；v2.5.0 起触屏（`hover: none` + `pointer: coarse`）显示触屏文案（首页提示 / 归档说明 / 命令面板底栏不再出现鼠标键盘词）；页面顶部有「跳到正文」skip-link，`<main id="main">`；`og:image` 默认取当前星夜首帧，文章页优先用文章封面
+- 移动端：悬浮底部 Dock（首页滑出 Hero 后出现；v2.5.0 起下滑自动收起、上滑或停约 0.65s 再滑出，表单输入聚焦时自动让位）；联系方式在 Hero 中为纵向大按钮
 
 ## 访问统计（自建，不依赖第三方）
 

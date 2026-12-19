@@ -8,9 +8,10 @@ interface Props {
   title?: string;
   description?: string;
   active?: 'home' | 'archive' | 'about' | 'taxonomy' | 'tech' | 'guestbook' | 'projects';
+  image?: string;
 }
 
-const { title, description = `${site.sign} DoMyself 是 ${site.owner} 的自留地，写点代码、运维和生活。`, active } = Astro.props;
+const { title, description = `${site.sign} DoMyself 是 ${site.owner} 的自留地，写点代码、运维和生活。`, active, image } = Astro.props;
 const siteName = site.name;
 const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代码、运维与生活`;
 const s = site as Record<string, string | undefined>;
@@ -24,6 +25,11 @@ const fxModeRaw = String(s.fxMode ?? '').trim();
 // 站点配置优先；没配时：有动态壁纸或首帧 → 星夜，全站一致；浅色仍走雨夜
 const fxBase = fxModeRaw === 'rain' || fxModeRaw === 'star' ? fxModeRaw : hasHeroVideo || heroPoster ? 'star' : 'rain';
 const posterStyle = heroPoster ? `--hero-poster:url('${heroPoster}');--intro-bg:url('${heroPoster}')` : undefined;
+// v2.5.0：分享图默认用现在的星夜海报（或站点配置的首帧），文章页传入各自封面；不再硬编码旧雨夜图
+const ogImageRaw = String(image ?? '').trim() || heroPoster || '/images/hero-galaxy-home.jpg';
+const ogImage = /^https?:\/\//i.test(ogImageRaw)
+  ? ogImageRaw
+  : `https://domyself-blog.pages.dev${ogImageRaw.startsWith('/') ? '' : '/'}${ogImageRaw}`;
 ---
 
 <!doctype html>
@@ -39,7 +45,8 @@ const posterStyle = heroPoster ? `--hero-poster:url('${heroPoster}');--intro-bg:
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://domyself-blog.pages.dev/images/hero-bg.jpg" />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>{fullTitle}</title>
     <script is:inline>
       (function () {
@@ -60,6 +67,7 @@ const posterStyle = heroPoster ? `--hero-poster:url('${heroPoster}');--intro-bg:
     </script>
   </head>
   <body>
+    <a class="skip-link" href="#main">跳到正文</a>
     <!-- 背景舞台 -->
     <div class="bg-stage" aria-hidden="true">
       <div class="bg-image"></div>
@@ -121,7 +129,7 @@ const posterStyle = heroPoster ? `--hero-poster:url('${heroPoster}');--intro-bg:
       </div>
     </header>
 
-    <main>
+    <main id="main">
       <slot />
     </main>
 
@@ -222,7 +230,8 @@ const posterStyle = heroPoster ? `--hero-poster:url('${heroPoster}');--intro-bg:
         />
         <ul class="cmdk-list" id="cmdk-list" role="listbox"></ul>
         <div class="cmdk-foot mono">
-          <span>↑↓ 选择</span><span>Enter 打开</span><span>Esc 关闭</span>
+          <span class="pointer-only"><span>↑↓ 选择</span><span>Enter 打开</span><span>Esc 关闭</span></span>
+          <span class="touch-only">点一项打开 · 点空白关闭</span>
         </div>
       </div>
     </div>
@@ -308,20 +317,54 @@ const posterStyle = heroPoster ? `--hero-poster:url('${heroPoster}');--intro-bg:
         });
       })();
 
-      // ===== 移动端 Dock：首页滑出 Hero 后再出现，避免遮挡联系方式 =====
+      // ===== 移动端 Dock：滚过 Hero 再出现；下滑收起、上滑或停 650ms 再滑出；表单聚焦时让位 =====
       (function () {
         var dock = document.querySelector('.mobile-dock');
         if (!dock) return;
         var hero = document.querySelector('.hero');
-        if (!hero) {
-          dock.classList.add('is-show');
-          return;
+        var lastY = window.scrollY || 0;
+        var idleTimer = null;
+        var formFocused = false;
+        function passed() {
+          if (!hero) return true;
+          return window.scrollY > Math.min(hero.offsetHeight * 0.6, 520);
         }
-        function upd() {
-          dock.classList.toggle('is-show', window.scrollY > Math.min(hero.offsetHeight * 0.6, 520));
+        function update() {
+          var y = window.scrollY || 0;
+          var show = passed();
+          dock.classList.toggle('is-show', show);
+          if (!show) {
+            dock.classList.remove('is-away');
+            lastY = y;
+            return;
+          }
+          if (formFocused) {
+            dock.classList.add('is-away');
+          } else if (y > lastY + 6) {
+            dock.classList.add('is-away');
+          } else if (y < lastY - 6) {
+            dock.classList.remove('is-away');
+          }
+          clearTimeout(idleTimer);
+          idleTimer = setTimeout(function () {
+            if (!formFocused) dock.classList.remove('is-away');
+          }, 650);
+          lastY = y;
         }
-        window.addEventListener('scroll', upd, { passive: true });
-        upd();
+        window.addEventListener('scroll', update, { passive: true });
+        document.addEventListener('focusin', function (e) {
+          var t = e.target;
+          if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) {
+            formFocused = true;
+            clearTimeout(idleTimer);
+            dock.classList.add('is-away');
+          }
+        });
+        document.addEventListener('focusout', function () {
+          formFocused = false;
+          update();
+        });
+        update();
       })();
 
       // ===== 滚动进场 =====

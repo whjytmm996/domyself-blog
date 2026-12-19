@@ -160,6 +160,7 @@ import site from '../data/site.json';
     function renderMessage(msg, isNew) {
       var item = document.createElement('article');
       item.className = 'gb-item' + (isNew ? ' is-new' : '');
+      item.id = 'msg-' + msg.id;
       item.dataset.id = String(msg.id);
 
       var avatar = document.createElement('span');
@@ -225,6 +226,18 @@ import site from '../data/site.json';
       if (totalEl) totalEl.textContent = '共 ' + n + ' 条';
     }
 
+    // 从侧栏「最近留言」点进来：滚到对应楼层并短暂高亮
+    function focusHash() {
+      var m = /^#msg-(\d+)$/.exec(location.hash || '');
+      if (!m) return;
+      var el = document.getElementById('msg-' + m[1]);
+      if (!el) return;
+      el.classList.add('is-target');
+      setTimeout(function () { el.scrollIntoView({ block: 'center' }); }, 80);
+      setTimeout(function () { el.classList.remove('is-target'); }, 4200);
+    }
+    window.addEventListener('hashchange', focusHash);
+
     async function loadMessages() {
       try {
         var res = await fetch('/api/messages', { headers: { Accept: 'application/json' } });
@@ -233,6 +246,7 @@ import site from '../data/site.json';
         messages = Array.isArray(data.messages) ? data.messages : [];
         setTotal(typeof data.total === 'number' ? data.total : messages.length);
         renderAll();
+        focusHash();
       } catch (err) {
         listEl.innerHTML = '';
         var fail = document.createElement('div');

@@ -149,6 +149,26 @@ const randomPosts = JSON.stringify(posts.map((p) => `/posts/${p.id}/`));
     <p class="quote-src" id="quote-src">—— 《庄子 · 外篇》</p>
   </section>
 
+  <!-- 最近留言回流卡（v2.5.0）：首页/文章页就能看到最近有人在说话；接口失败或没留言时保持隐藏 -->
+  <section class="widget" data-recent-messages hidden data-pagefind-ignore>
+    <div class="widget-head">
+      <div class="widget-head-left">
+        <span class="widget-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 21l1.9-4.7A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4Z"></path>
+          </svg>
+        </span>
+        <h3 class="widget-title">最近留言</h3>
+      </div>
+      <span class="widget-more" data-msg-total></span>
+    </div>
+    <div class="msg-wall" data-msg-wall></div>
+    <a class="random-btn msg-more-btn" href="/guestbook/">
+      <span>去留言板看看</span>
+      <em>踩个脚印 →</em>
+    </a>
+  </section>
+
   <!-- 日历 & 时间进度 -->
   <section class="widget" data-reveal>
     <div class="widget-head">
@@ -303,5 +323,48 @@ const randomPosts = JSON.stringify(posts.map((p) => `/posts/${p.id}/`));
         location.href = pick;
       } catch (err) {}
     });
+  })();
+
+  // 最近留言回流卡：拉最新 3 条，点进去直达留言板对应楼层
+  (function () {
+    var box = document.querySelector('[data-recent-messages]');
+    if (!box) return;
+    function fmt(ts) {
+      var d = new Date(Number(ts));
+      if (isNaN(d.getTime())) return '';
+      return String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    fetch('/api/messages', { headers: { Accept: 'application/json' } })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (!data) return;
+        var list = Array.isArray(data.messages) ? data.messages.slice(0, 3) : [];
+        if (!list.length) return;
+        var wall = box.querySelector('[data-msg-wall]');
+        list.forEach(function (m) {
+          var a = document.createElement('a');
+          a.className = 'msg-mini';
+          a.href = '/guestbook/#msg-' + m.id;
+          var top = document.createElement('div');
+          top.className = 'msg-mini-top';
+          var nm = document.createElement('b');
+          nm.textContent = String(m.name || '匿名').slice(0, 20);
+          var tm = document.createElement('span');
+          tm.className = 'mono';
+          tm.textContent = fmt(m.created_at);
+          top.appendChild(nm);
+          top.appendChild(tm);
+          var p = document.createElement('p');
+          var txt = String(m.content || '').replace(/\s+/g, ' ').trim();
+          p.textContent = txt.length > 54 ? txt.slice(0, 54) + '…' : txt;
+          a.appendChild(top);
+          a.appendChild(p);
+          wall.appendChild(a);
+        });
+        var total = box.querySelector('[data-msg-total]');
+        if (total) total.textContent = (typeof data.total === 'number' ? data.total : list.length) + ' 条';
+        box.hidden = false;
+      })
+      .catch(function () {});
   })();
 </script>

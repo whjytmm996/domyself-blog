@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Lightbox from '../../components/Lightbox.astro';
 import site from '../../data/site.json';
 
 const projects = [
@@ -105,9 +106,27 @@ const projects = [
           {p.gif || p.cover ? (
             <div class="pfx-media">
               {p.gif ? (
-                <img class="pfx-gif" src={p.gif} alt={`${p.name} 界面演示（多页轮播）`} loading="lazy" decoding="async" width="1000" height="625" />
+                <a
+                  class="pfx-gif-link"
+                  href={p.gif}
+                  data-lightbox
+                  data-lightbox-group={p.id}
+                  data-caption={`${p.name} 界面演示（动图）`}
+                  aria-label={`放大查看：${p.name} 界面演示（动图）`}
+                >
+                  <img class="pfx-gif" src={p.gif} alt={`${p.name} 界面演示（多页轮播）`} loading="lazy" decoding="async" width="1000" height="625" />
+                </a>
               ) : (
-                <img class="pfx-gif" src={p.cover} alt={`${p.name} 封面`} loading="lazy" decoding="async" width="1280" height="800" />
+                <a
+                  class="pfx-gif-link"
+                  href={p.cover}
+                  data-lightbox
+                  data-lightbox-group={p.id}
+                  data-caption={`${p.name} 封面`}
+                  aria-label={`放大查看：${p.name} 封面`}
+                >
+                  <img class="pfx-gif" src={p.cover} alt={`${p.name} 封面`} loading="lazy" decoding="async" width="1280" height="800" />
+                </a>
               )}
               {p.coverNote ? <p class="pfx-media-note">{p.coverNote}</p> : null}
             </div>
@@ -138,7 +157,14 @@ const projects = [
         {p.shots.length > 0 ? (
           <div class="pfx-shots">
             {p.shots.map((s) => (
-              <a class="pfx-shot" href={s.src} target="_blank" rel="noopener noreferrer" aria-label={`查看大图：${s.alt}`}>
+              <a
+                class="pfx-shot"
+                href={s.src}
+                data-lightbox
+                data-lightbox-group={p.id}
+                data-caption={s.alt}
+                aria-label={`查看大图：${s.alt}`}
+              >
                 <img src={s.src} alt={s.alt} loading="lazy" decoding="async" width="1280" height="800" />
               </a>
             ))}
@@ -152,4 +178,5 @@ const projects = [
       <a href="/about/#contact">去「关于 &amp; 联系方式」</a> 找 Telegram / 微信 / 邮箱。
     </p>
   </div>
+  <Lightbox />
 </BaseLayout>

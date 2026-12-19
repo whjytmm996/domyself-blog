@@ -2,11 +2,14 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostList from '../components/PostList.astro';
 import Sidebar from '../components/Sidebar.astro';
-import { getPublishedPosts } from '../lib/posts';
+import { getPublishedPosts, formatDate } from '../lib/posts';
 import site from '../data/site.json';
 
 const posts = await getPublishedPosts();
-const latest = posts.slice(0, 6);
+// v2.5.0：首页门面去“日志仓库感”——主列表优先非更新日志文章（置顶排最前），最新日志缩成一条窄带入口
+const feedPosts = posts.filter((p) => p.data.category !== '技术博客');
+const latest = feedPosts.length ? feedPosts.slice(0, 6) : posts.slice(0, 6);
+const latestLogs = posts.filter((p) => p.data.category === '技术博客').slice(0, 3);
 const announcement = String((site as { announcement?: string }).announcement ?? '').trim();
 const status = String((site as { status?: string }).status ?? '').trim();
 const avatarSrc = site.avatar || '/images/avatar-cyber.jpg';
@@ -139,7 +142,7 @@ const hasHeroVideo = Boolean(
         )}
       </div>
 
-      <p class="hero-fx-hint"><span class="fx-dot" aria-hidden="true"></span><span data-fx-copy="rain">点一下雨夜会打雷，鼠标划过雨会跟着偏。</span><span data-fx-copy="star">点一下会亮起一簇星屑，鼠标划过星尘会跟着偏。</span></p>
+      <p class="hero-fx-hint"><span class="fx-dot" aria-hidden="true"></span><span class="pointer-only"><span data-fx-copy="rain">点一下雨夜会打雷，鼠标划过雨会跟着偏。</span><span data-fx-copy="star">点一下会亮起一簇星屑，鼠标划过星尘会跟着偏。</span></span><span class="touch-only"><span data-fx-copy="rain">点一下雨夜，会打一道雷。</span><span data-fx-copy="star">点一下，会亮起一簇星屑。</span></span></p>
       <button class="intro-replay" type="button" data-intro-replay>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path></svg>
         重看开场
@@ -186,6 +189,22 @@ const hasHeroVideo = Boolean(
             </div>
           ) : (
             <PostList posts={latest} />
+          )}
+          {latestLogs.length > 0 && (
+            <div class="home-logs" aria-label="最近更新日志">
+              <span class="home-logs-label">最近更新</span>
+              <ul class="home-logs-list">
+                {latestLogs.map((p) => (
+                  <li>
+                    <a href={`/posts/${p.id}/`}>
+                      <span class="home-logs-ver mono">{p.data.changeType || formatDate(p.data.published)}</span>
+                      <span class="home-logs-title">{p.data.title}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <a class="sec-link home-logs-more" href="/tech/">全部日志 →</a>
+            </div>
           )}
         </section>
 

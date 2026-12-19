@@ -5,6 +5,7 @@ description: "整理一下我 GitHub 上公开的项目：单文件网络运维�
 category: 项目作品
 tags: [GitHub, 运维, 开源]
 cover: /images/cover-projects.jpg
+pinned: true
 ---
 
 写博客有个好处：作品做完了不用只躺在硬盘里，可以摆出来见见人。这篇整理一下我 GitHub 上目前公开的项目，顺带说明它们各自解决什么问题、边界在哪。

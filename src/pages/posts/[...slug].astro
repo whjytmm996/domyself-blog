@@ -41,7 +41,7 @@ const stale = ageDays > 90;
 const tgShare = `https://t.me/share/url?url=${encodeURIComponent(canonical)}&text=${encodeURIComponent(post.data.title)}`;
 ---
 
-<BaseLayout title={post.data.title} description={post.data.description}>
+<BaseLayout title={post.data.title} description={post.data.description} image={post.data.cover}>
   <div class="article-progress" id="progress" aria-hidden="true"></div>
 
   <div class="shell page-body" style="padding-top: 28px;">
