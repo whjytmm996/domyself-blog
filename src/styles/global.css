@@ -21,28 +21,28 @@
   --grad: linear-gradient(120deg, #6f61ff 0%, #18b8d8 48%, #f472b6 100%);
   --grad-soft: linear-gradient(135deg, rgba(124, 108, 255, 0.16), rgba(24, 184, 216, 0.12) 50%, rgba(244, 114, 182, 0.14));
 
-  /* light (default) */
-  --bg: #f3f0fb;
-  --ink: #221f3c;
-  --ink-2: #443f63;
-  --muted: #6b6690;
-  --glass: rgba(255, 255, 255, 0.8);
-  --glass-2: rgba(255, 255, 255, 0.92);
-  --glass-border: rgba(108, 96, 190, 0.18);
-  --line: rgba(108, 96, 190, 0.2);
-  --chip: rgba(124, 108, 255, 0.12);
-  --shadow: 0 20px 55px -24px rgba(84, 66, 170, 0.34);
-  --shadow-sm: 0 10px 28px -16px rgba(84, 66, 170, 0.32);
-  --nav-bg: rgba(255, 255, 255, 0.82);
-  --overlay: linear-gradient(180deg, rgba(240, 246, 255, 0.06) 0%, rgba(241, 245, 255, 0.16) 36%, rgba(242, 245, 255, 0.4) 70%, rgba(242, 242, 253, 0.66) 100%);
-  --code-bg: rgba(34, 31, 60, 0.06);
+  /* light — v2.2.0 提质：更深的墨蓝文字、更实的白玻璃、去掉发粉的阴影 */
+  --bg: #eef1f9;
+  --ink: #16182f;
+  --ink-2: #343a5c;
+  --muted: #5a6086;
+  --glass: rgba(255, 255, 255, 0.86);
+  --glass-2: rgba(255, 255, 255, 0.95);
+  --glass-border: rgba(38, 44, 96, 0.14);
+  --line: rgba(38, 44, 96, 0.16);
+  --chip: rgba(94, 84, 230, 0.1);
+  --shadow: 0 20px 55px -26px rgba(24, 32, 84, 0.28);
+  --shadow-sm: 0 10px 26px -16px rgba(24, 32, 84, 0.26);
+  --nav-bg: rgba(255, 255, 255, 0.88);
+  --overlay: linear-gradient(180deg, rgba(248, 250, 255, 0.12) 0%, rgba(246, 248, 255, 0.2) 36%, rgba(244, 246, 252, 0.44) 70%, rgba(242, 244, 250, 0.72) 100%);
+  --code-bg: rgba(22, 24, 47, 0.06);
   --btn-ink: #ffffff;
 }
 
 [data-theme='dark'] {
   --bg: #0d0f24;
   --ink: #f2f0ff;
-  --ink-2: #c7c4e2;
+  --ink-2: #d0cde8;
   --muted: #9692bd;
   --glass: rgba(20, 23, 52, 0.56);
   --glass-2: rgba(26, 29, 64, 0.82);
@@ -5066,4 +5066,80 @@ html[data-fx='star'] .hero-fx-hint .fx-dot {
 @keyframes fxPulseStar {
   0% { box-shadow: 0 0 0 0 rgba(196, 181, 253, 0.6); }
   70%, 100% { box-shadow: 0 0 0 7px rgba(196, 181, 253, 0); }
+}
+
+/* ==========================================================================
+   v2.2.0 星夜一体化 + 子页可读性 + 浅色提质
+   对应审查报告：P0-1 对比度 / P0-2 全站统一星夜 / P1-4 浅色主题
+   ========================================================================== */
+
+/* ---------- P0-2：深色子页不再闪回旧雨夜城图，底图由 --hero-poster 全站接管（见 BaseLayout） ---------- */
+[data-theme='dark'] .bg-image {
+  background-image: var(--hero-poster, url('/images/hero-bg.jpg'));
+}
+
+/* 浅色背景图降饱和降一点对比，压住原图偏紫粉的天空，画面更干净 */
+[data-theme='light'] .bg-image {
+  background-image: url('/images/hero-bg-light.jpg');
+  filter: saturate(0.92) brightness(1.03) contrast(0.97);
+}
+
+/* ---------- P0-1：子页头部加局部 scrim 与亮阶标题，深/浅两种主题对比度都达标 ---------- */
+.page-hero {
+  position: relative;
+  isolation: isolate;
+}
+
+.page-hero::before {
+  content: '';
+  position: absolute;
+  inset: -20px 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(60% 82% at 50% 40%, rgba(5, 8, 22, 0.68) 0%, rgba(5, 8, 22, 0.4) 54%, rgba(5, 8, 22, 0) 100%);
+}
+
+[data-theme='light'] .page-hero::before {
+  background: radial-gradient(60% 82% at 50% 40%, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.46) 54%, rgba(255, 255, 255, 0) 100%);
+}
+
+/* 深色标题：渐变换成亮阶（#b9a8ff / #7fe3ff / #ffa6d9），压在星夜底上 ≥ 4.5:1 */
+[data-theme='dark'] .page-title {
+  background: linear-gradient(120deg, #b9a8ff 0%, #7fe3ff 48%, #ffa6d9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 14px rgba(6, 8, 24, 0.55));
+}
+
+/* 浅色标题：放弃亮渐变，改深墨蓝纯色（对浅底 12:1+），干净利落 */
+[data-theme='light'] .page-title {
+  background: none;
+  color: #16182f;
+  -webkit-text-fill-color: #16182f;
+  filter: none;
+}
+
+[data-theme='light'] .page-kicker {
+  color: #4f46c9;
+}
+
+/* ---------- P1-4：浅色首页大标题同步换深阶渐变（旧青/粉两段只有 2.4–2.7:1） ---------- */
+[data-theme='light'] .hero-name {
+  background: linear-gradient(120deg, #3f37d6 0%, #0b6e96 46%, #b02a72 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(255, 255, 255, 0.65)) drop-shadow(0 8px 24px rgba(60, 50, 140, 0.2));
+}
+
+/* 技术博客统计行：原先是裸文本压在背景上（闪电/灯带一照就糊），加一层小玻璃底 */
+.tech-summary {
+  padding: 5px 13px;
+  border-radius: 14px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  color: var(--ink-2);
 }

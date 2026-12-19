@@ -18,11 +18,11 @@ const heroVideo = String(s.heroVideo ?? '').trim();
 const heroVideoMobile = String(s.heroVideoMobile ?? '').trim();
 const heroVideoLight = String(s.heroVideoLight ?? '').trim();
 const hasHeroVideo = Boolean(heroVideo || heroVideoMobile || heroVideoLight);
-// 首页深色主题用视频首帧当底图（视频加载前不闪回旧雨夜图）；开场幕布也用这一帧
-const heroPoster = active === 'home' && hasHeroVideo ? String(s.heroPoster ?? '').trim() : '';
+// v2.2.0：深色全站统一用动态壁纸首帧当底图（首页 + 所有子页同一片星夜），开场幕布也用这一帧
+const heroPoster = String(s.heroPoster ?? '').trim();
 const fxModeRaw = String(s.fxMode ?? '').trim();
-// 只有首页深色主题可能用星夜；其余页面背景仍是静态雨夜城图 → 固定雨夜
-const fxBase = active === 'home' ? (fxModeRaw === 'rain' || fxModeRaw === 'star' ? fxModeRaw : hasHeroVideo ? 'star' : 'rain') : 'rain';
+// 站点配置优先；没配时：有动态壁纸或首帧 → 星夜，全站一致；浅色仍走雨夜
+const fxBase = fxModeRaw === 'rain' || fxModeRaw === 'star' ? fxModeRaw : hasHeroVideo || heroPoster ? 'star' : 'rain';
 const posterStyle = heroPoster ? `--hero-poster:url('${heroPoster}');--intro-bg:url('${heroPoster}')` : undefined;
 ---
 
@@ -53,7 +53,7 @@ const posterStyle = heroPoster ? `--hero-poster:url('${heroPoster}');--intro-bg:
           var t = localStorage.getItem('theme');
           if (!t) t = 'dark';
           d.dataset.theme = t;
-          // 氛围特效：深色跟站点配置（有动态壁纸默认星夜），浅色背景是雨后窗景 → 始终雨夜
+          // 氛围特效：深色跟站点配置（星夜/雨夜全站一致；默认有动态壁纸即星夜），浅色背景是雨后窗景 → 雨夜
           d.dataset.fx = t === 'dark' ? d.dataset.fxBase || 'rain' : 'rain';
         } catch (e) {}
       })();
