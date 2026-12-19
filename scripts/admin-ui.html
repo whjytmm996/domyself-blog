@@ -54,6 +54,10 @@
   .data-table th, .data-table td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); }
   .data-table th { color:var(--muted); font-weight:500; font-size:12px; }
   .data-table td:last-child, .data-table th:last-child { text-align:right; font-variant-numeric: tabular-nums; }
+  .avatar-row { display:flex; gap:14px; align-items:center; margin-bottom:14px; }
+  .avatar-preview { width:76px; height:76px; border-radius:50%; object-fit:cover; border:1px solid var(--line); flex:none; background:#0b0e20; }
+  .avatar-row label { margin-top:0; }
+  .avatar-row .actions { margin-top:8px; }
   @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -107,7 +111,11 @@
             </div>
             <div><label>版本号（可选，如 v1.2.0）</label><input id="f-version" placeholder="v1.2.0" /></div>
           </div>
-          <label>封面图路径（可选，留空用默认封面）</label><input id="f-cover" placeholder="/images/cover-framework.jpg" />
+          <label>封面图路径（可选，留空用默认封面）</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input id="f-cover" placeholder="/images/cover-framework.jpg" style="flex:1;min-width:0;" />
+            <label class="btn" style="margin:0;cursor:pointer;flex:none;white-space:nowrap;">上传封面<input type="file" id="uploadCover" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" /></label>
+          </div>
           <div class="checks">
             <label><input type="checkbox" id="f-pinned" />置顶</label>
             <label><input type="checkbox" id="f-draft" />草稿（不公开显示）</label>
@@ -128,6 +136,17 @@
   <!-- 站点设置 -->
   <section class="view" id="view-site">
     <div class="card" style="max-width:760px;">
+      <div class="avatar-row">
+        <img id="s-avatar-preview" class="avatar-preview" src="/images/avatar-cyber.jpg" alt="当前头像" width="76" height="76" />
+        <div style="flex:1;min-width:0;">
+          <label>头像（首页大图、顶栏、侧边栏、关于页、文章版权卡统一用它）</label>
+          <div class="actions">
+            <label class="btn" style="margin:0;cursor:pointer;">换头像<input type="file" id="uploadAvatar" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" /></label>
+            <span class="msg" id="avatarMsg">建议正方形、1MB 以内；选完自动上传并保存，再去「发布上线」</span>
+          </div>
+          <input id="s-avatar" type="hidden" />
+        </div>
+      </div>
       <div class="row">
         <div><label>站点名称（name）</label><input id="s-name" /></div>
         <div><label>站长称呼（owner）</label><input id="s-owner" /></div>
@@ -143,6 +162,10 @@
         <div><label>GitHub 用户名</label><input id="s-github" /></div>
       </div>
       <label>开始计时时间（ISO，用于页脚“已运行”）</label><input id="s-startDate" />
+      <div class="row">
+        <div><label>下一站名称（侧边栏倒计时，如 元旦 / 春节 / 生日）</label><input id="s-nextStopName" placeholder="元旦" /></div>
+        <div><label>下一站日期（YYYY-MM-DD，留空不显示）</label><input id="s-nextStopDate" placeholder="2027-01-01" /></div>
+      </div>
       <label>站点版本号（显示在侧边栏站点信息）</label><input id="s-version" placeholder="v1.8.0" />
       <label>近况（首页头像下方的小状态条，留空不显示）</label><input id="s-status" placeholder="最近在忙什么…" />
       <label>首页公告（留空则不显示公告卡片）</label><textarea id="s-announcement" rows="2" placeholder="小站还在慢慢添东西…"></textarea>
@@ -356,10 +379,30 @@ async function uploadImage(ev) {
   } catch (e) { msg.textContent = '上传失败：' + e.message; msg.className = 'msg bad'; }
 }
 
-const SITE_FIELDS = ['name', 'owner', 'sign', 'bio', 'telegram', 'wechat', 'email', 'github', 'startDate', 'version', 'status', 'announcement'];
+const SITE_FIELDS = ['name', 'owner', 'sign', 'bio', 'avatar', 'telegram', 'wechat', 'email', 'github', 'startDate', 'nextStopName', 'nextStopDate', 'version', 'status', 'announcement'];
+
+function avatarPreview(siteData) {
+  const prev = $('s-avatar-preview');
+  if (prev) prev.src = (siteData.avatar || '/images/avatar-cyber.jpg') + '?t=' + Date.now();
+}
 
 function fillSite(site) {
   for (const k of SITE_FIELDS) $('s-' + k).value = site[k] || '';
+  avatarPreview(site);
+}
+
+function readAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+function imageExt(name) {
+  const m = String(name || '').match(/\.(jpe?g|png|webp|gif)$/i);
+  return (m ? m[1] : 'jpg').toLowerCase().replace('jpeg', 'jpg');
 }
 
 async function saveSite() {
@@ -370,9 +413,45 @@ async function saveSite() {
   try {
     const res = await api('/api/site', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     state.site = res.site;
+    avatarPreview(res.site);
     msg.textContent = '已保存到本地（记得去「发布上线」）'; msg.className = 'msg ok';
-  } catch (e) { msg.textContent = '保存失败：' + e.message; msg.className = 'msg bad'; }
+    return true;
+  } catch (e) { msg.textContent = '保存失败：' + e.message; msg.className = 'msg bad'; return false; }
 }
+
+// 换头像：上传到 public/images/ → 自动填路径并保存 → 去发布上线生效
+$('uploadAvatar').addEventListener('change', async (ev) => {
+  const file = ev.target.files?.[0]; ev.target.value = '';
+  if (!file) return;
+  const msg = $('avatarMsg');
+  if (!/^image\/(jpeg|png|webp|gif)$/i.test(file.type)) { msg.textContent = '只支持 jpg / png / webp / gif 图片'; msg.className = 'msg bad'; return; }
+  if (file.size > 8 * 1024 * 1024) { msg.textContent = '图片超过 8MB，压缩一下再传'; msg.className = 'msg bad'; return; }
+  msg.textContent = '上传中…'; msg.className = 'msg';
+  try {
+    const dataUrl = await readAsDataUrl(file);
+    const res = await api('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename: `avatar-${Date.now()}.${imageExt(file.name)}`, data: dataUrl }) });
+    $('s-avatar').value = res.url;
+    const ok = await saveSite();
+    if (ok) { msg.textContent = '头像已换好并保存，去「发布上线」就生效'; msg.className = 'msg ok'; }
+    else { msg.textContent = '头像已上传，但保存站点设置失败，看一眼下方的提示'; msg.className = 'msg bad'; }
+  } catch (e) { msg.textContent = '上传失败：' + e.message; msg.className = 'msg bad'; }
+});
+
+// 上传封面并填入封面路径（文章编辑里）
+$('uploadCover').addEventListener('change', async (ev) => {
+  const file = ev.target.files?.[0]; ev.target.value = '';
+  if (!file) return;
+  const msg = $('postMsg');
+  if (!/^image\/(jpeg|png|webp|gif)$/i.test(file.type)) { msg.textContent = '封面只支持 jpg / png / webp / gif 图片'; msg.className = 'msg bad'; return; }
+  if (file.size > 8 * 1024 * 1024) { msg.textContent = '封面图超过 8MB，压缩一下再传'; msg.className = 'msg bad'; return; }
+  msg.textContent = '封面上传中…'; msg.className = 'msg';
+  try {
+    const dataUrl = await readAsDataUrl(file);
+    const res = await api('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename: `cover-${Date.now()}.${imageExt(file.name)}`, data: dataUrl }) });
+    $('f-cover').value = res.url;
+    msg.textContent = '封面已上传并填好路径：' + res.url + '（记得点「保存」）'; msg.className = 'msg ok';
+  } catch (e) { msg.textContent = '封面上传失败：' + e.message; msg.className = 'msg bad'; }
+});
 
 async function publishNow() {
   const btn = $('publishBtn'); const msg = $('pubMsg'); const log = $('pubLog');

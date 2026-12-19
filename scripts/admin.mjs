@@ -18,7 +18,7 @@ const HOST = '127.0.0.1';
 
 const SLUG_SEG_RE = /^[\p{L}\p{N}][\p{L}\p{N}\-_ ]{0,60}$/u;
 const IMG_NAME_RE = /^[a-z0-9][a-z0-9._-]{0,80}$/i;
-const SITE_KEYS = ['name', 'owner', 'sign', 'bio', 'telegram', 'wechat', 'email', 'github', 'startDate', 'version', 'announcement', 'status'];
+const SITE_KEYS = ['name', 'owner', 'sign', 'bio', 'avatar', 'telegram', 'wechat', 'email', 'github', 'startDate', 'nextStopName', 'nextStopDate', 'version', 'announcement', 'status'];
 
 function safePostPath(slug) {
   if (typeof slug !== 'string' || !slug || slug.length > 160) return null;
@@ -285,7 +285,15 @@ const server = http.createServer(async (req, res) => {
       const data = JSON.parse(await readBody(req));
       const current = JSON.parse(await fs.readFile(SITE_JSON, 'utf8'));
       for (const k of SITE_KEYS) {
-        if (typeof data[k] === 'string') current[k] = data[k].trim();
+        if (typeof data[k] !== 'string') continue;
+        const v = data[k].trim();
+        if (k === 'avatar' && v && !/^\/images\/[A-Za-z0-9][A-Za-z0-9._-]{0,80}$/.test(v)) {
+          return json(res, 400, { error: '头像路径只能是 /images/ 下的图片文件名' });
+        }
+        if (k === 'nextStopDate' && v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) {
+          return json(res, 400, { error: '下一站日期格式应为 YYYY-MM-DD（如 2027-01-01）' });
+        }
+        current[k] = v;
       }
       await fs.writeFile(SITE_JSON, JSON.stringify(current, null, 2) + '\n', 'utf8');
       return json(res, 200, { ok: true, site: current });

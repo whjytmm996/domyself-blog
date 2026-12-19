@@ -70,7 +70,7 @@ const randomPosts = JSON.stringify(posts.map((p) => `/posts/${p.id}/`));
       <span class="badge-soft">直接戳</span>
     </div>
     <div class="profile-top">
-      <img class="profile-avatar" src="/images/avatar-cyber.jpg" alt="DoMyself 头像" width="62" height="62" loading="lazy" />
+      <img class="profile-avatar" src={site.avatar || '/images/avatar-cyber.jpg'} alt="DoMyself 头像" width="62" height="62" loading="lazy" />
       <div>
         <div class="profile-name">{site.name} · {site.owner}</div>
         <div class="profile-role">通信出海 · 运维开发 · 爱折腾</div>
@@ -185,6 +185,12 @@ const randomPosts = JSON.stringify(posts.map((p) => `/posts/${p.id}/`));
         <div class="prog-bar"><div class="prog-fill" data-prog="week"></div></div>
       </div>
     </div>
+    {/^\d{4}-\d{2}-\d{2}$/.test(site.nextStopDate || '') && (
+      <div class="next-stop" data-next-stop data-date={site.nextStopDate} data-name={site.nextStopName || '下一站'}>
+        <span class="next-stop-label">距离下一站 · {site.nextStopName || '下一站'}</span>
+        <b class="next-stop-val" data-next-stop-text>还有 -- 天</b>
+      </div>
+    )}
   </section>
 
   <!-- 分类 & 标签 -->

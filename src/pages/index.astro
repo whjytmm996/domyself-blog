@@ -22,7 +22,7 @@ const status = String((site as { status?: string }).status ?? '').trim();
       </div>
 
       <div class="hero-avatar-wrap">
-        <img class="hero-avatar" src="/images/avatar-cyber.jpg" alt={`${site.name} 头像`} width="132" height="132" />
+        <img class="hero-avatar" src={site.avatar || '/images/avatar-cyber.jpg'} alt={`${site.name} 头像`} width="132" height="132" />
         <span class="hero-badge">{site.name}</span>
       </div>
 

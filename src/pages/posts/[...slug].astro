@@ -98,7 +98,7 @@ const tgShare = `https://t.me/share/url?url=${encodeURIComponent(canonical)}&tex
 
         <section class="license-card" aria-label="版权与分享" data-pagefind-ignore>
           <div class="license-top">
-            <img src="/images/avatar-cyber.jpg" alt="" width="38" height="38" loading="lazy" />
+            <img src={site.avatar || '/images/avatar-cyber.jpg'} alt="" width="38" height="38" loading="lazy" />
             <div>
               <b>{post.data.title}</b>
               <span>

@@ -57,7 +57,7 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
     <header class="topbar" data-pagefind-ignore>
       <div class="topbar-inner">
         <a class="brand-pill" href="/" aria-label="DoMyself 首页">
-          <img src="/images/avatar-cyber.jpg" alt="" width="34" height="34" />
+          <img src={site.avatar || '/images/avatar-cyber.jpg'} alt="" width="34" height="34" />
           <b>DoMyself</b>
           <span class="brand-dot" aria-hidden="true"></span>
         </a>
@@ -644,6 +644,24 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
         }
         updateProgress();
         setInterval(updateProgress, 60000);
+
+        // 距离下一站倒计时（日期读 site.json 的 nextStopDate）
+        var nextStopEl = document.querySelector('[data-next-stop]');
+        function updateNextStop() {
+          if (!nextStopEl) return;
+          var textEl = nextStopEl.querySelector('[data-next-stop-text]');
+          var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(nextStopEl.getAttribute('data-date') || '');
+          if (!m || !textEl) return;
+          var now = new Date();
+          var today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+          var target = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+          var days = Math.round((target - today) / 86400000);
+          if (days > 0) textEl.textContent = '还有 ' + days + ' 天';
+          else if (days === 0) textEl.textContent = '就是今天';
+          else textEl.textContent = '已过 ' + Math.abs(days) + ' 天';
+        }
+        updateNextStop();
+        setInterval(updateNextStop, 60000);
       })();
 
       // ===== 雨声电台（Web Audio 实时合成，无外部音频） =====

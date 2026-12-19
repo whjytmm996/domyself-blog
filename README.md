@@ -26,8 +26,8 @@ pnpm admin    # 本地可视化后台 → http://127.0.0.1:4319（端口可用 A
 
 `pnpm admin` 启动仅监听 `127.0.0.1` 的本地后台（`scripts/admin.mjs` + `scripts/admin-ui.html`，零外部依赖）：
 
-- **文章**：新建 / 编辑 / 删除 `src/content/posts/*.md`（标题、日期、分类、标签、摘要、封面、草稿/置顶、Markdown 正文），编辑器内可上传图片到 `public/images/` 并自动插入
-- **站点设置**：可视化改 `src/data/site.json`（站点名、站长、签名、简介、TG / 微信 / 邮箱 / GitHub、开始计时时间、版本号、近况、首页公告）
+- **文章**：新建 / 编辑 / 删除 `src/content/posts/*.md`（标题、日期、分类、标签、摘要、封面、草稿/置顶、Markdown 正文）；编辑器内可上传正文图片并自动插入，「上传封面」可一键上传并填入封面路径（均可传到 `public/images/`）
+- **站点设置**：可视化改 `src/data/site.json`（站点名、站长、签名、简介、**头像**、TG / 微信 / 邮箱 / GitHub、开始计时时间、**下一站名称 / 日期**、版本号、近况、首页公告）；「换头像」选图后自动上传到 `public/images/avatar-<时间戳>.<ext>` 并保存 `avatar` 字段，全站（首页大头像、顶栏、侧边栏、关于页、文章版权卡）统一跟着变；保存时会校验头像路径（必须 `/images/` 下图片）与日期格式（`YYYY-MM-DD`）
 - **文章评论**：直接读写线上 D1 `comments` 表（列出最新 200 条、按文章筛选、单条删除）；删除立刻生效，不需要再发布
 - **访问统计**：只读查看线上 D1 `counters` / `visitors`：本站访问、本站访客、今日访问 / 访客、最近 14 天按日数据、浏览量前 10 的页面
 - **发布上线**：一键执行 `pnpm build` → `wrangler pages deploy`，可选同步 `git commit + push`
@@ -44,12 +44,12 @@ pnpm admin    # 本地可视化后台 → http://127.0.0.1:4319（端口可用 A
 ## 页面与功能
 
 - 首页：全屏壁纸 Hero（问候语、头像、三条联系方式胶囊、社交 Dock、吉祥物、飘落粒子 Canvas）；主列顶部显示「欢迎来访者」公告卡片（文案读 `site.json` 的 `announcement`，留空不显示；访客手动关闭后本机记住，改了文案会重新出现）；头像下方的小状态条读 `site.json` 的 `status`（后台「近况」）
-- 侧边栏：联系我 / 站点统计（实时访问）/ 今日一言 / 日历与时间进度 / 分类标签 / 雨声电台（Web Audio 实时合成，无音频文件）/ 站点信息（构建平台、版本、许可、构建时间 + 随机看一篇）；文章页额外在顶部显示「文章目录」
+- 侧边栏：联系我 / 站点统计（实时访问）/ 今日一言 / 日历与时间进度（含「距离下一站 · 名称 还有 N 天」倒计时，读 `site.json` 的 `nextStopName` / `nextStopDate`，日期留空不显示；当天显示「就是今天」，过完显示「已过 N 天」）/ 分类标签 / 雨声电台（Web Audio 实时合成，无音频文件）/ 站点信息（构建平台、版本、许可、构建时间 + 随机看一篇）；文章页额外在顶部显示「文章目录」
 - 子页面：`/projects/`（作品集，真实截图 + GIF 演示）、`/archive/`、`/tech/`（技术博客更新日志，可按时间 / 按类型切换）、`/guestbook/`（留言板）、`/tags/`、`/categories/`、`/search/`、`/about/#contact`、`/posts/[slug]/`、404、RSS、sitemap
 - 文章分类：`src/content/posts/技术博客/` 专放版本更新与 Bug 修复日志（frontmatter 支持 `changeType` 与 `version`）；另有「项目作品」展示文章
 - 文章评论：`functions/api/comments.js` + D1 `comments` 表；前端组件 `src/components/Comments.astro`（挂在文章页底部，样式复用留言板 `gb-*`）。`GET /api/comments?post=<文章id>` 取该文章最新 100 条；`POST /api/comments` 提交 `{ post, name, content, website }`（`website` 为蜜罐）。校验与留言板一致：昵称 1–20 字、正文 2–300 字、同 IP 每分钟最多 3 条、10 分钟内同文重复拦截
 - 留言板：`functions/api/messages.js` + D1 `messages` 表；前端在 `src/pages/guestbook.astro`，含留言须知、字数统计、昵称记忆、蜜罐字段与前后端双重校验（昵称 1–20 字、正文 2–300 字、同 IP 每分钟最多 3 条、10 分钟内重复内容拦截）
-- 头像：赛博雨夜风格 `public/images/avatar-cyber.jpg`（512×512），配旋转霓虹光环；`hero-bg.jpg` 为赛博雷雨背景（1920×1080）
+- 头像：默认赛博雨夜风格 `public/images/avatar-cyber.jpg`（512×512，配旋转霓虹光环），路径读 `site.json` 的 `avatar`（后台「换头像」可改，留空或字段缺失时回退到默认图）；`hero-bg.jpg` 为赛博雷雨背景（1920×1080）
 - 作品集：`src/pages/projects/index.astro`，项目数据内联在文件顶层数组里；素材在 `public/images/projects/`（`quiz.gif`、`site.gif` + 8 张 1440×900 截图）。截图流程：Chrome headless `--window-size=1440,900 --hide-scrollbars --virtual-time-budget=4000` 抓 PNG → PIL 缩到 1280×800 存 JPEG（q82）→ 同组帧拼 GIF（1000×625、64 色、1400ms/帧、`dither=NONE`、`disposal=2`）
 - 交互：`Ctrl/⌘ + K` 命令面板（导航 + 联系方式 + Pagefind 全文搜索）；归档页 `↑ ↓` / `j k` 移动、`Enter` 打开；文章页顶部阅读进度条、代码块一键复制、自动目录与滚动高亮（窄屏为折叠目录）、标题悬停 `#` 锚点（点击复制本节链接）、正文图片灯箱（点击放大、点大图切换原始尺寸、Esc / 点遮罩关闭）、版权声明与分享（复制链接 / Telegram / 系统分享）、相关推荐（共享标签 ×2 + 同分类 ×1 打分取 3 篇）；文章底部独立评论区（D1 `comments`，和留言板同一套校验）；全站右下角「回到顶部」按钮（外圈为整页阅读进度环，滚动超约 0.9 屏后出现）；深浅色切换（记忆到 localStorage）
 - 移动端：悬浮底部 Dock（首页滑出 Hero 后出现）；联系方式在 Hero 中为纵向大按钮
@@ -121,7 +121,7 @@ wrangler.toml              Pages 配置与 D1 绑定
 public/images/             原创插画素材（Hero 壁纸、头像 avatar-cyber.jpg、吉祥物、文章封面）
 scripts/admin.mjs          本地 admin 后台服务（Node 内置模块，仅 127.0.0.1）
 scripts/admin-ui.html      本地 admin 后台前端
-src/data/site.json         站点可配置资料（名称/签名/联系方式/开始时间/版本号/近况/首页公告）
+src/data/site.json         站点可配置资料（名称/签名/联系方式/头像/开始时间/下一站/版本号/近况/首页公告）
 src/
 ├── components/PostList.astro  封面文章卡片列表（技术博客卡片显示类型与版本徽章）
 ├── components/Sidebar.astro   侧边栏组件（文章目录 / 联系我 / 统计 / 一言 / 日历 / 雨声电台 / 站点信息）
