@@ -36,18 +36,34 @@ const hasHeroVideo = Boolean(
     <div class="home-intro__scene home-intro__scene--top"></div>
     <div class="home-intro__scene home-intro__scene--bottom"></div>
     <div class="home-intro__vignette"></div>
+    <span class="home-intro__corner home-intro__corner--tl">DOMYSELF.PAGES.DEV</span>
+    <span class="home-intro__corner home-intro__corner--br" data-intro-count>000</span>
     <div class="home-intro__stage">
       <div class="home-intro__band"></div>
       <div class="home-intro__title">
         <span class="home-intro__word home-intro__word--left">Do</span>
         <span class="home-intro__char"><img src={avatarSrc} alt="" width="104" height="104" /></span>
         <span class="home-intro__word home-intro__word--right">Myself</span>
+        <svg class="home-intro__trail" viewBox="0 0 640 48" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="introTrailGrad" x1="0" y1="0" x2="640" y2="0" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#22d3ee"></stop>
+              <stop offset="0.52" stop-color="#8b7bff"></stop>
+              <stop offset="1" stop-color="#f472b6"></stop>
+            </linearGradient>
+          </defs>
+          <path class="home-intro__trail-line" pathLength="1" d="M10 34 C 86 14 150 10 212 24 C 258 34 300 40 356 32 C 414 24 462 14 516 12 C 560 10 596 13 628 10"></path>
+          <path class="home-intro__trail-spark" d="M630 2 L633.2 9.8 L641 13 L633.2 16.2 L630 24 L626.8 16.2 L619 13 L626.8 9.8 Z"></path>
+        </svg>
       </div>
+      <p class="home-intro__typed"><span data-intro-text={site.sign}></span><span class="home-intro__caret" aria-hidden="true"></span></p>
       <p class="home-intro__sub"><span data-fx-copy="rain">雨夜 · 代码 · 自留地</span><span data-fx-copy="star">星夜 · 代码 · 自留地</span></p>
     </div>
-    <p class="home-intro__hint">点一下跳过</p>
+    <p class="home-intro__hint">点一下任意处跳过 · Esc</p>
     <button class="home-intro__never" type="button" data-intro-never>以后不放了</button>
   </div>
+  <!-- 散场星屑：放在幕布外层，幕布淡出时星屑还能再飘半秒（不随父层一起模糊） -->
+  <canvas class="intro-burst" id="intro-burst" aria-hidden="true"></canvas>
 
   <!-- Hero：全屏壁纸 + 居中头像 + 联系方式，结构参考 rainzt，素材原创 -->
   <section class="hero" aria-label="欢迎">
@@ -253,22 +269,169 @@ const hasHeroVideo = Boolean(
 </script>
 
 <script is:inline>
-  // ===== 开场幕布：到点自动收场；点一下 / Esc 跳过；「以后不放了」记住；「重看开场」手动回放 =====
+  // ===== 开场幕布：星轨手写收笔 + 打字机签名句 + 进度计数 + 散场星屑 =====
+  // 到点自动收场；点一下 / Esc 跳过；「以后不放了」记住；「重看开场」手动回放
   (function () {
     var root = document.documentElement;
     var intro = document.getElementById('home-intro');
     if (!intro) return;
-    var DURATION = 2500;
-    var LEAVE_MS = 700;
+    var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var DURATION = 3200;
+    var LEAVE_MS = 760;
+    var TYPE_DELAY = 1050;
+    var TYPE_STEP = 52;
     var timer = null;
     var goneTimer = null;
+    var typeTimer = null;
+    var countRaf = 0;
+    var startAt = 0;
     var leaving = false;
+
+    var countEl = intro.querySelector('[data-intro-count]');
+    var typedEl = intro.querySelector('[data-intro-text]');
+    var burst = document.getElementById('intro-burst');
+    var bctx = burst ? burst.getContext('2d') : null;
+    var burstRaf = 0;
+
+    function pad3(n) {
+      return ('00' + n).slice(-3);
+    }
+
+    function stopCount() {
+      cancelAnimationFrame(countRaf);
+      countRaf = 0;
+    }
+
+    function stopTyping() {
+      if (typeTimer) {
+        clearInterval(typeTimer);
+        typeTimer = null;
+      }
+    }
+
+    function tickCount() {
+      if (!countEl) return;
+      if (!startAt) startAt = performance.now();
+      var p = Math.min(1, (performance.now() - startAt) / DURATION);
+      var eased = 1 - Math.pow(1 - p, 2.2);
+      countEl.textContent = pad3(Math.round(eased * 100));
+      if (p < 1 && root.classList.contains('intro-on')) countRaf = requestAnimationFrame(tickCount);
+    }
+
+    // 打字机：逐字敲出站点签名句（somoe 式光标），减弱动效时直接给全文
+    function startTyping() {
+      if (!typedEl) return;
+      var full = (typedEl.getAttribute('data-intro-text') || '').trim();
+      if (full.length > 34) full = full.slice(0, 34) + '…';
+      typedEl.textContent = '';
+      stopTyping();
+      if (reduce) {
+        typedEl.textContent = full;
+        return;
+      }
+      var i = 0;
+      typeTimer = setInterval(function () {
+        i++;
+        typedEl.textContent = full.slice(0, i);
+        if (i >= full.length) stopTyping();
+      }, TYPE_STEP);
+    }
+
+    // 散场星屑：从标题中心炸开一簇星点 + 一圈很淡的星环，替代原来生硬的直接切走
+    function hideBurst() {
+      cancelAnimationFrame(burstRaf);
+      burstRaf = 0;
+      if (burst) {
+        burst.style.display = 'none';
+        burst.style.opacity = '0';
+      }
+      if (bctx) bctx.clearRect(0, 0, burst.width, burst.height);
+    }
+
+    function playBurst() {
+      if (!burst || !bctx || reduce) return;
+      hideBurst();
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var w = window.innerWidth;
+      var h = window.innerHeight;
+      burst.width = Math.round(w * dpr);
+      burst.height = Math.round(h * dpr);
+      burst.style.display = 'block';
+      burst.style.opacity = '1';
+      bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      var cx = w / 2;
+      var cy = h / 2;
+      var title = intro.querySelector('.home-intro__title');
+      if (title) {
+        var r = title.getBoundingClientRect();
+        cx = r.left + r.width / 2;
+        cy = r.top + r.height / 2;
+      }
+      var colors = ['#7fe3ff', '#b9a8ff', '#ffa6d9', '#ffffff', '#ffd98a'];
+      var parts = [];
+      var n = w < 640 ? 54 : 104;
+      for (var i = 0; i < n; i++) {
+        var ang = Math.random() * Math.PI * 2;
+        var speed = 70 + Math.random() * 460;
+        parts.push({
+          x: cx + (Math.random() - 0.5) * 300,
+          y: cy + (Math.random() - 0.5) * 110,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed * 0.62 - 30 - Math.random() * 80,
+          r: 0.9 + Math.random() * 2.2,
+          c: colors[(Math.random() * colors.length) | 0],
+          born: Math.random() * 0.07,
+          life: 0.62 + Math.random() * 0.55
+        });
+      }
+      var t0 = performance.now();
+      burstRaf = requestAnimationFrame(function frame(now) {
+        var t = (now - t0) / 1000;
+        bctx.clearRect(0, 0, w, h);
+        bctx.globalCompositeOperation = 'lighter';
+        var ring = Math.min(1, t / 0.55);
+        if (ring < 1) {
+          bctx.beginPath();
+          bctx.arc(cx, cy, 22 + ring * 250, 0, Math.PI * 2);
+          bctx.strokeStyle = 'rgba(185, 168, 255, ' + (0.36 * (1 - ring)).toFixed(3) + ')';
+          bctx.lineWidth = 1.4;
+          bctx.stroke();
+        }
+        for (var j = 0; j < parts.length; j++) {
+          var p = parts[j];
+          var age = t - p.born;
+          if (age <= 0 || age >= p.life) continue;
+          var k = age / p.life;
+          var x = p.x + p.vx * age * (0.9 - k * 0.25);
+          var y = p.y + p.vy * age + 35 * age * age;
+          var a = Math.pow(1 - k, 1.5);
+          bctx.globalAlpha = a;
+          bctx.fillStyle = p.c;
+          bctx.beginPath();
+          bctx.arc(x, y, p.r, 0, Math.PI * 2);
+          bctx.fill();
+          bctx.globalAlpha = a * 0.22;
+          bctx.beginPath();
+          bctx.arc(x, y, p.r * 3.4, 0, Math.PI * 2);
+          bctx.fill();
+        }
+        bctx.globalAlpha = 1;
+        bctx.globalCompositeOperation = 'source-over';
+        if (t < 1.25) burstRaf = requestAnimationFrame(frame);
+        else hideBurst();
+      });
+    }
 
     function close(instant) {
       if (leaving) return;
       leaving = true;
       clearTimeout(timer);
       clearTimeout(goneTimer);
+      stopCount();
+      stopTyping();
+      if (countEl) countEl.textContent = '100';
+      if (!instant) playBurst();
       root.classList.remove('intro-on');
       root.classList.add('intro-done');
       if (instant) {
@@ -282,7 +445,14 @@ const hasHeroVideo = Boolean(
 
     function arm() {
       clearTimeout(timer);
+      stopCount();
+      stopTyping();
+      startAt = performance.now();
+      if (typedEl) typedEl.textContent = '';
+      if (countEl) countEl.textContent = '000';
       timer = setTimeout(function () { close(false); }, DURATION);
+      countRaf = requestAnimationFrame(tickCount);
+      startTyping();
     }
 
     intro.addEventListener('click', function (e) {
@@ -307,7 +477,12 @@ const hasHeroVideo = Boolean(
     var replay = document.querySelector('[data-intro-replay]');
     if (replay) {
       replay.addEventListener('click', function () {
+        if (reduce) {
+          if (window.showToast) window.showToast('系统开了「减弱动效」，开场就不播了');
+          return;
+        }
         window.scrollTo({ top: 0 });
+        hideBurst();
         clearTimeout(goneTimer);
         intro.classList.remove('is-gone', 'is-leaving');
         void intro.offsetWidth; // 强制重排，让 CSS 动画从头播
