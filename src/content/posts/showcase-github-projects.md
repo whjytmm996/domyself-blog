@@ -3,7 +3,7 @@ title: "把作品摆上桌：运维刷题宝典和这座小站"
 published: 2026-12-18T19:00:00+08:00
 description: "整理一下我 GitHub 上公开的项目：单文件网络运维刷题宝典，以及你现在看到的 DoMyself 博客。"
 category: 项目作品
-tags: [GitHub, 项目作品, 运维, 开源]
+tags: [GitHub, 运维, 开源]
 cover: /images/cover-projects.jpg
 ---
 

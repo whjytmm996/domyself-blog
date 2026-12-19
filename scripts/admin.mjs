@@ -13,9 +13,112 @@ const POSTS_DIR = path.join(ROOT, 'src', 'content', 'posts');
 const IMAGES_DIR = path.join(ROOT, 'public', 'images');
 const VIDEOS_DIR = path.join(ROOT, 'public', 'videos');
 const SITE_JSON = path.join(ROOT, 'src', 'data', 'site.json');
+const TAXONOMY_JSON = path.join(ROOT, 'src', 'data', 'taxonomy.json');
 const UI_HTML = path.join(ROOT, 'scripts', 'admin-ui.html');
 const PORT = Number(process.env.ADMIN_PORT || 4319);
 const HOST = '127.0.0.1';
+
+// 分类 / 更新类型 / 话题标签池（v2.4.0）：统一放 src/data/taxonomy.json，后台读写它
+const DEFAULT_TAXONOMY = {
+  categories: [
+    { name: '技术博客', desc: '版本更新与开发日志，会出现在 /tech/ 时间线里。', log: true },
+    { name: '项目作品', desc: '做过的项目、作品展示与拆解。' },
+    { name: '海外业务', desc: '通信出海相关的工作记录。' },
+    { name: '生活随笔', desc: '生活、折腾、想到哪写到哪。' },
+  ],
+  changeTypes: ['功能更新', 'Bug 修复', '体验优化', '站点初始化'],
+  tagGroups: [
+    { name: '站点模块', tags: ['站点搭建', '首页', '后台', '文章页', '留言板', '评论', '作品集', '头像', '目录', '截图', '全站'] },
+    { name: '视觉与动效', tags: ['视觉', '动效', '开场', '背景', '互动', '主题', '浅色', '星夜', '动态壁纸'] },
+    { name: '技术栈', tags: ['前端', '后端', '运维', 'Astro', 'Cloudflare', 'GitHub', '工具', '开源'] },
+    { name: '工作与生活', tags: ['工作', '通信出海', '出海', '随笔', '生活'] },
+  ],
+  customTags: [],
+};
+
+function normalizeTaxonomy(raw) {
+  const t = raw && typeof raw === 'object' ? raw : {};
+  const out = {
+    categories: Array.isArray(t.categories) && t.categories.length ? t.categories : DEFAULT_TAXONOMY.categories,
+    changeTypes: Array.isArray(t.changeTypes) && t.changeTypes.length ? t.changeTypes : DEFAULT_TAXONOMY.changeTypes,
+    tagGroups: Array.isArray(t.tagGroups) ? t.tagGroups : DEFAULT_TAXONOMY.tagGroups,
+    customTags: Array.isArray(t.customTags) ? t.customTags : [],
+  };
+  out.categories = out.categories
+    .map((c) => ({ name: String(c?.name || '').trim(), desc: String(c?.desc || '').trim(), ...(c?.log ? { log: true } : {}) }))
+    .filter((c) => c.name);
+  out.tagGroups = out.tagGroups
+    .map((g) => ({ name: String(g?.name || '').trim() || '其他', tags: Array.isArray(g?.tags) ? g.tags.map((x) => String(x).trim()).filter(Boolean) : [] }))
+    .filter((g) => g.tags.length);
+  out.customTags = [...new Set(out.customTags.map((x) => String(x).trim()).filter(Boolean))];
+  return out;
+}
+
+async function readTaxonomy() {
+  try {
+    return normalizeTaxonomy(JSON.parse(await fs.readFile(TAXONOMY_JSON, 'utf8')));
+  } catch {
+    return normalizeTaxonomy(DEFAULT_TAXONOMY);
+  }
+}
+
+async function writeTaxonomy(t) {
+  await fs.mkdir(path.dirname(TAXONOMY_JSON), { recursive: true });
+  await fs.writeFile(TAXONOMY_JSON, JSON.stringify(normalizeTaxonomy(t), null, 2) + '\n', 'utf8');
+}
+
+function isLogCategory(tax, category) {
+  if (category === '技术博客') return true;
+  const c = tax.categories.find((x) => x.name === category);
+  return !!(c && c.log);
+}
+
+// 标题 → 文件名片段：保留中文/字母/数字，其余压成短横线
+function slugifyTitle(title) {
+  const s = String(title || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return s.slice(0, 48).replace(/-+$/g, '');
+}
+
+function slugToUrl(slug) {
+  const id = String(slug)
+    .replace(/\.md$/, '')
+    .replace(/^技术博客\//, 'tech/')
+    .replace(/[^\p{L}\p{N}_/-]+/gu, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^\/+|\/+$/g, '');
+  return `/posts/${id}/`;
+}
+
+// 自动生成不重名的文件名（技术博客 → 技术博客/v2-4-0；其他类型 → 标题当文件名）
+async function buildAutoSlug(data) {
+  const tax = await readTaxonomy();
+  const category = String(data.category || '').trim();
+  let base;
+  if (isLogCategory(tax, category)) {
+    const vRaw = String(data.version || '').trim();
+    const v = vRaw.replace(/^v/i, '').replace(/[.\s]+/g, '-').replace(/[^0-9A-Za-z-]/g, '').replace(/^-+|-+$/g, '');
+    const seg = v ? `v${v}` : slugifyTitle(data.title);
+    if (!seg) throw new Error('技术博客要先填标题或版本号，才能自动生成文件名');
+    base = `技术博客/${seg}`;
+  } else {
+    base = slugifyTitle(data.title);
+    if (!base) throw new Error('先填标题才能自动生成文件名');
+  }
+  let slug = base;
+  let n = 1;
+  while (safePostPath(slug) && existsSync(safePostPath(slug))) {
+    n++;
+    if (n > 99) throw new Error('同名文件太多了，换一个标题或版本号');
+    slug = `${base}-${n}`;
+  }
+  if (!safePostPath(slug)) throw new Error('生成的路径不合法，请展开高级自己填一个');
+  return slug;
+}
 
 const SLUG_SEG_RE = /^[\p{L}\p{N}][\p{L}\p{N}\-_ ]{0,60}$/u;
 const IMG_NAME_RE = /^[a-z0-9][a-z0-9._-]{0,80}$/i;
@@ -95,25 +198,32 @@ function parsePostMeta(slug, raw) {
 }
 
 function buildPostFile(data) {
-  const tags = Array.isArray(data.tags)
+  const rawTags = Array.isArray(data.tags)
     ? data.tags.map((t) => String(t).trim()).filter(Boolean)
     : String(data.tags || '').split(/[,，]/).map((t) => t.trim()).filter(Boolean);
+  const tags = [...new Set(rawTags.map((t) => t.replace(/^["'[\]]+|["'[\]]+$/g, '').trim()).filter((t) => t && !/[\[\]]/.test(t)))].slice(0, 10);
   const title = String(data.title || '').trim();
   const description = String(data.description || '').trim();
   if (!title) throw new Error('标题不能为空');
   if (!description) throw new Error('摘要不能为空');
+  const category = String(data.category || '').trim() || '生活随笔';
+  const changeType = String(data.changeType || '').trim();
+  if (changeType && !DEFAULT_TAXONOMY.changeTypes.includes(changeType)) {
+    throw new Error('更新类型只能是：' + DEFAULT_TAXONOMY.changeTypes.join(' / '));
+  }
   const published = String(data.published || '').trim() || new Date().toISOString();
   const lines = ['---'];
   lines.push(`title: ${yamlStr(title)}`);
   lines.push(`published: ${published.includes('T') ? published : `${published}T09:00:00+08:00`}`);
   lines.push(`description: ${yamlStr(description)}`);
   if (data.cover) lines.push(`cover: ${yamlStr(String(data.cover).trim())}`);
-  lines.push(`category: ${yamlStr(String(data.category || '随笔').trim() || '随笔')}`);
+  lines.push(`category: ${yamlStr(category)}`);
   lines.push(`tags: [${tags.map((t) => yamlStr(t)).join(', ')}]`);
   lines.push(`pinned: ${data.pinned ? 'true' : 'false'}`);
   lines.push(`draft: ${data.draft ? 'true' : 'false'}`);
-  if (data.changeType) lines.push(`changeType: ${yamlStr(String(data.changeType).trim(), false)}`);
-  if (data.version) lines.push(`version: ${yamlStr(String(data.version).trim())}`);
+  if (changeType) lines.push(`changeType: ${yamlStr(changeType, false)}`);
+  const version = String(data.version || '').trim();
+  if (version) lines.push(`version: ${yamlStr(version)}`);
   lines.push('---');
   lines.push('');
   lines.push(String(data.body || '').replace(/\r\n/g, '\n'));
@@ -171,7 +281,7 @@ async function listPosts() {
     out.push({
       ...meta,
       description: (fm.description || '').replace(/^["']|["']$/g, ''),
-      category: (fm.category || '随笔').replace(/^["']|["']$/g, ''),
+      category: (fm.category || '生活随笔').replace(/^["']|["']$/g, ''),
       cover: (fm.cover || '').replace(/^["']|["']$/g, ''),
       pinned: fm.pinned === 'true',
       changeType: (fm.changeType || '').replace(/^["']|["']$/g, ''),
@@ -324,7 +434,65 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/api/state' && method === 'GET') {
       const posts = await listPosts();
       const site = JSON.parse(await fs.readFile(SITE_JSON, 'utf8'));
-      return json(res, 200, { posts, site, publishing, lastPublish });
+      const taxonomy = await readTaxonomy();
+      return json(res, 200, { posts, site, taxonomy, publishing, lastPublish });
+    }
+
+    // 自动生成文件名（不重名）：技术博客用版本号 → 技术博客/v2-4-0；其他类型用标题
+    if (pathname === '/api/slug' && method === 'POST') {
+      const data = JSON.parse((await readBody(req)) || '{}');
+      try {
+        const slug = await buildAutoSlug(data);
+        return json(res, 200, { ok: true, slug, url: slugToUrl(slug) });
+      } catch (e) {
+        return json(res, 400, { error: String(e?.message || e) });
+      }
+    }
+
+    // 新增文章类型（收藏夹下的一级分类）
+    if (pathname === '/api/taxonomy/categories' && method === 'POST') {
+      const data = JSON.parse((await readBody(req)) || '{}');
+      const name = String(data.name || '').trim();
+      const desc = String(data.desc || '').trim().slice(0, 120);
+      if (!/^[\p{L}\p{N}][\p{L}\p{N}\-_ ·]{0,15}$/u.test(name)) {
+        return json(res, 400, { error: '类型名 1–16 个字，只能用文字、字母、数字、短横线和空格' });
+      }
+      const tax = await readTaxonomy();
+      if (tax.categories.some((c) => c.name === name)) return json(res, 400, { error: `类型「${name}」已经存在了` });
+      tax.categories.push({ name, desc, ...(data.log ? { log: true } : {}) });
+      await writeTaxonomy(tax);
+      return json(res, 200, { ok: true, taxonomy: tax });
+    }
+
+    // 删除没人用的类型（「技术博客」有 /tech/ 页面依赖，不允许删）
+    if (pathname.startsWith('/api/taxonomy/categories/') && method === 'DELETE') {
+      const name = pathname.slice('/api/taxonomy/categories/'.length);
+      if (name === '技术博客') return json(res, 400, { error: '「技术博客」有 /tech/ 页面依赖，不能删' });
+      const posts = await listPosts();
+      const used = posts.filter((p) => p.category === name).length;
+      if (used > 0) return json(res, 400, { error: `还有 ${used} 篇文章归在这个类型下，先把它们改到别的类型再删` });
+      const tax = await readTaxonomy();
+      const before = tax.categories.length;
+      tax.categories = tax.categories.filter((c) => c.name !== name);
+      if (tax.categories.length === before) return json(res, 404, { error: '没有这个类型' });
+      await writeTaxonomy(tax);
+      return json(res, 200, { ok: true, taxonomy: tax });
+    }
+
+    // 新标签（写进 taxonomy.json 的自定义标签，下次直接点选）
+    if (pathname === '/api/taxonomy/tags' && method === 'POST') {
+      const data = JSON.parse((await readBody(req)) || '{}');
+      const name = String(data.name || '').trim();
+      if (!/^[\p{L}\p{N}][\p{L}\p{N}\-_ +.]{0,15}$/u.test(name)) {
+        return json(res, 400, { error: '标签 1–16 个字，不能带逗号、括号等符号' });
+      }
+      const tax = await readTaxonomy();
+      const all = [...tax.tagGroups.flatMap((g) => g.tags), ...tax.customTags];
+      if (!all.includes(name)) {
+        tax.customTags.push(name);
+        await writeTaxonomy(tax);
+      }
+      return json(res, 200, { ok: true, taxonomy: tax });
     }
 
     if (pathname === '/api/site' && method === 'PUT') {

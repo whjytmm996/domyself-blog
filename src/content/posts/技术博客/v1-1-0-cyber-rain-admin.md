@@ -3,7 +3,7 @@ title: "v1.1.0 赛博雷雨夜：新背景、雨声电台与本地后台"
 published: 2026-12-18T09:30:00+08:00
 description: "整站换成都市赛博雷雨夜景，升级双层 Web Audio 雨声，站点资料收进 site.json，并新增本地可视化 admin 后台。"
 category: 技术博客
-tags: [更新日志, 视觉, 工具]
+tags: [视觉, 工具]
 changeType: 功能更新
 version: v1.1.0
 ---

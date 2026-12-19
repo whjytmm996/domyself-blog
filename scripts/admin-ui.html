@@ -58,6 +58,43 @@
   .avatar-preview { width:76px; height:76px; border-radius:50%; object-fit:cover; border:1px solid var(--line); flex:none; background:#0b0e20; }
   .avatar-row label { margin-top:0; }
   .avatar-row .actions { margin-top:8px; }
+  /* v2.4.0 收藏夹 / 类型 / 话题标签 */
+  .posts-grid { grid-template-columns: 320px 1fr; }
+  .folder { display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid var(--line); border-radius:10px; padding:8px 10px; margin-bottom:6px; cursor:pointer; background:rgba(9,11,28,.35); }
+  .folder:hover { border-color:rgba(124,108,255,.55); }
+  .folder.active { border-color:rgba(124,108,255,.75); background:rgba(124,108,255,.16); }
+  .folder .fn { font-size:13px; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .folder .fn .ico { opacity:.75; margin-right:5px; }
+  .folder .fc { flex:none; font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .folder .fdel { flex:none; border:none; background:none; color:var(--muted); cursor:pointer; font-size:12px; padding:1px 3px; opacity:.55; }
+  .folder .fdel:hover { color:var(--bad); opacity:1; }
+  .ftypes { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 8px; }
+  .fpill { font-size:11.5px; padding:3px 9px; border-radius:999px; border:1px solid var(--line); background:transparent; color:var(--muted); cursor:pointer; }
+  .fpill:hover { border-color:rgba(124,108,255,.5); }
+  .fpill.active { color:#fff; border-color:var(--accent); background:rgba(124,108,255,.26); }
+  .addcat { display:flex; gap:6px; margin-top:10px; }
+  .addcat input, .tag-add input { flex:1; min-width:0; padding:7px 9px; font-size:12.5px; }
+  .addcat button, .tag-add button { flex:none; padding:7px 11px; font-size:12px; }
+  .list-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .list-head b { font-size:14px; }
+  .list-head .sub { font-size:11.5px; color:var(--muted); font-weight:400; margin-left:6px; }
+  .post-item .m { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .post-item .m .mtag { color:#b9b3e6; }
+  .badge.type { background:rgba(34,211,238,.16); color:#9fe8ff; }
+  .badge.ctype { background:rgba(124,108,255,.22); color:#c9c2ff; }
+  .tag-pool { display:flex; flex-direction:column; gap:8px; margin-top:4px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:rgba(9,11,28,.35); }
+  .tag-group-name { font-size:11.5px; color:var(--muted); margin-bottom:4px; }
+  .tag-chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .tag-chip { font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); background:rgba(9,11,28,.4); color:var(--text); cursor:pointer; user-select:none; }
+  .tag-chip:hover { border-color:rgba(124,108,255,.6); }
+  .tag-chip.on { background:rgba(124,108,255,.34); border-color:#8b7bff; color:#fff; }
+  .tag-add { display:flex; gap:6px; margin-top:6px; }
+  .hintline { font-size:12px; color:var(--muted); margin:5px 0 0; line-height:1.6; }
+  .slug-line { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:12px; color:var(--muted); margin-bottom:2px; }
+  .slug-code { font-family:ui-monospace, Consolas, monospace; font-size:12px; color:#c9c2ff; background:rgba(124,108,255,.13); padding:2px 7px; border-radius:6px; }
+  .tech-only.hide { display:none !important; }
+  details.adv { margin-top:12px; border-top:1px dashed rgba(128,128,160,.25); padding-top:10px; }
+  details.adv summary { cursor:pointer; font-size:12px; color:var(--muted); }
   @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -77,41 +114,56 @@
 <main>
   <!-- 文章 -->
   <section class="view active" id="view-posts">
-    <div class="grid">
-      <div class="card">
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-          <b style="font-size:14px;">文章列表</b>
-          <button class="btn primary" id="newPost" style="padding:6px 11px; font-size:12.5px;">＋ 新建</button>
+    <div class="grid posts-grid">
+      <div>
+        <div class="card" style="margin-bottom:14px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+            <b style="font-size:14px;">文章收藏夹</b>
+            <span class="muted" style="font-size:11.5px;">点类型只看这一类</span>
+          </div>
+          <div id="folderList"><div class="muted">加载中…</div></div>
+          <p class="hintline" id="folderDesc"></p>
+          <div id="typeFilterWrap" style="display:none; margin-top:10px;">
+            <div class="tag-group-name">按更新类型看</div>
+            <div class="ftypes" id="typeFilters"></div>
+          </div>
+          <div class="addcat">
+            <input id="newCatName" placeholder="新建类型，如：折腾记录" maxlength="16" />
+            <button class="btn" id="addCatBtn" type="button">＋ 添加</button>
+          </div>
+          <input id="newCatDesc" placeholder="一句话说明（可选，方便以后自己认）" maxlength="120" style="margin-top:6px;" />
+          <p class="hintline" id="catMsg"></p>
         </div>
-        <div id="postList"><div class="muted">加载中…</div></div>
+        <div class="card">
+          <div class="list-head">
+            <b id="listHeadTitle">全部文章</b>
+            <button class="btn primary" id="newPost" style="padding:6px 11px; font-size:12.5px;">＋ 新建</button>
+          </div>
+          <div id="postList"><div class="muted">加载中…</div></div>
+        </div>
       </div>
       <div class="card">
-        <div id="editorEmpty" class="muted">左侧选择一篇文章，或点「＋ 新建」。</div>
+        <div id="editorEmpty" class="muted">选择左边一篇文章，或点「＋ 新建」。新建时选好类型、点选话题标签，文件名会自动生成，不用自己琢磨。</div>
         <div id="editor" style="display:none;">
+          <div class="slug-line" id="metaPreview"></div>
+          <label>标题</label><input id="f-title" placeholder="写清楚这篇讲了什么" />
           <div class="row">
-            <div><label>Slug（文件名 / 文章 URL；普通文章用字母数字短横线，技术博客可写 技术博客/xxx）</label><input id="f-slug" /></div>
-            <div><label>标题</label><input id="f-title" /></div>
+            <div><label>发布日期</label><input id="f-published" placeholder="2026-12-18" /></div>
+            <div><label>类型（收藏夹里的一级分类）</label><select id="f-category"></select></div>
+            <div class="tech-only"><label>更新类型（技术博客用）</label><select id="f-changeType"></select></div>
+            <div class="tech-only"><label>版本号（自动拼进文件名，如 v2.4.0）</label><input id="f-version" placeholder="v2.4.0" /></div>
           </div>
-          <div class="row">
-            <div><label>发布日期（YYYY-MM-DD 或完整 ISO）</label><input id="f-published" placeholder="2026-12-18" /></div>
-            <div><label>分类</label><input id="f-category" placeholder="随笔" /></div>
-            <div><label>标签（英文逗号分隔）</label><input id="f-tags" placeholder="运维, 生活" /></div>
+          <p class="hintline" id="catDesc"></p>
+
+          <label>话题标签（点一下就选上，最多 6 个，不用手打）</label>
+          <div class="tag-pool" id="tagPool"></div>
+          <div class="tag-add">
+            <input id="newTagName" placeholder="没有想要的？新建一个标签" maxlength="16" />
+            <button class="btn" id="addTagBtn" type="button">加入标签池并选上</button>
           </div>
-          <label>摘要</label><input id="f-description" placeholder="一两句话概括本文" />
-          <div class="row">
-            <div>
-              <label>更新日志类型（仅「技术博客」分类使用，可选）</label>
-              <select id="f-changeType">
-                <option value="">普通文章（不使用）</option>
-                <option value="功能更新">功能更新</option>
-                <option value="Bug 修复">Bug 修复</option>
-                <option value="体验优化">体验优化</option>
-                <option value="站点初始化">站点初始化</option>
-              </select>
-            </div>
-            <div><label>版本号（可选，如 v1.2.0）</label><input id="f-version" placeholder="v1.2.0" /></div>
-          </div>
-          <label>封面图路径（可选，留空用默认封面）</label>
+
+          <label>摘要（首页和列表里显示的一两句话）</label><input id="f-description" placeholder="一两句话概括本文" />
+          <label>封面图（可选，留空用默认封面）</label>
           <div style="display:flex;gap:8px;align-items:center;">
             <input id="f-cover" placeholder="/images/cover-framework.jpg" style="flex:1;min-width:0;" />
             <label class="btn" style="margin:0;cursor:pointer;flex:none;white-space:nowrap;">上传封面<input type="file" id="uploadCover" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" /></label>
@@ -128,6 +180,12 @@
             <label class="btn" style="margin:0; cursor:pointer; color:var(--text);">上传图片 <input type="file" id="uploadImg" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" /></label>
             <span class="msg" id="postMsg"></span>
           </div>
+          <details class="adv">
+            <summary>高级：自己指定文件名 / 路径（一般不用管，留空自动生成）</summary>
+            <label>文件名 / Slug</label>
+            <input id="f-slug" placeholder="留空自动生成" />
+            <p class="hintline" id="slugPreview"></p>
+          </details>
         </div>
       </div>
     </div>
@@ -276,8 +334,15 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-let state = { posts: [], site: {}, publishing: false, lastPublish: null };
+let state = { posts: [], site: {}, taxonomy: null, publishing: false, lastPublish: null };
 let currentSlug = null;
+let filter = { category: '', changeType: '' }; // 左侧收藏夹的当前筛选
+let selectedTags = new Set();                 // 编辑器里选中的话题标签
+const MAX_TAGS = 6;
+let autoSlugValue = '';
+let autoSlugUrl = '';
+let slugTimer = null;
+let slugReqSeq = 0;
 
 async function api(url, opts) {
   const res = await fetch(url, opts);
@@ -314,13 +379,89 @@ function parseTags(v) {
 
 function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
+// ===== v2.4.0 收藏夹（分类）+ 更新类型 + 话题标签，全由 src/data/taxonomy.json 驱动 =====
+const FALLBACK_TAX = {
+  categories: [{ name: '技术博客', desc: '', log: true }, { name: '生活随笔', desc: '' }],
+  changeTypes: ['功能更新', 'Bug 修复', '体验优化', '站点初始化'],
+  tagGroups: [], customTags: [],
+};
+function tax() { return state.taxonomy || FALLBACK_TAX; }
+function categoryInfo(name) { return tax().categories.find((c) => c.name === name) || null; }
+function isLogCat(name) { return name === '技术博客' || !!(categoryInfo(name) && categoryInfo(name).log); }
+function poolTags() { return [...tax().tagGroups.flatMap((g) => g.tags), ...tax().customTags]; }
+
+function filteredPosts() {
+  return state.posts.filter((p) => {
+    if (filter.category && p.category !== filter.category) return false;
+    if (filter.changeType && isLogCat(filter.category) && (p.changeType || '功能更新') !== filter.changeType) return false;
+    return true;
+  });
+}
+
+function renderFolders() {
+  const box = $('folderList');
+  if (!box) return;
+  const cats = tax().categories;
+  const counts = {};
+  for (const p of state.posts) counts[p.category] = (counts[p.category] || 0) + 1;
+  const extra = [...new Set(state.posts.map((p) => p.category))].filter((c) => !cats.some((x) => x.name === c));
+  const rows = [];
+  rows.push(`<div class="folder ${!filter.category ? 'active' : ''}" data-cat=""><div class="fn"><span class="ico">📚</span>全部文章</div><span class="fc">${state.posts.length}</span></div>`);
+  for (const c of cats) {
+    const n = counts[c.name] || 0;
+    const canDel = c.name !== '技术博客' && n === 0;
+    rows.push(`<div class="folder ${filter.category === c.name ? 'active' : ''}" data-cat="${esc(c.name)}"><div class="fn"><span class="ico">${c.log ? '🧾' : '📁'}</span>${esc(c.name)}</div><span class="fc">${n}${canDel ? ` <button class="fdel" type="button" data-delcat="${esc(c.name)}" title="删除这个空类型">✕</button>` : ''}</span></div>`);
+  }
+  for (const c of extra) {
+    rows.push(`<div class="folder ${filter.category === c ? 'active' : ''}" data-cat="${esc(c)}"><div class="fn"><span class="ico">📁</span>${esc(c)}（旧）</div><span class="fc">${counts[c] || 0}</span></div>`);
+  }
+  box.innerHTML = rows.join('');
+  box.querySelectorAll('.folder').forEach((el) => el.addEventListener('click', (e) => {
+    const del = e.target.closest && e.target.closest('[data-delcat]');
+    if (del) { e.stopPropagation(); deleteCategory(del.dataset.delcat); return; }
+    filter.category = el.dataset.cat || '';
+    filter.changeType = '';
+    renderList();
+  }));
+  const info = categoryInfo(filter.category);
+  $('folderDesc').textContent = filter.category
+    ? (info && info.desc ? info.desc : '这个类型还没写说明。')
+    : '上面是文章类型（收藏夹）；点一个类型只看它下面的文章，最下面可以自己新建类型。';
+}
+
+function renderTypeFilters() {
+  const wrap = $('typeFilterWrap');
+  if (!isLogCat(filter.category)) { wrap.style.display = 'none'; return; }
+  wrap.style.display = '';
+  const inCat = state.posts.filter((p) => p.category === filter.category);
+  const counts = {};
+  for (const p of inCat) { const k = p.changeType || '功能更新'; counts[k] = (counts[k] || 0) + 1; }
+  const items = [`<button class="fpill ${!filter.changeType ? 'active' : ''}" type="button" data-ct="">全部 ${inCat.length}</button>`];
+  for (const c of tax().changeTypes) {
+    items.push(`<button class="fpill ${filter.changeType === c ? 'active' : ''}" type="button" data-ct="${esc(c)}">${esc(c)} ${counts[c] || 0}</button>`);
+  }
+  $('typeFilters').innerHTML = items.join('');
+  $('typeFilters').querySelectorAll('.fpill').forEach((b) => b.addEventListener('click', () => {
+    filter.changeType = b.dataset.ct || '';
+    renderList();
+  }));
+}
+
 function renderList() {
+  renderFolders();
+  renderTypeFilters();
+  const list = filteredPosts();
+  const title = filter.category ? `${filter.category}${filter.changeType ? ' · ' + filter.changeType : ''}` : '全部文章';
+  $('listHeadTitle').innerHTML = `${esc(title)}<span class="sub">${list.length} 篇</span>`;
   const box = $('postList');
-  if (!state.posts.length) { box.innerHTML = '<div class="muted">还没有文章，点「＋ 新建」写第一篇。</div>'; return; }
-  box.innerHTML = state.posts.map((p) => `
+  if (!list.length) {
+    box.innerHTML = `<div class="muted">${filter.category ? '这个类型下还没有文章，点「＋ 新建」写一篇。' : '还没有文章，点「＋ 新建」写第一篇。'}</div>`;
+    return;
+  }
+  box.innerHTML = list.map((p) => `
     <div class="post-item ${p.slug === currentSlug ? 'active' : ''}" data-slug="${esc(p.slug)}">
       <div class="t">${esc(p.title)}${p.pinned ? '<span class="badge pin">置顶</span>' : ''}${p.draft ? '<span class="badge draft">草稿</span>' : ''}</div>
-      <div class="m">${esc(String(p.published).slice(0, 10))} · ${esc(p.category)}</div>
+      <div class="m"><span>${esc(String(p.published).slice(0, 10))}</span><span class="badge type">${esc(p.category)}</span>${p.changeType ? `<span class="badge ctype">${esc(p.changeType)}</span>` : ''}${(p.tags || []).length ? `<span class="mtag">#${(p.tags || []).map((t) => esc(t)).join(' #')}</span>` : ''}</div>
     </div>`).join('');
   box.querySelectorAll('.post-item').forEach((el) => el.addEventListener('click', () => openPost(el.dataset.slug)));
 }
@@ -330,66 +471,246 @@ function showEditor(show) {
   $('editorEmpty').style.display = show ? 'none' : '';
 }
 
+function fillCategorySelect(selected) {
+  const sel = $('f-category');
+  const cats = tax().categories.slice();
+  if (selected && !cats.some((c) => c.name === selected)) cats.push({ name: selected, desc: '' });
+  sel.innerHTML = cats.map((c) => `<option value="${esc(c.name)}">${esc(c.name)}${c.log ? '（更新日志）' : ''}</option>`).join('');
+  sel.value = selected && cats.some((c) => c.name === selected) ? selected : (cats[0] ? cats[0].name : '');
+}
+
+function fillChangeTypeSelect(selected) {
+  const sel = $('f-changeType');
+  const types = tax().changeTypes || [];
+  sel.innerHTML = types.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  sel.value = types.includes(selected) ? selected : (types[0] || '');
+}
+
+function renderTagPool() {
+  const box = $('tagPool');
+  const t = tax();
+  const groups = t.tagGroups.map((g) => ({ name: g.name, tags: g.tags.slice() }));
+  const pool = new Set(poolTags());
+  const legacy = [...selectedTags].filter((x) => !pool.has(x));
+  if (legacy.length) groups.push({ name: '这篇文章原有的标签', tags: legacy });
+  if (t.customTags && t.customTags.length) groups.push({ name: '自定义', tags: t.customTags.slice() });
+  box.innerHTML = groups.map((g) => `
+    <div>
+      <div class="tag-group-name">${esc(g.name)}</div>
+      <div class="tag-chips">${g.tags.map((tag) => `<span class="tag-chip ${selectedTags.has(tag) ? 'on' : ''}" data-tag="${esc(tag)}">${esc(tag)}</span>`).join('')}</div>
+    </div>`).join('');
+  box.querySelectorAll('.tag-chip').forEach((el) => el.addEventListener('click', () => toggleTag(el.dataset.tag)));
+}
+
+function toggleTag(tag) {
+  if (!tag) return;
+  if (selectedTags.has(tag)) selectedTags.delete(tag);
+  else {
+    if (selectedTags.size >= MAX_TAGS) {
+      $('postMsg').textContent = `话题标签最多选 ${MAX_TAGS} 个，先点掉一个再选`;
+      $('postMsg').className = 'msg bad';
+      return;
+    }
+    selectedTags.add(tag);
+  }
+  $('postMsg').textContent = ''; $('postMsg').className = 'msg';
+  renderTagPool();
+  updateEditorMeta();
+}
+
+function updateEditorMeta() {
+  const cat = $('f-category').value;
+  const ct = isLogCat(cat) ? $('f-changeType').value : '';
+  const tags = [...selectedTags];
+  const bits = [];
+  bits.push(`<span>归属：<b>${esc(cat || '未选')}</b>${ct ? ' / ' + esc(ct) : ''}</span>`);
+  bits.push(`<span>话题：${tags.length ? tags.map((t) => `<span class="slug-code">#${esc(t)}</span>`).join(' ') : '<span class="muted">还没选</span>'}</span>`);
+  if (currentSlug) bits.push(`<span>文件：<span class="slug-code">${esc(currentSlug)}.md</span></span>`);
+  else if (autoSlugValue) bits.push(`<span>将保存为：<span class="slug-code">${esc(autoSlugValue)}.md</span> → <span class="slug-code">${esc(autoSlugUrl)}</span></span>`);
+  $('metaPreview').innerHTML = bits.join('');
+  const info = categoryInfo(cat);
+  $('catDesc').textContent = info && info.desc ? info.desc : '';
+}
+
+function syncCatFields() {
+  const log = isLogCat($('f-category').value);
+  document.querySelectorAll('.tech-only').forEach((el) => el.classList.toggle('hide', !log));
+  $('f-changeType').disabled = !log;
+  $('f-version').disabled = !log;
+  updateEditorMeta();
+}
+
+function scheduleAutoSlug() {
+  if (currentSlug) return;
+  clearTimeout(slugTimer);
+  slugTimer = setTimeout(refreshAutoSlug, 280);
+}
+
+async function refreshAutoSlug() {
+  if (currentSlug) return;
+  const title = $('f-title').value.trim();
+  const category = $('f-category').value;
+  const version = $('f-version').value.trim();
+  const seq = ++slugReqSeq;
+  if (!title && !(isLogCat(category) && version)) {
+    autoSlugValue = ''; autoSlugUrl = '';
+    $('slugPreview').textContent = '';
+    updateEditorMeta();
+    return;
+  }
+  try {
+    const res = await api('/api/slug', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, category, version: isLogCat(category) ? version : '' }) });
+    if (seq !== slugReqSeq) return; // 只认最后一次输入的结果
+    autoSlugValue = res.slug; autoSlugUrl = res.url;
+    $('slugPreview').textContent = `自动生成：${res.slug}.md → ${res.url}`;
+  } catch (e) {
+    if (seq !== slugReqSeq) return;
+    autoSlugValue = ''; autoSlugUrl = '';
+    $('slugPreview').textContent = e.message || '暂时生成不了文件名';
+  }
+  updateEditorMeta();
+}
+
 async function openPost(slug) {
   currentSlug = slug;
   renderList();
-  $('postMsg').textContent = '';
+  $('postMsg').textContent = ''; $('postMsg').className = 'msg';
   try {
     const { raw } = await api('/api/post/' + encodeURIComponent(slug));
     const { fm, body } = splitFrontmatter(raw);
     $('f-slug').value = slug; $('f-slug').disabled = true;
     $('f-title').value = fm.title || '';
     $('f-published').value = (fm.published || '').replace(/^"|"$/g, '');
-    $('f-category').value = fm.category || '随笔';
-    $('f-tags').value = parseTags(fm.tags).join(', ');
+    fillCategorySelect(fm.category || '生活随笔');
+    fillChangeTypeSelect(fm.changeType || '');
+    $('f-version').value = fm.version || '';
+    selectedTags = new Set(parseTags(fm.tags));
+    renderTagPool();
     $('f-description').value = fm.description || '';
     $('f-cover').value = fm.cover || '';
     $('f-pinned').checked = fm.pinned === 'true';
     $('f-draft').checked = fm.draft === 'true';
-    $('f-changeType').value = fm.changeType || '';
-    $('f-version').value = fm.version || '';
     $('f-body').value = body.replace(/^\n+/, '');
+    autoSlugValue = ''; autoSlugUrl = '';
+    $('slugPreview').textContent = `当前文件：${slug}.md`;
+    syncCatFields();
     showEditor(true);
   } catch (e) { $('postMsg').textContent = '打开失败：' + e.message; $('postMsg').className = 'msg bad'; }
 }
 
 function newPost() {
   currentSlug = null;
-  renderList();
-  $('postMsg').textContent = '';
+  $('postMsg').textContent = ''; $('postMsg').className = 'msg';
   const d = new Date();
   const pad = (n) => String(n).padStart(2, '0');
   const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const defCat = filter.category && categoryInfo(filter.category) ? filter.category : (categoryInfo('技术博客') ? '技术博客' : (tax().categories[0] ? tax().categories[0].name : '生活随笔'));
   $('f-slug').value = ''; $('f-slug').disabled = false;
   $('f-title').value = ''; $('f-published').value = today;
-  $('f-category').value = '随笔'; $('f-tags').value = '';
+  fillCategorySelect(defCat);
+  fillChangeTypeSelect(filter.changeType || '功能更新');
+  $('f-version').value = '';
+  selectedTags = new Set();
+  renderTagPool();
   $('f-description').value = ''; $('f-cover').value = '';
   $('f-pinned').checked = false; $('f-draft').checked = false;
-  $('f-changeType').value = ''; $('f-version').value = '';
   $('f-body').value = '';
+  autoSlugValue = ''; autoSlugUrl = '';
+  $('slugPreview').textContent = '留空自动生成：技术博客优先用版本号（技术博客/v2-4-0.md），其他类型用标题当文件名。';
+  syncCatFields();
   showEditor(true);
+  renderList();
   $('f-title').focus();
 }
 
 async function savePost() {
   const msg = $('postMsg');
-  const slug = $('f-slug').value.trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
-  if (!/^[\p{L}\p{N}][\p{L}\p{N}\-_ ]*(?:\/[\p{L}\p{N}][\p{L}\p{N}\-_ ]*){0,2}$/u.test(slug) || slug.length > 160) { msg.textContent = 'Slug 格式不对：只能包含文字、字母、数字、短横线，可用 / 分 1~3 层（如 技术博客/v1-3-0-xxx）'; msg.className = 'msg bad'; return; }
+  const category = $('f-category').value;
+  const log = isLogCat(category);
+  const title = $('f-title').value.trim();
+  if (!title) { msg.textContent = '标题还没填'; msg.className = 'msg bad'; return; }
+  if (!$('f-description').value.trim()) { msg.textContent = '摘要还没填（一两句话就行）'; msg.className = 'msg bad'; return; }
+  let slug = $('f-slug').value.trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+  if (!currentSlug && !slug) {
+    try {
+      const res = await api('/api/slug', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, category, version: log ? $('f-version').value.trim() : '' }) });
+      slug = res.slug;
+    } catch (e) { msg.textContent = '生成文件名失败：' + e.message; msg.className = 'msg bad'; return; }
+  }
+  if (!/^[\p{L}\p{N}][\p{L}\p{N}\-_ ]*(?:\/[\p{L}\p{N}][\p{L}\p{N}\-_ ]*){0,2}$/u.test(slug) || slug.length > 160) {
+    msg.textContent = '文件名格式不对：用文字/字母/数字/短横线；留空会自动生成';
+    msg.className = 'msg bad';
+    return;
+  }
   const payload = {
-    title: $('f-title').value, description: $('f-description').value,
-    published: $('f-published').value, category: $('f-category').value,
-    tags: $('f-tags').value, cover: $('f-cover').value.trim(),
-    pinned: $('f-pinned').checked, draft: $('f-draft').checked,
-    changeType: $('f-changeType').value, version: $('f-version').value.trim(),
+    title,
+    description: $('f-description').value,
+    published: $('f-published').value,
+    category,
+    tags: [...selectedTags],
+    cover: $('f-cover').value.trim(),
+    pinned: $('f-pinned').checked,
+    draft: $('f-draft').checked,
+    changeType: log ? $('f-changeType').value : '',
+    version: log ? $('f-version').value.trim() : '',
     body: $('f-body').value,
   };
   msg.textContent = '保存中…'; msg.className = 'msg';
   try {
     await api('/api/post/' + encodeURIComponent(slug), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    currentSlug = slug;
+    $('f-slug').value = slug; $('f-slug').disabled = true;
     msg.textContent = '已保存到本地（记得去「发布上线」）'; msg.className = 'msg ok';
     await refresh();
+    if (filter.category && filter.category !== category) { filter.category = category; filter.changeType = ''; }
     renderList();
+    updateEditorMeta();
   } catch (e) { msg.textContent = '保存失败：' + e.message; msg.className = 'msg bad'; }
+}
+
+async function addCategory() {
+  const msg = $('catMsg');
+  const name = $('newCatName').value.trim();
+  const desc = $('newCatDesc').value.trim();
+  if (!name) { msg.textContent = '先填个类型名'; msg.className = 'msg bad'; return; }
+  try {
+    const res = await api('/api/taxonomy/categories', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, desc }) });
+    state.taxonomy = res.taxonomy;
+    $('newCatName').value = ''; $('newCatDesc').value = '';
+    msg.textContent = `已添加类型「${name}」，点它就能新建这个类型的文章`; msg.className = 'msg ok';
+    renderList();
+    if (!$('editor').style.display || $('editor').style.display === 'none') return;
+    const prev = $('f-category').value;
+    fillCategorySelect(prev);
+    if (currentSlug === null) syncCatFields();
+  } catch (e) { msg.textContent = '添加失败：' + e.message; msg.className = 'msg bad'; }
+}
+
+async function deleteCategory(name) {
+  if (!confirm(`确定删除空类型「${name}」吗？`)) return;
+  const msg = $('catMsg');
+  try {
+    const res = await api('/api/taxonomy/categories/' + encodeURIComponent(name), { method: 'DELETE' });
+    state.taxonomy = res.taxonomy;
+    if (filter.category === name) filter.category = '';
+    msg.textContent = `已删除类型「${name}」`; msg.className = 'msg ok';
+    renderList();
+  } catch (e) { msg.textContent = '删除失败：' + e.message; msg.className = 'msg bad'; }
+}
+
+async function addTag() {
+  const msg = $('postMsg');
+  const name = $('newTagName').value.trim();
+  if (!name) return;
+  try {
+    const res = await api('/api/taxonomy/tags', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+    state.taxonomy = res.taxonomy;
+    $('newTagName').value = '';
+    if (!selectedTags.has(name) && selectedTags.size < MAX_TAGS) selectedTags.add(name);
+    msg.textContent = `标签「${name}」已加入标签池`; msg.className = 'msg ok';
+    renderTagPool();
+    updateEditorMeta();
+  } catch (e) { msg.textContent = '加标签失败：' + e.message; msg.className = 'msg bad'; }
 }
 
 async function deletePost() {
@@ -771,6 +1092,14 @@ $('newPost').addEventListener('click', newPost);
 $('savePost').addEventListener('click', savePost);
 $('deletePost').addEventListener('click', deletePost);
 $('uploadImg').addEventListener('change', uploadImage);
+$('addCatBtn').addEventListener('click', addCategory);
+$('addTagBtn').addEventListener('click', addTag);
+$('newTagName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } });
+$('newCatName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addCategory(); } });
+$('f-category').addEventListener('change', () => { syncCatFields(); if (currentSlug === null) { fillChangeTypeSelect($('f-changeType').value || '功能更新'); syncCatFields(); scheduleAutoSlug(); } });
+$('f-changeType').addEventListener('change', updateEditorMeta);
+$('f-title').addEventListener('input', () => { updateEditorMeta(); scheduleAutoSlug(); });
+$('f-version').addEventListener('input', () => { updateEditorMeta(); scheduleAutoSlug(); });
 $('saveSite').addEventListener('click', saveSite);
 $('loadMsg').addEventListener('click', loadMessages);
 document.querySelector('nav button[data-tab="messages"]').addEventListener('click', () => {

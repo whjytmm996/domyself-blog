@@ -3,7 +3,7 @@ title: "v1.0.0 站点上线：星光玻璃初版"
 published: 2026-12-16T09:00:00+08:00
 description: "DoMyself 从零搭建并上线：全屏壁纸 Hero、毛玻璃卡片、侧边栏组件、Pagefind 搜索与 Cloudflare D1 自建访问统计。"
 category: 技术博客
-tags: [更新日志, 站点搭建]
+tags: [站点搭建]
 changeType: 站点初始化
 version: v1.0.0
 ---
