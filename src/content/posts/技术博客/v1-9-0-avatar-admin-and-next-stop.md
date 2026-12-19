@@ -6,6 +6,7 @@ category: 技术博客
 tags: [后台, 头像]
 changeType: 功能更新
 version: v1.9.0
+cover: "/images/covers/v1-9-0.jpg"
 ---
 
 这回没搞什么大动静，都是平时维护会天天碰到的麻烦事。

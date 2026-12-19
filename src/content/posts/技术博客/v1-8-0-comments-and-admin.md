@@ -6,6 +6,7 @@ category: 技术博客
 tags: [评论, 后台]
 changeType: 功能更新
 version: v1.8.0
+cover: "/images/covers/v1-8-0.jpg"
 ---
 
 这回主要干了两件事：给文章加评论区，顺便把站里那股「一看就是 AI 写的」味道压下去一点。

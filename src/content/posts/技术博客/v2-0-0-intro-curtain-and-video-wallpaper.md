@@ -6,6 +6,7 @@ category: 技术博客
 tags: [首页, 动效, 动态壁纸, 后台]
 changeType: 功能更新
 version: v2.0.0
+cover: "/images/covers/v2-0-0.jpg"
 ---
 
 这回终于动了首页的「第一眼」。

@@ -6,6 +6,7 @@ category: 技术博客
 tags: [视觉, 工具]
 changeType: 功能更新
 version: v1.1.0
+cover: "/images/covers/v1-1-0.jpg"
 ---
 
 ## 功能更新

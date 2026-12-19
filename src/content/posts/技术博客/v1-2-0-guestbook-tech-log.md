@@ -6,6 +6,7 @@ category: 技术博客
 tags: [留言板]
 changeType: 功能更新
 version: v1.2.0
+cover: "/images/covers/v1-2-0.jpg"
 ---
 
 ## 功能更新

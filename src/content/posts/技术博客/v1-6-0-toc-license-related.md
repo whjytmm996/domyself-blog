@@ -6,6 +6,7 @@ category: 技术博客
 tags: [文章页, 目录]
 changeType: 功能更新
 version: v1.6.0
+cover: "/images/covers/v1-6-0.jpg"
 ---
 
 ## 功能更新

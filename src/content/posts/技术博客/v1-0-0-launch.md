@@ -6,6 +6,7 @@ category: 技术博客
 tags: [站点搭建]
 changeType: 站点初始化
 version: v1.0.0
+cover: "/images/covers/v1-0-0.jpg"
 ---
 
 ## 这次做了什么

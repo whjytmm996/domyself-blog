@@ -6,6 +6,7 @@ category: 技术博客
 tags: [视觉, 全站, 前端]
 changeType: 体验优化
 version: v2.6.0
+cover: "/images/covers/v2-6-0.jpg"
 ---
 
 这一版只干一件事：把字体这套东西捋成自己的分工。之前中文全靠系统黑体撑场，Windows 上就掉到微软雅黑，标题和正文基本一个味道，看久了像没收拾过的样板间。

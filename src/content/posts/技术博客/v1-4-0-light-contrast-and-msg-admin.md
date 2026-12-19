@@ -6,6 +6,7 @@ category: 技术博客
 tags: [后台, 留言板]
 changeType: 体验优化
 version: v1.4.0
+cover: "/images/covers/v1-4-0.jpg"
 ---
 
 ## 体验优化

@@ -6,6 +6,7 @@ category: 技术博客
 tags: [文章页, 互动]
 changeType: 功能更新
 version: v1.7.0
+cover: "/images/covers/v1-7-0.jpg"
 ---
 
 又是跟这个小站较劲的一晚。文章页之前看着挺全，真自己用起来总觉得少点手感，干脆一口气补了四样。

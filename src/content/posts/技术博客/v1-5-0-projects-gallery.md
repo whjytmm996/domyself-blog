@@ -6,6 +6,7 @@ category: 技术博客
 tags: [作品集, 截图]
 changeType: 功能更新
 version: v1.5.0
+cover: "/images/covers/v1-5-0.jpg"
 ---
 
 ## 功能更新

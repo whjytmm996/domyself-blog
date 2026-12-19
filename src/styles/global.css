@@ -1850,7 +1850,7 @@ html.is-owner .owner-badge {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(10, 10, 30, 0.05), rgba(10, 10, 30, 0.45));
+  background: linear-gradient(180deg, rgba(8, 10, 28, 0.14) 0%, rgba(8, 10, 28, 0.08) 26%, rgba(8, 10, 28, 0.38) 58%, rgba(8, 10, 28, 0.82) 100%);
 }
 
 .article-cover-text {

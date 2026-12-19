@@ -6,6 +6,7 @@ category: 技术博客
 tags: [背景, 互动]
 changeType: 体验优化
 version: v1.3.0
+cover: "/images/covers/v1-3-0.jpg"
 ---
 
 ## 体验优化

@@ -6,6 +6,7 @@ category: 技术博客
 tags: [开场, 视觉, 动效, 星夜]
 changeType: 功能更新
 version: v2.3.0
+cover: "/images/covers/v2-3-0.jpg"
 ---
 
 看完 chimneys.ai 和 somoe.xyz 的开屏，说不眼馋是假的。但直接照搬不合适——咱们是星空舱，不是米白编辑风，也不是蓝白极简。这版就把它俩最值得学的两件事拆出来，缝进自己的开场里。
