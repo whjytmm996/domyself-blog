@@ -19,7 +19,7 @@ const HOST = '127.0.0.1';
 
 const SLUG_SEG_RE = /^[\p{L}\p{N}][\p{L}\p{N}\-_ ]{0,60}$/u;
 const IMG_NAME_RE = /^[a-z0-9][a-z0-9._-]{0,80}$/i;
-const SITE_KEYS = ['name', 'owner', 'sign', 'bio', 'avatar', 'telegram', 'wechat', 'email', 'github', 'startDate', 'nextStopName', 'nextStopDate', 'version', 'announcement', 'status', 'heroVideo', 'heroVideoMobile', 'heroVideoLight'];
+const SITE_KEYS = ['name', 'owner', 'sign', 'bio', 'avatar', 'telegram', 'wechat', 'email', 'github', 'startDate', 'nextStopName', 'nextStopDate', 'version', 'announcement', 'status', 'heroVideo', 'heroVideoMobile', 'heroVideoLight', 'heroPoster', 'fxMode'];
 const VIDEO_KEYS = ['heroVideo', 'heroVideoMobile', 'heroVideoLight'];
 const VIDEO_PATH_RE = /^\/videos\/[A-Za-z0-9][A-Za-z0-9._-]{0,70}\.(mp4|webm)$/i;
 const VIDEO_MAX_BYTES = 24 * 1024 * 1024; // Cloudflare Pages 单文件上限 25MiB，留一点余量
@@ -341,6 +341,12 @@ const server = http.createServer(async (req, res) => {
         }
         if (VIDEO_KEYS.includes(k) && v && !VIDEO_PATH_RE.test(v)) {
           return json(res, 400, { error: '动态壁纸路径只能是 /videos/ 下的视频文件名（留空表示不用）' });
+        }
+        if (k === 'heroPoster' && v && !/^\/images\/[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.(jpg|jpeg|png|webp)$/i.test(v)) {
+          return json(res, 400, { error: '开场封面帧只能是 /images/ 下的图片文件名（留空表示用默认 hero-bg.jpg）' });
+        }
+        if (k === 'fxMode' && v && v !== 'rain' && v !== 'star') {
+          return json(res, 400, { error: '氛围特效只能是 auto（空）/ rain / star' });
         }
         current[k] = v;
       }

@@ -5032,3 +5032,38 @@ html.intro-on .scroll-hint {
     font-size: 10.5px;
   }
 }
+
+/* ==========================================================================
+   v2.1.0 星夜融合：开场幕布 / 深色底图跟随动态壁纸首帧，特效文案随 data-fx 切换
+   ========================================================================== */
+
+/* 深色首页：视频加载前先显示视频首帧（--hero-poster），不闪回旧雨夜城图 */
+[data-theme='dark'] .bg-image {
+  background-image: var(--hero-poster, url('/images/hero-bg.jpg'));
+}
+
+/* 开场幕布场景：有首帧就用首帧（--intro-bg），没有则回退雨夜城图 */
+.home-intro__scene {
+  background-image: var(--intro-bg, url('/images/hero-bg.jpg'));
+}
+
+/* 双份文案：按 <html data-fx> 只显示一份（雨夜 / 星夜） */
+[data-fx-copy] {
+  display: none;
+}
+
+html[data-fx='rain'] [data-fx-copy='rain'],
+html[data-fx='star'] [data-fx-copy='star'] {
+  display: inline;
+}
+
+/* 星夜模式下提示点改用紫粉呼应星云 */
+html[data-fx='star'] .hero-fx-hint .fx-dot {
+  background: #c4b5fd;
+  animation: fxPulseStar 2.2s ease-out infinite;
+}
+
+@keyframes fxPulseStar {
+  0% { box-shadow: 0 0 0 0 rgba(196, 181, 253, 0.6); }
+  70%, 100% { box-shadow: 0 0 0 7px rgba(196, 181, 253, 0); }
+}

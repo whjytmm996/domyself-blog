@@ -43,6 +43,12 @@ pnpm admin    # 本地可视化后台 → http://127.0.0.1:4319（端口可用 A
 - 背景：深色主题用 `public/images/hero-bg.jpg`，浅色主题用 `public/images/hero-bg-light.jpg`（均为 1920×1080，赛博雷雨 / 明亮雨后都市），`position: fixed` 全屏固定铺满，遮罩叠加见 `src/styles/global.css` 的 `--overlay` 与 `.bg-image`
 - 首页动态壁纸（视频，可选）：`site.json` 的 `heroVideo`（桌面·深色）、`heroVideoMobile`（手机竖屏，可选）、`heroVideoLight`（浅色主题，可选），文件放 `public/videos/`。`BaseLayout.astro` 在背景舞台里、`.bg-image` 之上、`.bg-veil` 与 `#fx` 之下渲染 `.bg-video`（`preload="none"` + 静音循环 + `canplay` 后淡入）；`index.astro` 脚本负责选片源（深色：手机版优先否则桌面版；浅色：只认 `heroVideoLight`，没配就回退静态浅色壁纸）、`IntersectionObserver` 滚出 Hero 暂停、`visibilitychange` 暂停、主题切换换源、加载失败 toast 并回退静态、Hero Dock 第五个按钮开关（`localStorage.ds_hero_video`），`prefers-reduced-motion` / `saveData` 直接不加载。规格建议 1920×1080、8–20 秒无缝循环、无声、mp4 优先、≤24MB（CF Pages 单文件上限 25MiB）
 - 开场幕布（仅首页）：`#home-intro`（`index.astro` 内联标记 + `global.css` 的 `.home-intro*`）。上下两块场景从屏幕外合拢 → 横带拉出 → `Do` / `Myself` 左右滑入 → 头像弹出 → 2.5s 后自动收场；点一下 / Esc 跳过；「以后不放了」写 `localStorage.ds_intro=off`；Hero 底部「重看开场」按钮手动回放；开场期间 `html.intro-on` 会冻住 Hero 进场动画并锁滚动；`prefers-reduced-motion` 不播放
+- 背景氛围特效（`BaseLayout.astro` 的 `#fx` Canvas，随 `<html data-fx>` 切换，v2.1.0 起双模式）：
+  - **雨夜 `rain`**：斜雨 + 远处闪电 + 光标柔光 + 点击涟漪/闪电；浅色主题固定走雨夜（浅色背景是雨后窗景）
+  - **星夜 `star`**：上浮星尘 + 柔光光斑 + 隔几秒一颗流星 + 点击炸一簇星屑/星环/极轻提亮，光标划过星尘会被轻轻带偏；只作用于深色首页
+  - 模式来源：`site.json` 的 `fxMode`（`star` / `rain` / 留空自动：有动态壁纸→星夜，否则雨夜）；其它页面背景仍是静态雨夜城图，固定 `rain`
+  - 视差同时驱动 `.bg-image` 与 `.bg-video`（两者共用 `--bg-x/--bg-y`）；提示文案/开场副标题/欢迎卡尾部按 `data-fx` 显示雨夜或星夜版本（`[data-fx-copy]`）
+- 首页动态壁纸首帧 `heroPoster`（v2.1.0）：`site.json` 的 `heroPoster`（`/images/` 下图片）。深色首页在视频加载前先用它铺 `.bg-image` 不闪回旧雨夜图，开场幕布 `.home-intro__scene` 也用它（`--hero-poster` / `--intro-bg`，head 里 `preload` 该图）；后台传桌面版视频时自动截约 10% 处一帧上传并填写
 - 欢迎卡（仅首页）：Hero 顶部浮卡 `[data-welcome]`，问候语 + 日期 + 本机到访次数（`localStorage.ds_visits`），开场结束后淡入；点 × 记 `ds_welcome_day`（YYYY-MM-DD），当天不再弹
 - 雨夜互动：光标移动触发背景视差与柔光，点击/轻触非交互区域触发闪电微光与扩散涟漪；雨声电台为 Web Audio 双层滤波白噪声（低频 520Hz lowpass + 高频 1.1k–6.5kHz bandpass），诊断：播放后 `<html data-rain-rms>` > 0 且 `data-rain-state=running` 即表示有真实音频信号输出
 
@@ -127,7 +133,7 @@ public/images/             原创插画素材（Hero 壁纸、头像 avatar-cybe
 public/videos/             首页动态壁纸视频（后台「站点设置」上传落这里；空目录靠 .gitkeep 占位）
 scripts/admin.mjs          本地 admin 后台服务（Node 内置模块，仅 127.0.0.1；含 GET /videos/* 预览与 POST /api/upload-video）
 scripts/admin-ui.html      本地 admin 后台前端
-src/data/site.json         站点可配置资料（名称/签名/联系方式/头像/开始时间/下一站/版本号/近况/首页公告/动态壁纸三字段）
+src/data/site.json         站点可配置资料（名称/签名/联系方式/头像/开始时间/下一站/版本号/近况/首页公告/动态壁纸四字段/首帧封面/特效模式 fxMode）
 src/
 ├── components/PostList.astro  封面文章卡片列表（技术博客卡片显示类型与版本徽章）
 ├── components/Sidebar.astro   侧边栏组件（文章目录 / 联系我 / 统计 / 一言 / 日历 / 雨声电台 / 站点信息）

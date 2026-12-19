@@ -196,6 +196,19 @@
             <span class="msg" id="msgHeroVideoLight"></span>
           </div>
         </div>
+        <div style="margin-top:10px;">
+          <label>开场幕布 / 首帧封面（heroPoster，传桌面版视频时自动截一帧填上）</label>
+          <input id="s-heroPoster" placeholder="留空 = 用默认 hero-bg.jpg（会跟壁纸对不上）" />
+        </div>
+        <div style="margin-top:10px;">
+          <label>背景氛围特效（fxMode：同壁纸搭配的动态特效）</label>
+          <select id="s-fxMode">
+            <option value="">自动（有动态壁纸 → 星夜；否则雨夜）</option>
+            <option value="star">星夜 · 星尘 / 流星 / 点击亮星屑（适合星空宇宙壁纸）</option>
+            <option value="rain">雨夜 · 斜雨 / 闪电（适合雨夜城市壁纸）</option>
+          </select>
+          <p class="muted" style="margin:6px 0 0;">浅色主题固定走雨夜（背景是雨后窗景）；星夜只作用在深色首页。</p>
+        </div>
       </div>
       <div class="actions">
         <button class="btn primary" id="saveSite">保存设置</button>
@@ -407,7 +420,7 @@ async function uploadImage(ev) {
   } catch (e) { msg.textContent = '上传失败：' + e.message; msg.className = 'msg bad'; }
 }
 
-const SITE_FIELDS = ['name', 'owner', 'sign', 'bio', 'avatar', 'telegram', 'wechat', 'email', 'github', 'startDate', 'nextStopName', 'nextStopDate', 'version', 'status', 'announcement', 'heroVideo', 'heroVideoMobile', 'heroVideoLight'];
+const SITE_FIELDS = ['name', 'owner', 'sign', 'bio', 'avatar', 'telegram', 'wechat', 'email', 'github', 'startDate', 'nextStopName', 'nextStopDate', 'version', 'status', 'announcement', 'heroVideo', 'heroVideoMobile', 'heroVideoLight', 'heroPoster', 'fxMode'];
 
 function avatarPreview(siteData) {
   const prev = $('s-avatar-preview');
@@ -466,8 +479,41 @@ $('uploadAvatar').addEventListener('change', async (ev) => {
 });
 
 // 首页动态壁纸：三个槽位各自一个隐藏 file input，原始二进制直传 /api/upload-video
+// 传桌面版视频时顺手截一帧（约 10% 处）当开场幕布/首帧封面（heroPoster），不另外要素材
+function capturePoster(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto';
+    let done = false;
+    const finish = (fn, arg) => { if (done) return; done = true; try { URL.revokeObjectURL(url); } catch (e) {} fn(arg); };
+    const timer = setTimeout(() => finish(reject, new Error('截帧超时')), 12000);
+    v.onerror = () => { clearTimeout(timer); finish(reject, new Error('视频无法解码')); };
+    v.onloadeddata = () => {
+      try {
+        const dur = isFinite(v.duration) && v.duration > 0 ? v.duration : 2;
+        v.currentTime = Math.min(1.5, Math.max(0.2, dur * 0.1));
+      } catch (e) { clearTimeout(timer); finish(reject, e); }
+    };
+    v.onseeked = () => {
+      try {
+        const W = 1920, H = 1080;
+        const c = document.createElement('canvas'); c.width = W; c.height = H;
+        const ctx = c.getContext('2d');
+        const vw = v.videoWidth || W, vh = v.videoHeight || H;
+        const scale = Math.max(W / vw, H / vh);
+        const sw = W / scale, sh = H / scale;
+        ctx.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, W, H);
+        clearTimeout(timer);
+        finish(resolve, c.toDataURL('image/jpeg', 0.84));
+      } catch (e) { clearTimeout(timer); finish(reject, e); }
+    };
+    v.src = url;
+  });
+}
+
 [
-  { input: 'upHeroVideo', field: 's-heroVideo', msg: 'msgHeroVideo', label: '桌面版' },
+  { input: 'upHeroVideo', field: 's-heroVideo', msg: 'msgHeroVideo', label: '桌面版', poster: true },
   { input: 'upHeroVideoMobile', field: 's-heroVideoMobile', msg: 'msgHeroVideoMobile', label: '手机版' },
   { input: 'upHeroVideoLight', field: 's-heroVideoLight', msg: 'msgHeroVideoLight', label: '浅色版' },
 ].forEach((item) => {
@@ -481,8 +527,20 @@ $('uploadAvatar').addEventListener('change', async (ev) => {
     try {
       const res = await api('/api/upload-video?name=' + encodeURIComponent(file.name), { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
       $(item.field).value = res.url;
+      let posterNote = '';
+      if (item.poster) {
+        try {
+          msg.textContent = '视频传好了，正在截首帧当开场幕布…';
+          const dataUrl = await capturePoster(file);
+          const up = await api('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename: `hero-poster-${Date.now()}.jpg`, data: dataUrl }) });
+          $('s-heroPoster').value = up.url;
+          posterNote = '，开场幕布首帧已自动截好（' + up.url + '）';
+          // 没手动配过特效模式时，顺手切到星夜（星空/宇宙壁纸才融合）
+          if (!$('s-fxMode').value) $('s-fxMode').value = 'star';
+        } catch (e) { posterNote = '，但首帧没截成（' + e.message + '），开场幕布仍用旧图，可手动换'; }
+      }
       const ok = await saveSite();
-      if (ok) { msg.textContent = item.label + '已传好并保存，去「发布上线」就生效'; msg.className = 'msg ok'; }
+      if (ok) { msg.textContent = item.label + '已传好并保存' + posterNote + '，去「发布上线」就生效'; msg.className = 'msg ok'; }
       else { msg.textContent = item.label + '已上传，但保存站点设置失败，看一眼下方提示'; msg.className = 'msg bad'; }
     } catch (e) { msg.textContent = '上传失败：' + e.message; msg.className = 'msg bad'; }
   });

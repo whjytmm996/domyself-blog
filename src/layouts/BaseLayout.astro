@@ -18,15 +18,22 @@ const heroVideo = String(s.heroVideo ?? '').trim();
 const heroVideoMobile = String(s.heroVideoMobile ?? '').trim();
 const heroVideoLight = String(s.heroVideoLight ?? '').trim();
 const hasHeroVideo = Boolean(heroVideo || heroVideoMobile || heroVideoLight);
+// 首页深色主题用视频首帧当底图（视频加载前不闪回旧雨夜图）；开场幕布也用这一帧
+const heroPoster = active === 'home' && hasHeroVideo ? String(s.heroPoster ?? '').trim() : '';
+const fxModeRaw = String(s.fxMode ?? '').trim();
+// 只有首页深色主题可能用星夜；其余页面背景仍是静态雨夜城图 → 固定雨夜
+const fxBase = active === 'home' ? (fxModeRaw === 'rain' || fxModeRaw === 'star' ? fxModeRaw : hasHeroVideo ? 'star' : 'rain') : 'rain';
+const posterStyle = heroPoster ? `--hero-poster:url('${heroPoster}');--intro-bg:url('${heroPoster}')` : undefined;
 ---
 
 <!doctype html>
-<html lang="zh-CN" data-theme="dark" data-start={site.startDate}>
+<html lang="zh-CN" data-theme="dark" data-start={site.startDate} data-fx-base={fxBase} data-fx={fxBase} style={posterStyle}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {heroPoster && <link rel="preload" as="image" href={heroPoster} />}
     <meta name="description" content={description} />
     <meta name="theme-color" content="#f3f0fb" />
     <meta property="og:title" content={fullTitle} />
@@ -46,6 +53,8 @@ const hasHeroVideo = Boolean(heroVideo || heroVideoMobile || heroVideoLight);
           var t = localStorage.getItem('theme');
           if (!t) t = 'dark';
           d.dataset.theme = t;
+          // 氛围特效：深色跟站点配置（有动态壁纸默认星夜），浅色背景是雨后窗景 → 始终雨夜
+          d.dataset.fx = t === 'dark' ? d.dataset.fxBase || 'rain' : 'rain';
         } catch (e) {}
       })();
     </script>
@@ -292,6 +301,7 @@ const hasHeroVideo = Boolean(heroVideo || heroVideoMobile || heroVideoLight);
           var root = document.documentElement;
           var next = root.dataset.theme === 'light' ? 'dark' : 'light';
           root.dataset.theme = next;
+          root.dataset.fx = next === 'dark' ? root.dataset.fxBase || 'rain' : 'rain';
           try {
             localStorage.setItem('theme', next);
           } catch (e) {}
@@ -345,7 +355,7 @@ const hasHeroVideo = Boolean(heroVideo || heroVideoMobile || heroVideoLight);
         els.forEach(function (el) { el.textContent = g; });
       })();
 
-      // ===== 背景雨幕（斜雨 + 闪电 + 光标光晕 + 点击涟漪/闪电 + 背景视差） =====
+      // ===== 背景氛围特效：雨夜（斜雨 + 闪电）/ 星夜（星尘 + 流星 + 星环），由 <html data-fx> 决定 =====
       (function () {
         var canvas = document.getElementById('fx');
         if (!canvas) return;
@@ -353,16 +363,30 @@ const hasHeroVideo = Boolean(heroVideo || heroVideoMobile || heroVideoLight);
         if (reduce) return;
         var ctx = canvas.getContext('2d');
         if (!ctx) return;
+        var root = document.documentElement;
         var w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
-        var drops = [];
-        function resize() {
-          w = canvas.clientWidth;
-          h = canvas.clientHeight;
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // ---- 通用：光标 / 涟漪 / 背景视差（静态图 + 视频层一起动） ----
+        var pointer = { x: -9999, y: -9999, active: false, last: 0 };
+        var ripples = [];
+        var isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        var bgLayers = Array.prototype.slice.call(document.querySelectorAll('.bg-image, .bg-video'));
+        var px = 0, py = 0, tX = 0, tY = 0, rafPar = 0;
+        function stepParallax() {
+          rafPar = 0;
+          px += (tX - px) * 0.12;
+          py += (tY - py) * 0.12;
+          for (var i = 0; i < bgLayers.length; i++) {
+            bgLayers[i].style.setProperty('--bg-x', px.toFixed(2) + 'px');
+            bgLayers[i].style.setProperty('--bg-y', py.toFixed(2) + 'px');
+          }
+          if (Math.abs(tX - px) > 0.04 || Math.abs(tY - py) > 0.04) rafPar = requestAnimationFrame(stepParallax);
         }
-        function make(initial) {
+        function kickParallax() { if (!rafPar) rafPar = requestAnimationFrame(stepParallax); }
+
+        // ---- 雨夜状态 ----
+        var drops = [];
+        function makeDrop(initial) {
           var depth = Math.random();
           return {
             x: Math.random() * (w + 120) - 60,
@@ -374,33 +398,78 @@ const hasHeroVideo = Boolean(heroVideo || heroVideoMobile || heroVideoLight);
             lw: 0.7 + depth * 0.9
           };
         }
-        resize();
-        var count = Math.min(95, Math.max(36, Math.round(w / 12)));
-        for (var i = 0; i < count; i++) drops.push(make(true));
-        window.addEventListener('resize', function () { resize(); });
-
-        // 远处闪电 + 可被点击触发的近场闪电
         var flash = 0, nextFlash = 4 + Math.random() * 7;
 
-        // 光标位置 / 光晕 / 点击涟漪
-        var pointer = { x: -9999, y: -9999, active: false, last: 0 };
-        var ripples = [];
-        var isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-
-        // 背景视差（跟随光标轻微移动，自动平滑归位）
-        var bgImage = document.querySelector('.bg-image');
-        var px = 0, py = 0, tX = 0, tY = 0, rafPar = 0;
-        function stepParallax() {
-          rafPar = 0;
-          px += (tX - px) * 0.12;
-          py += (tY - py) * 0.12;
-          if (bgImage) {
-            bgImage.style.setProperty('--bg-x', px.toFixed(2) + 'px');
-            bgImage.style.setProperty('--bg-y', py.toFixed(2) + 'px');
-          }
-          if (Math.abs(tX - px) > 0.04 || Math.abs(tY - py) > 0.04) rafPar = requestAnimationFrame(stepParallax);
+        // ---- 星夜状态 ----
+        var SPR = {};
+        var STAR_COLORS = ['140,222,255', '178,152,255', '255,166,224', '255,226,180'];
+        function sprite(rgb) {
+          if (SPR[rgb]) return SPR[rgb];
+          var c = document.createElement('canvas');
+          c.width = c.height = 64;
+          var g = c.getContext('2d');
+          var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+          gr.addColorStop(0, 'rgba(255,255,255,0.95)');
+          gr.addColorStop(0.16, 'rgba(' + rgb + ',0.82)');
+          gr.addColorStop(0.42, 'rgba(' + rgb + ',0.24)');
+          gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+          g.fillStyle = gr;
+          g.fillRect(0, 0, 64, 64);
+          SPR[rgb] = c;
+          return c;
         }
-        function kickParallax() { if (!rafPar) rafPar = requestAnimationFrame(stepParallax); }
+        var motes = [], bokeh = [], shooters = [], sparks = [], starGlows = [];
+        var nextShoot = performance.now() + 2600 + Math.random() * 3200;
+        var pulse = 0;
+        function makeMote(initial) {
+          var ci = Math.floor(Math.random() * STAR_COLORS.length);
+          return {
+            x: Math.random() * w,
+            y: initial ? Math.random() * h : h + 8 + Math.random() * 24,
+            r: 2.4 + Math.random() * 4.6,
+            base: 0.42 + Math.random() * 0.5,
+            ph: Math.random() * 6.28,
+            tw: 0.6 + Math.random() * 1.5,
+            vx: (Math.random() - 0.5) * 0.12,
+            vy: -(0.05 + Math.random() * 0.2),
+            ci: ci,
+            ox: 0, oy: 0
+          };
+        }
+        function makeBokeh(initial) {
+          var ci = Math.floor(Math.random() * STAR_COLORS.length);
+          return {
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: 80 + Math.random() * 120,
+            a: 0.03 + Math.random() * 0.04,
+            vx: (Math.random() - 0.5) * 0.16,
+            vy: (Math.random() - 0.5) * 0.1,
+            ph: Math.random() * 6.28,
+            ci: ci
+          };
+        }
+        function fillStars() {
+          var want = Math.min(112, Math.max(46, Math.round(w / 13)));
+          motes = [];
+          for (var i = 0; i < want; i++) motes.push(makeMote(true));
+          var wantB = w < 760 ? 4 : 7;
+          bokeh = [];
+          for (var j = 0; j < wantB; j++) bokeh.push(makeBokeh(true));
+          drops = [];
+          var dc = Math.min(95, Math.max(36, Math.round(w / 12)));
+          for (var k = 0; k < dc; k++) drops.push(makeDrop(true));
+        }
+        function resize() {
+          w = canvas.clientWidth;
+          h = canvas.clientHeight;
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          fillStars();
+        }
+        resize();
+        window.addEventListener('resize', resize);
 
         window.addEventListener('pointermove', function (e) {
           if (e.pointerType === 'touch') return;
@@ -408,7 +477,7 @@ const hasHeroVideo = Boolean(heroVideo || heroVideoMobile || heroVideoLight);
           pointer.y = e.clientY;
           pointer.active = true;
           pointer.last = performance.now();
-          if (bgImage && !isCoarse) {
+          if (bgLayers.length && !isCoarse) {
             tX = ((e.clientX / Math.max(1, window.innerWidth)) - 0.5) * -14;
             tY = ((e.clientY / Math.max(1, window.innerHeight)) - 0.5) * -10;
             kickParallax();
@@ -424,8 +493,29 @@ const hasHeroVideo = Boolean(heroVideo || heroVideoMobile || heroVideoLight);
           ripples.push({ x: e.clientX, y: e.clientY, r: 6, max: 108 + Math.random() * 46, life: 1, lw: 1.6 });
           ripples.push({ x: e.clientX, y: e.clientY, r: 0, max: 58, life: 0.75, lw: 1.1 });
           if (ripples.length > 16) ripples.splice(0, ripples.length - 16);
-          flash = Math.min(0.9, Math.max(flash, 0.68));
-          if (bgImage && !isCoarse) {
+          var star = root.dataset.fx === 'star';
+          if (star) {
+            // 星夜：点击点炸一小簇星屑 + 一圈柔光 + 极轻的全屏提亮
+            starGlows.push({ x: e.clientX, y: e.clientY, life: 1 });
+            if (starGlows.length > 6) starGlows.splice(0, starGlows.length - 6);
+            var n = 15 + Math.floor(Math.random() * 7);
+            for (var i = 0; i < n; i++) {
+              var ang = Math.random() * Math.PI * 2;
+              var sp = 1.8 + Math.random() * 5.8;
+              sparks.push({
+                x: e.clientX, y: e.clientY,
+                vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 0.6,
+                life: 1, decay: 0.021 + Math.random() * 0.016,
+                size: 16 + Math.random() * 18,
+                ci: Math.floor(Math.random() * STAR_COLORS.length)
+              });
+            }
+            if (sparks.length > 90) sparks.splice(0, sparks.length - 90);
+            pulse = Math.min(1, pulse + 0.55);
+          } else {
+            flash = Math.min(0.9, Math.max(flash, 0.68));
+          }
+          if (bgLayers.length && !isCoarse) {
             tX = ((e.clientX / Math.max(1, window.innerWidth)) - 0.5) * -22;
             tY = ((e.clientY / Math.max(1, window.innerHeight)) - 0.5) * -16;
             kickParallax();
@@ -438,12 +528,24 @@ const hasHeroVideo = Boolean(heroVideo || heroVideoMobile || heroVideoLight);
           pointer.y = -9999;
         });
 
-        function tick() {
-          var light = document.documentElement.getAttribute('data-theme') === 'light';
-          ctx.clearRect(0, 0, w, h);
+        function drawRipples(light, star, now) {
+          for (var r = ripples.length - 1; r >= 0; r--) {
+            var rp = ripples[r];
+            rp.r += (rp.max - rp.r) * 0.085;
+            rp.life -= 0.02;
+            if (rp.life <= 0) { ripples.splice(r, 1); continue; }
+            ctx.beginPath();
+            ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+            var col = star ? 'rgba(196, 178, 255, ' : light ? 'rgba(66, 118, 186, ' : 'rgba(170, 228, 255, ';
+            ctx.strokeStyle = col + (rp.life * (star ? 0.62 : 0.58)).toFixed(3) + ')';
+            ctx.lineWidth = rp.lw;
+            ctx.stroke();
+          }
+        }
 
+        function rainFrame(light, now) {
           // 光标柔光：很淡，只在鼠标附近提亮雨幕
-          if (pointer.active && performance.now() - pointer.last < 2400 && pointer.x > -1000) {
+          if (pointer.active && now - pointer.last < 2400 && pointer.x > -1000) {
             var glow = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 170);
             if (light) {
               glow.addColorStop(0, 'rgba(120, 170, 235, 0.10)');
@@ -455,13 +557,12 @@ const hasHeroVideo = Boolean(heroVideo || heroVideoMobile || heroVideoLight);
             ctx.fillStyle = glow;
             ctx.fillRect(pointer.x - 170, pointer.y - 170, 340, 340);
           }
-
           for (var i = 0; i < drops.length; i++) {
             var d = drops[i];
             d.x += d.vx;
             d.y += d.sp;
             if (d.y > h + 30 || d.x < -80) {
-              drops[i] = make(false);
+              drops[i] = makeDrop(false);
               drops[i].x = Math.random() * (w + 120);
               continue;
             }
@@ -479,20 +580,7 @@ const hasHeroVideo = Boolean(heroVideo || heroVideoMobile || heroVideoLight);
             ctx.lineTo(d.x - d.vx * (d.len / d.sp) * 2.2, d.y - d.len);
             ctx.stroke();
           }
-
-          // 点击涟漪
-          for (var r = ripples.length - 1; r >= 0; r--) {
-            var rp = ripples[r];
-            rp.r += (rp.max - rp.r) * 0.085;
-            rp.life -= 0.02;
-            if (rp.life <= 0) { ripples.splice(r, 1); continue; }
-            ctx.beginPath();
-            ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-            ctx.strokeStyle = (light ? 'rgba(66, 118, 186, ' : 'rgba(170, 228, 255, ') + (rp.life * 0.58).toFixed(3) + ')';
-            ctx.lineWidth = rp.lw;
-            ctx.stroke();
-          }
-
+          drawRipples(light, false, now);
           if (flash > 0.002) {
             ctx.fillStyle = (light ? 'rgba(255, 255, 255, ' : 'rgba(175, 215, 255, ') + (flash * (light ? 0.32 : 0.38)).toFixed(3) + ')';
             ctx.fillRect(0, 0, w, h);
@@ -504,6 +592,148 @@ const hasHeroVideo = Boolean(heroVideo || heroVideoMobile || heroVideoLight);
               nextFlash = 9 + Math.random() * 12;
             }
           }
+        }
+
+        function starFrame(now) {
+          var tSec = now / 1000;
+          var ptrOn = pointer.active && pointer.x > -1000;
+
+          // 光标柔光
+          if (ptrOn && now - pointer.last < 2400) {
+            var glow = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 190);
+            glow.addColorStop(0, 'rgba(150, 190, 255, 0.10)');
+            glow.addColorStop(0.5, 'rgba(170, 150, 255, 0.05)');
+            glow.addColorStop(1, 'rgba(170, 150, 255, 0)');
+            ctx.fillStyle = glow;
+            ctx.fillRect(pointer.x - 190, pointer.y - 190, 380, 380);
+          }
+
+          ctx.globalCompositeOperation = 'lighter';
+
+          // 远处柔光斑（像舱里的暗光/星云呼吸）
+          for (var b = 0; b < bokeh.length; b++) {
+            var bk = bokeh[b];
+            bk.x += bk.vx;
+            bk.y += bk.vy;
+            if (bk.x < -bk.r) bk.x = w + bk.r;
+            if (bk.x > w + bk.r) bk.x = -bk.r;
+            if (bk.y < -bk.r) bk.y = h + bk.r;
+            if (bk.y > h + bk.r) bk.y = -bk.r;
+            var ba = bk.a * (0.75 + 0.25 * Math.sin(tSec * 0.35 + bk.ph));
+            ctx.globalAlpha = ba;
+            ctx.drawImage(sprite(STAR_COLORS[bk.ci]), bk.x - bk.r, bk.y - bk.r, bk.r * 2, bk.r * 2);
+          }
+
+          // 星尘：缓慢上浮 + 闪烁 + 鼠标划过被轻轻带偏
+          for (var i = 0; i < motes.length; i++) {
+            var m = motes[i];
+            m.x += m.vx;
+            m.y += m.vy;
+            if (m.y < -16) { motes[i] = makeMote(false); motes[i].x = Math.random() * w; continue; }
+            if (m.x < -12) m.x = w + 12;
+            if (m.x > w + 12) m.x = -12;
+            var near = 0;
+            if (ptrOn) {
+              var dx = m.x - pointer.x, dy = m.y - pointer.y;
+              var dist = Math.sqrt(dx * dx + dy * dy);
+              if (dist < 170 && dist > 0.01) near = 1 - dist / 170;
+            }
+            var gox = near ? (dx / (dist || 1)) * near * 22 : 0;
+            var goy = near ? (dy / (dist || 1)) * near * 18 : 0;
+            m.ox += (gox - m.ox) * 0.1;
+            m.oy += (goy - m.oy) * 0.1;
+            var tw = 0.62 + 0.38 * Math.sin(tSec * m.tw + m.ph);
+            var a = Math.min(1, m.base * tw * (1 + near * 1.3));
+            var sz = m.r * (1 + near * 0.25) * 2.4;
+            ctx.globalAlpha = a;
+            var spriteSize = sz * 2;
+            ctx.drawImage(sprite(STAR_COLORS[m.ci]), m.x + m.ox - spriteSize / 2, m.y + m.oy - spriteSize / 2, spriteSize, spriteSize);
+          }
+
+          // 流星：隔几秒从右上往左下划一颗
+          if (now > nextShoot && shooters.length < 2) {
+            var sx = w * (0.55 + Math.random() * 0.4);
+            var sy = -20 + Math.random() * h * 0.28;
+            var spd = 11 + Math.random() * 6;
+            shooters.push({ x: sx, y: sy, vx: -spd * 0.86, vy: spd * 0.5, life: 1, len: 120 + Math.random() * 90 });
+            nextShoot = now + 4200 + Math.random() * 6500;
+          }
+          for (var s = shooters.length - 1; s >= 0; s--) {
+            var sh = shooters[s];
+            sh.x += sh.vx;
+            sh.y += sh.vy;
+            sh.life -= 0.014;
+            if (sh.life <= 0 || sh.x < -200 || sh.y > h + 200) { shooters.splice(s, 1); continue; }
+            var nx = sh.vx, ny = sh.vy;
+            var nl = Math.sqrt(nx * nx + ny * ny) || 1;
+            var tx = sh.x - (nx / nl) * sh.len, ty = sh.y - (ny / nl) * sh.len;
+            var lg = ctx.createLinearGradient(sh.x, sh.y, tx, ty);
+            var sa = Math.min(1, sh.life * 1.4);
+            lg.addColorStop(0, 'rgba(255, 255, 255, ' + (0.85 * sa).toFixed(3) + ')');
+            lg.addColorStop(0.25, 'rgba(170, 210, 255, ' + (0.4 * sa).toFixed(3) + ')');
+            lg.addColorStop(1, 'rgba(150, 160, 255, 0)');
+            ctx.globalAlpha = 1;
+            ctx.strokeStyle = lg;
+            ctx.lineWidth = 1.7;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(sh.x, sh.y);
+            ctx.lineTo(tx, ty);
+            ctx.stroke();
+            ctx.globalAlpha = sa;
+            ctx.drawImage(sprite('190,225,255'), sh.x - 9, sh.y - 9, 18, 18);
+          }
+
+          // 点击炸开的星屑
+          for (var k = sparks.length - 1; k >= 0; k--) {
+            var sp2 = sparks[k];
+            sp2.x += sp2.vx;
+            sp2.y += sp2.vy;
+            sp2.vx *= 0.965;
+            sp2.vy = sp2.vy * 0.965 + 0.035;
+            sp2.life -= sp2.decay;
+            if (sp2.life <= 0) { sparks.splice(k, 1); continue; }
+            ctx.globalAlpha = Math.min(1, sp2.life * 1.15);
+            var ssz = sp2.size * (0.6 + 0.4 * sp2.life);
+            ctx.drawImage(sprite(STAR_COLORS[sp2.ci]), sp2.x - ssz / 2, sp2.y - ssz / 2, ssz, ssz);
+          }
+          ctx.globalAlpha = 1;
+
+          // 点击点的柔光散开
+          for (var g2 = starGlows.length - 1; g2 >= 0; g2--) {
+            var cg = starGlows[g2];
+            cg.life -= 0.024;
+            if (cg.life <= 0) { starGlows.splice(g2, 1); continue; }
+            var gr = 40 + (1 - cg.life) * 230;
+            var gg = ctx.createRadialGradient(cg.x, cg.y, 0, cg.x, cg.y, gr);
+            gg.addColorStop(0, 'rgba(190, 210, 255, ' + (cg.life * 0.34).toFixed(3) + ')');
+            gg.addColorStop(0.45, 'rgba(160, 150, 255, ' + (cg.life * 0.12).toFixed(3) + ')');
+            gg.addColorStop(1, 'rgba(150, 150, 255, 0)');
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = gg;
+            ctx.fillRect(cg.x - gr, cg.y - gr, gr * 2, gr * 2);
+          }
+
+          ctx.globalCompositeOperation = 'source-over';
+
+          // 星环涟漪（沿用通用涟漪，换成紫青色）
+          drawRipples(false, true, now);
+
+          // 极轻的全屏提亮脉冲
+          if (pulse > 0.004) {
+            ctx.fillStyle = 'rgba(150, 185, 255, ' + (pulse * 0.07).toFixed(3) + ')';
+            ctx.fillRect(0, 0, w, h);
+            pulse *= 0.9;
+          }
+        }
+
+        function tick() {
+          var light = root.getAttribute('data-theme') === 'light';
+          var star = root.dataset.fx === 'star' && !light;
+          ctx.clearRect(0, 0, w, h);
+          var now = performance.now();
+          if (star) starFrame(now);
+          else rainFrame(light, now);
           requestAnimationFrame(tick);
         }
         requestAnimationFrame(tick);
