@@ -52,6 +52,7 @@ pnpm admin    # 本地可视化后台 → http://127.0.0.1:4319（端口可用 A
 - 首页动态壁纸首帧 `heroPoster`（v2.1.0，v2.2.0 起全站生效）：`site.json` 的 `heroPoster`（`/images/` 下图片）。深色在视频加载前先用它铺 `.bg-image` 不闪回旧雨夜图、所有子页深色背景也用它，开场幕布 `.home-intro__scene` 也用它（`--hero-poster` / `--intro-bg`，head 里 `preload` 该图）；后台传桌面版视频时自动截约 10% 处一帧上传并填写
 - 子页可读性（v2.2.0）：`.page-hero::before` 加径向 scrim（深色压暗 / 浅色压白），深色 `.page-title` 用亮阶渐变 `#b9a8ff → #7fe3ff → #ffa6d9`，浅色 `.page-title` 改纯墨蓝 `#16182f`，`--ink-2` 深色 `#d0cde8` / 浅色 `#343a5c`；`.tech-summary` 统计行加玻璃底。实测深色副标题 8.0–11.7:1、标题最差色段 ≥4.65:1，浅色副标题 ≈10:1、标题 ≈15:1
 - 浅色主题（v2.2.0 提质）：`--ink #16182f` / `--ink-2 #343a5c` / `--muted #5a6086`，白玻璃 `.86/.95`，阴影改中性靛蓝去粉；首页 `.hero-name` 浅色换深阶渐变 `#3f37d6 → #0b6e96 → #b02a72`；浅色背景图降饱和、遮罩换中性白
+- 字体系统（v2.6.0，参考 somoe.xyz）：中文展示字用站酷快乐体 ZCOOL KuaiLe（`@fontsource/zcool-kuaile` 本地自托管，只引 400 字重，按 unicode-range 分片按需加载），落在首页签名、开场打字机、页标题、区块标题、文章卡片标题、侧栏小标题、正文 h2、文章封面标题、关于页标题、项目名、时间线标题与公告抬头；正文拉丁字符用 Inter Variable（`@fontsource-variable/inter`），中文回退 PingFang SC / 微软雅黑；英文品牌、统计数字、年份日期继续 Space Grotesk Variable，代码保持 JetBrains Mono Variable。新增 `--font-kuaile` token，v2.6.0 覆盖样式集中在 `global.css` 末尾（含 ≤640px 字号收敛）；要回滚删末尾样式块 + `BaseLayout.astro` 里对应 import 即可
 - 欢迎卡（仅首页）：Hero 顶部浮卡 `[data-welcome]`，问候语 + 日期 + 本机到访次数（`localStorage.ds_visits`），开场结束后淡入；点 × 记 `ds_welcome_day`（YYYY-MM-DD），当天不再弹
 - 雨夜互动：光标移动触发背景视差与柔光，点击/轻触非交互区域触发闪电微光与扩散涟漪；雨声电台为 Web Audio 双层滤波白噪声（低频 520Hz lowpass + 高频 1.1k–6.5kHz bandpass），诊断：播放后 `<html data-rain-rms>` > 0 且 `data-rain-state=running` 即表示有真实音频信号输出
 
