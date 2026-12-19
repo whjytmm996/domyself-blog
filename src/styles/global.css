@@ -4565,3 +4565,470 @@ html.js [data-reveal].is-in {
     font-size: 19px;
   }
 }
+/* ==========================================================================
+   v2.0.0 首页开场幕布 + 动态壁纸 + 欢迎卡
+   ========================================================================== */
+
+/* ---------- 背景舞台：动态壁纸视频层（在背景图之上、遮罩与雨幕之下） ---------- */
+.bg-video {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(var(--bg-x, 0px), var(--bg-y, 0px), 0) scale(1.06);
+  transition: opacity 0.9s ease, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: transform, opacity;
+}
+
+.bg-video__el {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+[data-theme='dark'] .bg-video__el {
+  filter: saturate(1.1) brightness(0.96);
+}
+
+[data-theme='light'] .bg-video__el {
+  filter: saturate(1.02) brightness(1.02);
+}
+
+.bg-video.is-ready {
+  opacity: 1;
+}
+
+/* ---------- 开场幕布 ---------- */
+.home-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html.intro-on .home-intro {
+  display: flex;
+}
+
+html.intro-on,
+html.intro-on body {
+  overflow: hidden;
+}
+
+.home-intro.is-gone {
+  display: none !important;
+}
+
+.home-intro.is-leaving {
+  animation: introLeave 0.68s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  pointer-events: none;
+}
+
+.home-intro__backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 50%, #0c1233 0%, #05070f 78%);
+}
+
+.home-intro__scene {
+  position: absolute;
+  inset: -2% 0;
+  background: url('/images/hero-bg.jpg') center 36% / cover no-repeat;
+  filter: saturate(1.12) brightness(0.9);
+}
+
+.home-intro__scene--top {
+  clip-path: inset(0 0 50.6% 0);
+  animation: introSceneTop 0.78s cubic-bezier(0.2, 0.75, 0.2, 1) 0.05s both;
+}
+
+.home-intro__scene--bottom {
+  clip-path: inset(50.6% 0 0 0);
+  animation: introSceneBottom 0.78s cubic-bezier(0.2, 0.75, 0.2, 1) 0.05s both;
+}
+
+.home-intro__vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(95% 75% at 50% 50%, transparent 40%, rgba(3, 5, 14, 0.74) 100%),
+    linear-gradient(180deg, rgba(4, 6, 16, 0.38), transparent 22%, transparent 78%, rgba(4, 6, 16, 0.52));
+  pointer-events: none;
+}
+
+.home-intro__stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 0 16px;
+}
+
+.home-intro__band {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 50%;
+  height: clamp(76px, 11vw, 124px);
+  transform: translateY(-50%);
+  background: linear-gradient(
+    90deg,
+    rgba(6, 10, 30, 0) 0%,
+    rgba(6, 10, 30, 0.82) 16%,
+    rgba(10, 16, 48, 0.88) 50%,
+    rgba(6, 10, 30, 0.82) 84%,
+    rgba(6, 10, 30, 0) 100%
+  );
+  border-top: 1px solid rgba(56, 189, 248, 0.4);
+  border-bottom: 1px solid rgba(124, 108, 255, 0.36);
+  box-shadow: 0 0 44px -10px rgba(56, 189, 248, 0.3);
+  animation: introBand 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.58s both;
+}
+
+.home-intro__title {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2.2vw, 30px);
+  white-space: nowrap;
+}
+
+.home-intro__word {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(42px, 8.4vw, 104px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: #f2f6ff;
+  text-shadow: 0 0 28px rgba(56, 189, 248, 0.5), 0 6px 30px rgba(0, 0, 0, 0.55);
+}
+
+.home-intro__word--left {
+  animation: introWordLeft 0.62s cubic-bezier(0.22, 0.9, 0.24, 1) 0.74s both;
+}
+
+.home-intro__word--right {
+  animation: introWordRight 0.62s cubic-bezier(0.22, 0.9, 0.24, 1) 0.74s both;
+}
+
+.home-intro__char {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  flex: none;
+  width: clamp(62px, 8.4vw, 104px);
+  height: clamp(62px, 8.4vw, 104px);
+  border-radius: 50%;
+  padding: 3px;
+  background: linear-gradient(135deg, #22d3ee, #7c6cff 55%, #f472b6);
+  box-shadow: 0 0 34px -4px rgba(56, 189, 248, 0.75), 0 0 0 8px rgba(125, 211, 252, 0.1);
+  animation: introChar 0.62s cubic-bezier(0.16, 1.25, 0.3, 1) 0.84s both;
+}
+
+.home-intro__char img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.home-intro__sub {
+  position: relative;
+  z-index: 2;
+  margin: 2px 0 0;
+  font-size: clamp(12px, 1.3vw, 14px);
+  font-weight: 500;
+  letter-spacing: 0.36em;
+  text-indent: 0.36em;
+  color: rgba(214, 232, 255, 0.84);
+  animation: introSub 0.5s ease 1.2s both;
+}
+
+.home-intro__hint {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 34px;
+  margin: 0;
+  transform: translateX(-50%);
+  font-size: 12.5px;
+  letter-spacing: 0.18em;
+  color: rgba(214, 232, 255, 0.72);
+  pointer-events: none;
+  animation: introHint 0.6s ease 1.25s both;
+}
+
+.home-intro__never {
+  position: absolute;
+  z-index: 3;
+  top: 26px;
+  right: 26px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #e6efff;
+  background: rgba(10, 16, 40, 0.55);
+  border: 1px solid rgba(214, 232, 255, 0.28);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+  animation: introHint 0.6s ease 1.25s both;
+}
+
+.home-intro__never:hover {
+  background: rgba(34, 211, 238, 0.22);
+  border-color: rgba(56, 189, 248, 0.7);
+}
+
+@keyframes introSceneTop {
+  from { transform: translateY(-102%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes introSceneBottom {
+  from { transform: translateY(102%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes introBand {
+  from { transform: translateY(-50%) scaleY(0); opacity: 0; }
+  to { transform: translateY(-50%) scaleY(1); opacity: 1; }
+}
+
+@keyframes introWordLeft {
+  from { transform: translateX(-120%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes introWordRight {
+  from { transform: translateX(120%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes introChar {
+  from { transform: scale(0.25) rotate(-24deg); opacity: 0; }
+  to { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes introSub {
+  from { transform: translateY(12px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes introHint {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes introLeave {
+  to { opacity: 0; transform: scale(1.1); filter: blur(10px); }
+}
+
+/* 开场期间先冻住 Hero 的进场动画，幕布拉开后再逐个出来 */
+html.intro-on .hero-inner > *,
+html.intro-on .mascot,
+html.intro-on .scroll-hint {
+  animation-play-state: paused;
+}
+
+/* 重看开场小按钮 */
+.intro-replay {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+  background: transparent;
+  border: 1px dashed var(--glass-border);
+  cursor: pointer;
+  animation: fadeUp 0.8s 0.5s ease both;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.intro-replay:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.intro-replay svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* ---------- 欢迎卡（首页顶部浮卡） ---------- */
+.hero-inner {
+  position: relative;
+  z-index: 2;
+}
+
+.hero > .mascot,
+.hero > .scroll-hint {
+  z-index: 2;
+}
+
+.welcome-card {
+  position: absolute;
+  z-index: 4;
+  top: 10px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  max-width: min(92vw, 440px);
+  padding: 9px 34px 9px 10px;
+  border-radius: 18px;
+  text-align: left;
+  background: var(--glass-2);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+  transform: translate(-50%, -14px);
+  transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.welcome-card[hidden] {
+  display: none;
+}
+
+.welcome-card.is-show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.welcome-card__avatar {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px rgba(125, 211, 252, 0.45), 0 0 16px -2px rgba(56, 189, 248, 0.6);
+}
+
+.welcome-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.welcome-card__text b {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.welcome-card__text span {
+  font-size: 11.5px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.welcome-card__close {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.welcome-card__close:hover {
+  background: var(--glass-border);
+  color: var(--ink);
+}
+
+.welcome-card__close svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* 动态壁纸开关按钮的按下态 */
+.hero-video-toggle[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+@media (max-width: 760px) {
+  .home-intro__title {
+    gap: 10px;
+  }
+
+  .home-intro__word {
+    font-size: clamp(34px, 11vw, 54px);
+  }
+
+  .home-intro__char {
+    width: 60px;
+    height: 60px;
+  }
+
+  .home-intro__band {
+    height: 84px;
+  }
+
+  .home-intro__sub {
+    letter-spacing: 0.24em;
+    text-indent: 0.24em;
+  }
+
+  .home-intro__never {
+    top: 16px;
+    right: 14px;
+    padding: 6px 12px;
+  }
+
+  .home-intro__hint {
+    bottom: 26px;
+  }
+
+  .welcome-card {
+    top: 4px;
+    padding: 8px 32px 8px 8px;
+  }
+
+  .welcome-card__avatar {
+    width: 36px;
+    height: 36px;
+  }
+
+  .welcome-card__text b {
+    font-size: 12.5px;
+  }
+
+  .welcome-card__text span {
+    font-size: 10.5px;
+  }
+}

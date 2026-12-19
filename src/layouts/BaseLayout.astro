@@ -13,6 +13,11 @@ interface Props {
 const { title, description = `${site.sign} DoMyself 是 ${site.owner} 的自留地，写点代码、运维和生活。`, active } = Astro.props;
 const siteName = site.name;
 const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代码、运维与生活`;
+const s = site as Record<string, string | undefined>;
+const heroVideo = String(s.heroVideo ?? '').trim();
+const heroVideoMobile = String(s.heroVideoMobile ?? '').trim();
+const heroVideoLight = String(s.heroVideoLight ?? '').trim();
+const hasHeroVideo = Boolean(heroVideo || heroVideoMobile || heroVideoLight);
 ---
 
 <!doctype html>
@@ -49,6 +54,17 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
     <!-- 背景舞台 -->
     <div class="bg-stage" aria-hidden="true">
       <div class="bg-image"></div>
+      {active === 'home' && hasHeroVideo && (
+        <div
+          class="bg-video"
+          data-hero-video
+          data-src={heroVideo}
+          data-src-mobile={heroVideoMobile}
+          data-src-light={heroVideoLight}
+        >
+          <video class="bg-video__el" muted loop playsinline preload="none" tabindex="-1"></video>
+        </div>
+      )}
       <div class="bg-veil"></div>
       <canvas id="fx"></canvas>
     </div>

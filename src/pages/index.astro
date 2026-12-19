@@ -9,20 +9,65 @@ const posts = await getPublishedPosts();
 const latest = posts.slice(0, 6);
 const announcement = String((site as { announcement?: string }).announcement ?? '').trim();
 const status = String((site as { status?: string }).status ?? '').trim();
+const avatarSrc = site.avatar || '/images/avatar-cyber.jpg';
+const siteExtra = site as Record<string, string | undefined>;
+const hasHeroVideo = Boolean(
+  String(siteExtra.heroVideo ?? '').trim() ||
+    String(siteExtra.heroVideoMobile ?? '').trim() ||
+    String(siteExtra.heroVideoLight ?? '').trim()
+);
 ---
 
 <BaseLayout active="home">
+  <!-- 开场幕布：先判断要不要放（减弱动效 / 访客已关闭 / 已放完），再渲染遮罩，避免无 JS 时挡页面 -->
+  <script is:inline>
+    (function () {
+      var d = document.documentElement;
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var off = false;
+      try { off = localStorage.getItem('ds_intro') === 'off'; } catch (e) {}
+      if (!reduce && !off) d.classList.add('intro-on');
+      else d.classList.add('intro-skip');
+    })();
+  </script>
+
+  <div class="home-intro" id="home-intro" aria-hidden="true">
+    <div class="home-intro__backdrop"></div>
+    <div class="home-intro__scene home-intro__scene--top"></div>
+    <div class="home-intro__scene home-intro__scene--bottom"></div>
+    <div class="home-intro__vignette"></div>
+    <div class="home-intro__stage">
+      <div class="home-intro__band"></div>
+      <div class="home-intro__title">
+        <span class="home-intro__word home-intro__word--left">Do</span>
+        <span class="home-intro__char"><img src={avatarSrc} alt="" width="104" height="104" /></span>
+        <span class="home-intro__word home-intro__word--right">Myself</span>
+      </div>
+      <p class="home-intro__sub">雨夜 · 代码 · 自留地</p>
+    </div>
+    <p class="home-intro__hint">点一下跳过</p>
+    <button class="home-intro__never" type="button" data-intro-never>以后不放了</button>
+  </div>
+
   <!-- Hero：全屏壁纸 + 居中头像 + 联系方式，结构参考 rainzt，素材原创 -->
   <section class="hero" aria-label="欢迎">
     <img class="mascot" src="/images/mascot.jpg" alt="猫耳机器人吉祥物" width="168" height="168" />
-    <div class="hero-inner">
-      <div class="welcome">
-        <span class="wave" aria-hidden="true">👋</span>
-        <span><span data-greet>你好</span>，欢迎来 {site.name} 坐坐。</span>
-      </div>
 
+    <!-- 欢迎卡：问候 + 到访次数，一天只弹一次 -->
+    <div class="welcome-card" data-welcome hidden>
+      <img class="welcome-card__avatar" src={avatarSrc} alt="" width="42" height="42" />
+      <div class="welcome-card__text">
+        <b><span data-greet>你好</span>，欢迎来到 {site.name}</b>
+        <span data-welcome-sub>很高兴遇见你。</span>
+      </div>
+      <button class="welcome-card__close" type="button" data-welcome-close aria-label="关闭欢迎卡" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+      </button>
+    </div>
+
+    <div class="hero-inner">
       <div class="hero-avatar-wrap">
-        <img class="hero-avatar" src={site.avatar || '/images/avatar-cyber.jpg'} alt={`${site.name} 头像`} width="132" height="132" />
+        <img class="hero-avatar" src={avatarSrc} alt={`${site.name} 头像`} width="132" height="132" />
         <span class="hero-badge">{site.name}</span>
       </div>
 
@@ -70,9 +115,19 @@ const status = String((site as { status?: string }).status ?? '').trim();
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1.5" fill="currentColor" stroke="none"></circle></svg>
           <span class="dock-tip">RSS</span>
         </a>
+        {hasHeroVideo && (
+          <button class="dock-item hero-video-toggle" type="button" data-hero-video-toggle aria-label="动态壁纸开关" aria-pressed="false" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="3"></rect><path d="m17 10 4-2.5v9L17 14"></path></svg>
+            <span class="dock-tip">动态壁纸</span>
+          </button>
+        )}
       </div>
 
       <p class="hero-fx-hint"><span class="fx-dot" aria-hidden="true"></span>点一下雨夜会打雷，鼠标划过雨会跟着偏。</p>
+      <button class="intro-replay" type="button" data-intro-replay>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path></svg>
+        重看开场
+      </button>
     </div>
 
     <a class="scroll-hint" href="#home-main" aria-label="向下滚动">
@@ -194,5 +249,245 @@ const status = String((site as { status?: string }).status ?? '').trim();
       box.classList.add('is-leaving');
       setTimeout(function () { box.remove(); }, 220);
     });
+  })();
+</script>
+
+<script is:inline>
+  // ===== 开场幕布：到点自动收场；点一下 / Esc 跳过；「以后不放了」记住；「重看开场」手动回放 =====
+  (function () {
+    var root = document.documentElement;
+    var intro = document.getElementById('home-intro');
+    if (!intro) return;
+    var DURATION = 2500;
+    var LEAVE_MS = 700;
+    var timer = null;
+    var goneTimer = null;
+    var leaving = false;
+
+    function close(instant) {
+      if (leaving) return;
+      leaving = true;
+      clearTimeout(timer);
+      clearTimeout(goneTimer);
+      root.classList.remove('intro-on');
+      root.classList.add('intro-done');
+      if (instant) {
+        intro.classList.add('is-gone');
+      } else {
+        intro.classList.add('is-leaving');
+        goneTimer = setTimeout(function () { intro.classList.add('is-gone'); }, LEAVE_MS);
+      }
+      document.dispatchEvent(new CustomEvent('ds:intro-done'));
+    }
+
+    function arm() {
+      clearTimeout(timer);
+      timer = setTimeout(function () { close(false); }, DURATION);
+    }
+
+    intro.addEventListener('click', function (e) {
+      if (!root.classList.contains('intro-on')) return;
+      var never = e.target && e.target.closest ? e.target.closest('[data-intro-never]') : null;
+      if (never) {
+        e.stopPropagation();
+        try { localStorage.setItem('ds_intro', 'off'); } catch (err) {}
+        if (window.showToast) window.showToast('好，以后进首页不放开场了');
+        close(false);
+        return;
+      }
+      close(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && root.classList.contains('intro-on')) close(false);
+    });
+
+    if (root.classList.contains('intro-on')) arm();
+    else intro.classList.add('is-gone');
+
+    var replay = document.querySelector('[data-intro-replay]');
+    if (replay) {
+      replay.addEventListener('click', function () {
+        window.scrollTo({ top: 0 });
+        clearTimeout(goneTimer);
+        intro.classList.remove('is-gone', 'is-leaving');
+        void intro.offsetWidth; // 强制重排，让 CSS 动画从头播
+        leaving = false;
+        root.classList.add('intro-on');
+        arm();
+      });
+    }
+  })();
+</script>
+
+<script is:inline>
+  // ===== 欢迎卡：问候 + 当天第几次来；一天只弹一次，点 × 今天不再弹 =====
+  (function () {
+    var card = document.querySelector('[data-welcome]');
+    if (!card) return;
+    var root = document.documentElement;
+    var dayKey = 'ds_welcome_day';
+    var visitKey = 'ds_visits';
+    var now = new Date();
+    var today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    var seen = false;
+    try { seen = localStorage.getItem(dayKey) === today; } catch (e) {}
+    if (seen) return;
+
+    var visits = 1;
+    try {
+      visits = (parseInt(localStorage.getItem(visitKey) || '0', 10) || 0) + 1;
+      localStorage.setItem(visitKey, String(visits));
+    } catch (e) {}
+
+    var sub = card.querySelector('[data-welcome-sub]');
+    if (sub) {
+      var dateTxt = now.getMonth() + 1 + ' 月 ' + now.getDate() + ' 日';
+      var tail = visits <= 1 ? '第一次来，随便逛逛，别客气。' : '这是你第 ' + visits + ' 次来，雨还没停。';
+      sub.textContent = dateTxt + ' · ' + tail;
+    }
+
+    var shown = false;
+    function show() {
+      if (shown) return;
+      shown = true;
+      card.hidden = false;
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { card.classList.add('is-show'); });
+      });
+    }
+    if (root.classList.contains('intro-on')) {
+      document.addEventListener('ds:intro-done', show, { once: true });
+      setTimeout(function () { if (!root.classList.contains('intro-on')) show(); }, 900);
+    } else {
+      show();
+    }
+
+    var closeBtn = card.querySelector('[data-welcome-close]');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () {
+        card.classList.remove('is-show');
+        try { localStorage.setItem(dayKey, today); } catch (e) {}
+        setTimeout(function () { card.hidden = true; }, 320);
+      });
+    }
+  })();
+</script>
+
+<script is:inline>
+  // ===== 首页动态壁纸：视频层铺在背景舞台里（雨幕/遮罩仍在它上面），可开关、可切深浅色片源，失败回退静态壁纸 =====
+  (function () {
+    var wrap = document.querySelector('[data-hero-video]');
+    if (!wrap) return;
+    var video = wrap.querySelector('video');
+    var toggle = document.querySelector('[data-hero-video-toggle]');
+    if (!video) return;
+    var srcDesktop = wrap.dataset.src || '';
+    var srcMobile = wrap.dataset.srcMobile || '';
+    var srcLight = wrap.dataset.srcLight || '';
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var saveData = !!(navigator.connection && navigator.connection.saveData);
+    if (reduce || saveData) return;
+
+    var offKey = 'ds_hero_video';
+    var active = false;
+    var current = '';
+    var inView = true;
+
+    function pickSrc() {
+      var narrow = window.matchMedia('(max-width: 760px)').matches;
+      var light = document.documentElement.dataset.theme === 'light';
+      // 浅色主题只用单独配的浅色视频；没配就走静态浅色壁纸，不硬套深色雨夜视频
+      if (light) return srcLight;
+      if (narrow && srcMobile) return srcMobile;
+      return srcDesktop || srcMobile;
+    }
+    function tryPlay() {
+      var p = video.play();
+      if (p && p.catch) p.catch(function () {});
+    }
+    function applySrc(src) {
+      if (src === current) return;
+      current = src;
+      wrap.classList.remove('is-ready');
+      if (!src) {
+        try { video.pause(); } catch (e) {}
+        video.removeAttribute('src');
+        try { video.load(); } catch (e) {}
+        return;
+      }
+      video.src = src;
+      video.load();
+    }
+    function updateToggle() {
+      // 当前主题/设备下没有可用片源（比如浅色主题没配浅色视频）就别显示开关
+      if (toggle) toggle.hidden = !pickSrc();
+    }
+    function setOn(on) {
+      active = on;
+      updateToggle();
+      if (toggle) toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (!on) {
+        wrap.classList.remove('is-ready');
+        try { video.pause(); } catch (e) {}
+        return;
+      }
+      applySrc(pickSrc());
+      if (current && inView && !document.hidden) tryPlay();
+    }
+
+    video.addEventListener('canplay', function () {
+      if (active) wrap.classList.add('is-ready');
+    });
+    video.addEventListener('error', function () {
+      if (!current) return;
+      current = '';
+      wrap.classList.remove('is-ready');
+      if (window.showToast) window.showToast('动态壁纸没加载出来，先用静态壁纸顶着');
+    });
+
+    if (toggle) {
+      toggle.hidden = false;
+      toggle.addEventListener('click', function () {
+        var next = !active;
+        try { localStorage.setItem(offKey, next ? '1' : '0'); } catch (e) {}
+        setOn(next);
+        if (window.showToast) window.showToast(next ? '动态壁纸：开' : '动态壁纸：关，换回静态壁纸');
+      });
+    }
+
+    // 只看首屏时播，滚远了暂停省电
+    var hero = document.querySelector('.hero');
+    if (hero && 'IntersectionObserver' in window) {
+      new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (en) {
+            inView = en.isIntersecting;
+            if (!active) return;
+            if (inView && !document.hidden) tryPlay();
+            else if (!video.paused) {
+              try { video.pause(); } catch (e) {}
+            }
+          });
+        },
+        { threshold: 0.05 }
+      ).observe(hero);
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (!active) return;
+      if (document.hidden) {
+        try { video.pause(); } catch (e) {}
+      } else if (inView) tryPlay();
+    });
+    // 主题切换时换片源（浅色主题单独配了视频才换）
+    new MutationObserver(function () {
+      updateToggle();
+      if (!active) return;
+      applySrc(pickSrc());
+      if (current && inView && !document.hidden) tryPlay();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+    var startOn = true;
+    try { startOn = localStorage.getItem(offKey) !== '0'; } catch (e) {}
+    setOn(startOn);
   })();
 </script>

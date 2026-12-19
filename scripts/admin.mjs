@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const POSTS_DIR = path.join(ROOT, 'src', 'content', 'posts');
 const IMAGES_DIR = path.join(ROOT, 'public', 'images');
+const VIDEOS_DIR = path.join(ROOT, 'public', 'videos');
 const SITE_JSON = path.join(ROOT, 'src', 'data', 'site.json');
 const UI_HTML = path.join(ROOT, 'scripts', 'admin-ui.html');
 const PORT = Number(process.env.ADMIN_PORT || 4319);
@@ -18,7 +19,40 @@ const HOST = '127.0.0.1';
 
 const SLUG_SEG_RE = /^[\p{L}\p{N}][\p{L}\p{N}\-_ ]{0,60}$/u;
 const IMG_NAME_RE = /^[a-z0-9][a-z0-9._-]{0,80}$/i;
-const SITE_KEYS = ['name', 'owner', 'sign', 'bio', 'avatar', 'telegram', 'wechat', 'email', 'github', 'startDate', 'nextStopName', 'nextStopDate', 'version', 'announcement', 'status'];
+const SITE_KEYS = ['name', 'owner', 'sign', 'bio', 'avatar', 'telegram', 'wechat', 'email', 'github', 'startDate', 'nextStopName', 'nextStopDate', 'version', 'announcement', 'status', 'heroVideo', 'heroVideoMobile', 'heroVideoLight'];
+const VIDEO_KEYS = ['heroVideo', 'heroVideoMobile', 'heroVideoLight'];
+const VIDEO_PATH_RE = /^\/videos\/[A-Za-z0-9][A-Za-z0-9._-]{0,70}\.(mp4|webm)$/i;
+const VIDEO_MAX_BYTES = 24 * 1024 * 1024; // Cloudflare Pages 单文件上限 25MiB，留一点余量
+
+// 接收原始二进制请求体并落盘（给视频上传用）
+function receiveFile(req, destPath, limit) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    let over = false;
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) {
+        over = true;
+        reject(new Error(`文件超过 ${Math.round(limit / 1024 / 1024)}MB`));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', async () => {
+      if (over) return;
+      try {
+        await fs.mkdir(path.dirname(destPath), { recursive: true });
+        await fs.writeFile(destPath, Buffer.concat(chunks));
+        resolve({ size });
+      } catch (e) {
+        reject(e);
+      }
+    });
+    req.on('error', reject);
+  });
+}
 
 function safePostPath(slug) {
   if (typeof slug !== 'string' || !slug || slug.length > 160) return null;
@@ -275,6 +309,18 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    // 预览 public/videos 里的视频给后台用
+    if (pathname.startsWith('/videos/') && method === 'GET') {
+      const name = pathname.slice('/videos/'.length);
+      if (!IMG_NAME_RE.test(name)) return json(res, 400, { error: '非法文件名' });
+      const fp = path.join(VIDEOS_DIR, name);
+      if (!existsSync(fp)) return json(res, 404, { error: '文件不存在' });
+      const ext = path.extname(name).toLowerCase();
+      res.writeHead(200, { 'Content-Type': ext === '.webm' ? 'video/webm' : 'video/mp4', 'Cache-Control': 'no-store' });
+      createReadStream(fp).pipe(res);
+      return;
+    }
+
     if (pathname === '/api/state' && method === 'GET') {
       const posts = await listPosts();
       const site = JSON.parse(await fs.readFile(SITE_JSON, 'utf8'));
@@ -292,6 +338,9 @@ const server = http.createServer(async (req, res) => {
         }
         if (k === 'nextStopDate' && v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) {
           return json(res, 400, { error: '下一站日期格式应为 YYYY-MM-DD（如 2027-01-01）' });
+        }
+        if (VIDEO_KEYS.includes(k) && v && !VIDEO_PATH_RE.test(v)) {
+          return json(res, 400, { error: '动态壁纸路径只能是 /videos/ 下的视频文件名（留空表示不用）' });
         }
         current[k] = v;
       }
@@ -314,6 +363,27 @@ const server = http.createServer(async (req, res) => {
       await fs.mkdir(IMAGES_DIR, { recursive: true });
       await fs.writeFile(path.join(IMAGES_DIR, base), buf);
       return json(res, 200, { ok: true, url: `/images/${base}` });
+    }
+
+    // 上传首页动态壁纸视频：原始二进制 POST，?name=原文件名（决定扩展名与名字）
+    if (pathname === '/api/upload-video' && method === 'POST') {
+      const rawName = String(url.searchParams.get('name') || '');
+      const safe = path.basename(rawName).toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^[-._]+/, '');
+      const extMatch = safe.match(/\.(mp4|webm)$/);
+      if (!extMatch) return json(res, 400, { error: '只支持上传 mp4 / webm 视频（建议 mp4，兼容性最好）' });
+      const ext = '.' + extMatch[1];
+      let stem = safe.slice(0, -ext.length).slice(0, 60);
+      if (!/^[a-z0-9][a-z0-9._-]*$/.test(stem)) stem = `hero-${Date.now()}`;
+      let outName = stem + ext;
+      let n = 1;
+      while (existsSync(path.join(VIDEOS_DIR, outName)) && n < 50) outName = `${stem}-${++n}${ext}`;
+      if (existsSync(path.join(VIDEOS_DIR, outName))) outName = `hero-${Date.now()}${ext}`;
+      try {
+        const r = await receiveFile(req, path.join(VIDEOS_DIR, outName), VIDEO_MAX_BYTES);
+        return json(res, 200, { ok: true, url: `/videos/${outName}`, size: r.size });
+      } catch (e) {
+        return json(res, 400, { error: String((e && e.message) || e) });
+      }
     }
 
     if (pathname === '/api/messages' && method === 'GET') {

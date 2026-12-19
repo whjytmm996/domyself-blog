@@ -169,6 +169,34 @@
       <label>站点版本号（显示在侧边栏站点信息）</label><input id="s-version" placeholder="v1.8.0" />
       <label>近况（首页头像下方的小状态条，留空不显示）</label><input id="s-status" placeholder="最近在忙什么…" />
       <label>首页公告（留空则不显示公告卡片）</label><textarea id="s-announcement" rows="2" placeholder="小站还在慢慢添东西…"></textarea>
+      <div style="margin-top:16px;padding-top:14px;border-top:1px dashed rgba(128,128,160,.3);">
+        <b style="font-size:13px;">首页动态壁纸（可选，留空 = 只用静态壁纸）</b>
+        <p class="muted" style="margin:6px 0 10px;">把 Wallpaper Engine 那种雨夜城市做成 mp4 传上来，首页背景就动起来（雨幕、闪电、遮罩仍然叠在它上面）。规格：1920×1080、8–20 秒无缝循环、无声、mp4 优先、≤24MB。手机版和浅色主题版可以留空：手机版留空就沿用桌面版；浅色主题留空则浅色下继续用静态浅色壁纸。</p>
+        <div>
+          <label>桌面 · 深色主题（heroVideo）</label>
+          <input id="s-heroVideo" placeholder="留空 = 静态壁纸" />
+          <div class="actions">
+            <label class="btn" style="margin:0;cursor:pointer;">上传桌面版<input type="file" id="upHeroVideo" accept="video/mp4,video/webm" style="display:none;" /></label>
+            <span class="msg" id="msgHeroVideo"></span>
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label>手机 · 竖屏版（heroVideoMobile，可选）</label>
+          <input id="s-heroVideoMobile" placeholder="留空 = 手机上也用桌面版" />
+          <div class="actions">
+            <label class="btn" style="margin:0;cursor:pointer;">上传手机版<input type="file" id="upHeroVideoMobile" accept="video/mp4,video/webm" style="display:none;" /></label>
+            <span class="msg" id="msgHeroVideoMobile"></span>
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label>浅色主题版（heroVideoLight，可选）</label>
+          <input id="s-heroVideoLight" placeholder="留空 = 浅色主题下用静态浅色壁纸" />
+          <div class="actions">
+            <label class="btn" style="margin:0;cursor:pointer;">上传浅色版<input type="file" id="upHeroVideoLight" accept="video/mp4,video/webm" style="display:none;" /></label>
+            <span class="msg" id="msgHeroVideoLight"></span>
+          </div>
+        </div>
+      </div>
       <div class="actions">
         <button class="btn primary" id="saveSite">保存设置</button>
         <span class="msg" id="siteMsg"></span>
@@ -379,7 +407,7 @@ async function uploadImage(ev) {
   } catch (e) { msg.textContent = '上传失败：' + e.message; msg.className = 'msg bad'; }
 }
 
-const SITE_FIELDS = ['name', 'owner', 'sign', 'bio', 'avatar', 'telegram', 'wechat', 'email', 'github', 'startDate', 'nextStopName', 'nextStopDate', 'version', 'status', 'announcement'];
+const SITE_FIELDS = ['name', 'owner', 'sign', 'bio', 'avatar', 'telegram', 'wechat', 'email', 'github', 'startDate', 'nextStopName', 'nextStopDate', 'version', 'status', 'announcement', 'heroVideo', 'heroVideoMobile', 'heroVideoLight'];
 
 function avatarPreview(siteData) {
   const prev = $('s-avatar-preview');
@@ -435,6 +463,29 @@ $('uploadAvatar').addEventListener('change', async (ev) => {
     if (ok) { msg.textContent = '头像已换好并保存，去「发布上线」就生效'; msg.className = 'msg ok'; }
     else { msg.textContent = '头像已上传，但保存站点设置失败，看一眼下方的提示'; msg.className = 'msg bad'; }
   } catch (e) { msg.textContent = '上传失败：' + e.message; msg.className = 'msg bad'; }
+});
+
+// 首页动态壁纸：三个槽位各自一个隐藏 file input，原始二进制直传 /api/upload-video
+[
+  { input: 'upHeroVideo', field: 's-heroVideo', msg: 'msgHeroVideo', label: '桌面版' },
+  { input: 'upHeroVideoMobile', field: 's-heroVideoMobile', msg: 'msgHeroVideoMobile', label: '手机版' },
+  { input: 'upHeroVideoLight', field: 's-heroVideoLight', msg: 'msgHeroVideoLight', label: '浅色版' },
+].forEach((item) => {
+  $(item.input).addEventListener('change', async (ev) => {
+    const file = ev.target.files?.[0]; ev.target.value = '';
+    if (!file) return;
+    const msg = $(item.msg);
+    if (!/\.(mp4|webm)$/i.test(file.name)) { msg.textContent = '只支持 mp4 / webm 视频'; msg.className = 'msg bad'; return; }
+    if (file.size > 24 * 1024 * 1024) { msg.textContent = '视频超过 24MB（CF Pages 单文件上限 25MiB），压一下再传'; msg.className = 'msg bad'; return; }
+    msg.textContent = '上传中…（' + (file.size / 1024 / 1024).toFixed(1) + 'MB，别关页面）'; msg.className = 'msg';
+    try {
+      const res = await api('/api/upload-video?name=' + encodeURIComponent(file.name), { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
+      $(item.field).value = res.url;
+      const ok = await saveSite();
+      if (ok) { msg.textContent = item.label + '已传好并保存，去「发布上线」就生效'; msg.className = 'msg ok'; }
+      else { msg.textContent = item.label + '已上传，但保存站点设置失败，看一眼下方提示'; msg.className = 'msg bad'; }
+    } catch (e) { msg.textContent = '上传失败：' + e.message; msg.className = 'msg bad'; }
+  });
 });
 
 // 上传封面并填入封面路径（文章编辑里）

@@ -29,7 +29,7 @@ pnpm admin    # 本地可视化后台 → http://127.0.0.1:4319（端口可用 A
 > **不想敲命令**：直接双击项目根目录的 `打开后台.bat`（桌面快捷方式「DoMyself 后台」同样效果）——会自动启动后台并打开浏览器 `http://127.0.0.1:4319`；已在运行则直接开浏览器。弹出的黑色窗口别关，关掉后台就停了。脚本依赖全局 pnpm：`npm install -g pnpm`。
 
 - **文章**：新建 / 编辑 / 删除 `src/content/posts/*.md`（标题、日期、分类、标签、摘要、封面、草稿/置顶、Markdown 正文）；编辑器内可上传正文图片并自动插入，「上传封面」可一键上传并填入封面路径（均可传到 `public/images/`）
-- **站点设置**：可视化改 `src/data/site.json`（站点名、站长、签名、简介、**头像**、TG / 微信 / 邮箱 / GitHub、开始计时时间、**下一站名称 / 日期**、版本号、近况、首页公告）；「换头像」选图后自动上传到 `public/images/avatar-<时间戳>.<ext>` 并保存 `avatar` 字段，全站（首页大头像、顶栏、侧边栏、关于页、文章版权卡）统一跟着变；保存时会校验头像路径（必须 `/images/` 下图片）与日期格式（`YYYY-MM-DD`）
+- **站点设置**：可视化改 `src/data/site.json`（站点名、站长、签名、简介、**头像**、TG / 微信 / 邮箱 / GitHub、开始计时时间、**下一站名称 / 日期**、版本号、近况、首页公告、**首页动态壁纸三项 `heroVideo` / `heroVideoMobile` / `heroVideoLight`**）；「换头像」选图后自动上传到 `public/images/avatar-<时间戳>.<ext>` 并保存 `avatar` 字段，全站（首页大头像、顶栏、侧边栏、关于页、文章版权卡）统一跟着变；「首页动态壁纸」三个槽位各有上传按钮（`POST /api/upload-video?name=原文件名`，原始二进制，≤24MB，仅 `.mp4`/`.webm`，落 `public/videos/`），传完自动填路径并保存；保存时会校验头像路径（必须 `/images/` 下图片）、动态壁纸路径（只认 `/videos/` 下 `.mp4`/`.webm`，留空合法）与日期格式（`YYYY-MM-DD`）
 - **文章评论**：直接读写线上 D1 `comments` 表（列出最新 200 条、按文章筛选、单条删除）；删除立刻生效，不需要再发布
 - **访问统计**：只读查看线上 D1 `counters` / `visitors`：本站访问、本站访客、今日访问 / 访客、最近 14 天按日数据、浏览量前 10 的页面
 - **发布上线**：一键执行 `pnpm build` → `wrangler pages deploy`，可选同步 `git commit + push`
@@ -41,11 +41,14 @@ pnpm admin    # 本地可视化后台 → http://127.0.0.1:4319（端口可用 A
 - 站点资料集中在 `src/data/site.json`（首页 Hero、关于页、侧边栏、命令面板都从这里读）
 - 示例文章已全部清空；首页 / 归档 / 侧边栏 / 分类标签均有空状态文案
 - 背景：深色主题用 `public/images/hero-bg.jpg`，浅色主题用 `public/images/hero-bg-light.jpg`（均为 1920×1080，赛博雷雨 / 明亮雨后都市），`position: fixed` 全屏固定铺满，遮罩叠加见 `src/styles/global.css` 的 `--overlay` 与 `.bg-image`
+- 首页动态壁纸（视频，可选）：`site.json` 的 `heroVideo`（桌面·深色）、`heroVideoMobile`（手机竖屏，可选）、`heroVideoLight`（浅色主题，可选），文件放 `public/videos/`。`BaseLayout.astro` 在背景舞台里、`.bg-image` 之上、`.bg-veil` 与 `#fx` 之下渲染 `.bg-video`（`preload="none"` + 静音循环 + `canplay` 后淡入）；`index.astro` 脚本负责选片源（深色：手机版优先否则桌面版；浅色：只认 `heroVideoLight`，没配就回退静态浅色壁纸）、`IntersectionObserver` 滚出 Hero 暂停、`visibilitychange` 暂停、主题切换换源、加载失败 toast 并回退静态、Hero Dock 第五个按钮开关（`localStorage.ds_hero_video`），`prefers-reduced-motion` / `saveData` 直接不加载。规格建议 1920×1080、8–20 秒无缝循环、无声、mp4 优先、≤24MB（CF Pages 单文件上限 25MiB）
+- 开场幕布（仅首页）：`#home-intro`（`index.astro` 内联标记 + `global.css` 的 `.home-intro*`）。上下两块场景从屏幕外合拢 → 横带拉出 → `Do` / `Myself` 左右滑入 → 头像弹出 → 2.5s 后自动收场；点一下 / Esc 跳过；「以后不放了」写 `localStorage.ds_intro=off`；Hero 底部「重看开场」按钮手动回放；开场期间 `html.intro-on` 会冻住 Hero 进场动画并锁滚动；`prefers-reduced-motion` 不播放
+- 欢迎卡（仅首页）：Hero 顶部浮卡 `[data-welcome]`，问候语 + 日期 + 本机到访次数（`localStorage.ds_visits`），开场结束后淡入；点 × 记 `ds_welcome_day`（YYYY-MM-DD），当天不再弹
 - 雨夜互动：光标移动触发背景视差与柔光，点击/轻触非交互区域触发闪电微光与扩散涟漪；雨声电台为 Web Audio 双层滤波白噪声（低频 520Hz lowpass + 高频 1.1k–6.5kHz bandpass），诊断：播放后 `<html data-rain-rms>` > 0 且 `data-rain-state=running` 即表示有真实音频信号输出
 
 ## 页面与功能
 
-- 首页：全屏壁纸 Hero（问候语、头像、三条联系方式胶囊、社交 Dock、吉祥物、飘落粒子 Canvas）；主列顶部显示「欢迎来访者」公告卡片（文案读 `site.json` 的 `announcement`，留空不显示；访客手动关闭后本机记住，改了文案会重新出现）；头像下方的小状态条读 `site.json` 的 `status`（后台「近况」）
+- 首页：开场幕布 + 到访欢迎卡 + 全屏壁纸 Hero（头像、三条联系方式胶囊、社交 Dock、吉祥物、雨幕 Canvas、可选动态壁纸视频）；主列顶部显示「欢迎来访者」公告卡片（文案读 `site.json` 的 `announcement`，留空不显示；访客手动关闭后本机记住，改了文案会重新出现）；头像下方的小状态条读 `site.json` 的 `status`（后台「近况」）
 - 侧边栏：联系我 / 站点统计（实时访问）/ 今日一言 / 日历与时间进度（含「距离下一站 · 名称 还有 N 天」倒计时，读 `site.json` 的 `nextStopName` / `nextStopDate`，日期留空不显示；当天显示「就是今天」，过完显示「已过 N 天」）/ 分类标签 / 雨声电台（Web Audio 实时合成，无音频文件）/ 站点信息（构建平台、版本、许可、构建时间 + 随机看一篇）；文章页额外在顶部显示「文章目录」
 - 子页面：`/projects/`（作品集，真实截图 + GIF 演示）、`/archive/`、`/tech/`（技术博客更新日志，可按时间 / 按类型切换）、`/guestbook/`（留言板）、`/tags/`、`/categories/`、`/search/`、`/about/#contact`、`/posts/[slug]/`、404、RSS、sitemap
 - 文章分类：`src/content/posts/技术博客/` 专放版本更新与 Bug 修复日志（frontmatter 支持 `changeType` 与 `version`）；另有「项目作品」展示文章
@@ -121,9 +124,10 @@ functions/api/messages.js  留言板 API（GET / POST，含校验与限流）
 functions/api/comments.js  文章评论 API（GET ?post= / POST，含校验与限流）
 wrangler.toml              Pages 配置与 D1 绑定
 public/images/             原创插画素材（Hero 壁纸、头像 avatar-cyber.jpg、吉祥物、文章封面）
-scripts/admin.mjs          本地 admin 后台服务（Node 内置模块，仅 127.0.0.1）
+public/videos/             首页动态壁纸视频（后台「站点设置」上传落这里；空目录靠 .gitkeep 占位）
+scripts/admin.mjs          本地 admin 后台服务（Node 内置模块，仅 127.0.0.1；含 GET /videos/* 预览与 POST /api/upload-video）
 scripts/admin-ui.html      本地 admin 后台前端
-src/data/site.json         站点可配置资料（名称/签名/联系方式/头像/开始时间/下一站/版本号/近况/首页公告）
+src/data/site.json         站点可配置资料（名称/签名/联系方式/头像/开始时间/下一站/版本号/近况/首页公告/动态壁纸三字段）
 src/
 ├── components/PostList.astro  封面文章卡片列表（技术博客卡片显示类型与版本徽章）
 ├── components/Sidebar.astro   侧边栏组件（文章目录 / 联系我 / 统计 / 一言 / 日历 / 雨声电台 / 站点信息）
