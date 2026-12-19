@@ -150,7 +150,7 @@
           <div class="row">
             <div><label>发布日期</label><input id="f-published" placeholder="2026-12-18" /></div>
             <div><label>类型（收藏夹里的一级分类）</label><select id="f-category"></select></div>
-            <div class="tech-only"><label>更新类型（技术博客用）</label><select id="f-changeType"></select></div>
+            <div class="tech-only"><label>更新类型（更新日志用）</label><select id="f-changeType"></select></div>
             <div class="tech-only"><label>版本号（自动拼进文件名，如 v2.4.0）</label><input id="f-version" placeholder="v2.4.0" /></div>
           </div>
           <p class="hintline" id="catDesc"></p>
@@ -381,13 +381,13 @@ function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 
 // ===== v2.4.0 收藏夹（分类）+ 更新类型 + 话题标签，全由 src/data/taxonomy.json 驱动 =====
 const FALLBACK_TAX = {
-  categories: [{ name: '技术博客', desc: '', log: true }, { name: '生活随笔', desc: '' }],
+  categories: [{ name: '更新日志', desc: '', log: true }, { name: '生活随笔', desc: '' }],
   changeTypes: ['功能更新', 'Bug 修复', '体验优化', '站点初始化'],
   tagGroups: [], customTags: [],
 };
 function tax() { return state.taxonomy || FALLBACK_TAX; }
 function categoryInfo(name) { return tax().categories.find((c) => c.name === name) || null; }
-function isLogCat(name) { return name === '技术博客' || !!(categoryInfo(name) && categoryInfo(name).log); }
+function isLogCat(name) { return name === '更新日志' || name === '技术博客' || !!(categoryInfo(name) && categoryInfo(name).log); }
 function poolTags() { return [...tax().tagGroups.flatMap((g) => g.tags), ...tax().customTags]; }
 
 function filteredPosts() {
@@ -409,7 +409,7 @@ function renderFolders() {
   rows.push(`<div class="folder ${!filter.category ? 'active' : ''}" data-cat=""><div class="fn"><span class="ico">📚</span>全部文章</div><span class="fc">${state.posts.length}</span></div>`);
   for (const c of cats) {
     const n = counts[c.name] || 0;
-    const canDel = c.name !== '技术博客' && n === 0;
+    const canDel = c.name !== '更新日志' && c.name !== '技术博客' && n === 0;
     rows.push(`<div class="folder ${filter.category === c.name ? 'active' : ''}" data-cat="${esc(c.name)}"><div class="fn"><span class="ico">${c.log ? '🧾' : '📁'}</span>${esc(c.name)}</div><span class="fc">${n}${canDel ? ` <button class="fdel" type="button" data-delcat="${esc(c.name)}" title="删除这个空类型">✕</button>` : ''}</span></div>`);
   }
   for (const c of extra) {
@@ -604,7 +604,7 @@ function newPost() {
   const d = new Date();
   const pad = (n) => String(n).padStart(2, '0');
   const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const defCat = filter.category && categoryInfo(filter.category) ? filter.category : (categoryInfo('技术博客') ? '技术博客' : (tax().categories[0] ? tax().categories[0].name : '生活随笔'));
+  const defCat = filter.category && categoryInfo(filter.category) ? filter.category : (categoryInfo('更新日志') ? '更新日志' : (categoryInfo('技术博客') ? '技术博客' : (tax().categories[0] ? tax().categories[0].name : '生活随笔')));
   $('f-slug').value = ''; $('f-slug').disabled = false;
   $('f-title').value = ''; $('f-published').value = today;
   fillCategorySelect(defCat);
@@ -616,7 +616,7 @@ function newPost() {
   $('f-pinned').checked = false; $('f-draft').checked = false;
   $('f-body').value = '';
   autoSlugValue = ''; autoSlugUrl = '';
-  $('slugPreview').textContent = '留空自动生成：技术博客优先用版本号（技术博客/v2-4-0.md），其他类型用标题当文件名。';
+  $('slugPreview').textContent = '留空自动生成：更新日志优先用版本号（更新日志/v2-4-0.md），其他类型用标题当文件名。';
   syncCatFields();
   showEditor(true);
   renderList();

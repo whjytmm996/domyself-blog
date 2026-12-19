@@ -3,7 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getPublishedPosts, formatDate, tagHref, categoryHref } from '../../lib/posts';
 
 const TYPE_ORDER = ['功能更新', 'Bug 修复', '体验优化', '站点初始化'];
-const logs = (await getPublishedPosts()).filter((p) => p.data.category === '技术博客');
+const logs = (await getPublishedPosts()).filter((p) => p.data.category === '更新日志');
 
 // 按月份分组（时间线视图）
 const byMonth = new Map<string, typeof logs>();
@@ -31,9 +31,9 @@ const fixCount = logs.filter((l) => l.data.changeType === 'Bug 修复').length;
 const featureCount = logs.filter((l) => l.data.changeType === '功能更新' || l.data.changeType === '站点初始化').length;
 ---
 
-<BaseLayout title="技术博客" description="DoMyself 技术博客：记录每一次功能更新、Bug 修复与体验优化，支持按时间线或按类型查看。" active="tech">
+<BaseLayout title="更新日志" description="DoMyself 更新日志：记录每一次功能更新、Bug 修复与体验优化，支持按时间线或按类型查看。" active="tech">
   <header class="page-hero">
-    <span class="page-kicker">TECH LOG · 技术博客</span>
+    <span class="page-kicker">CHANGELOG · 更新日志</span>
     <h1 class="page-title"><span class="grad">更新日志</span></h1>
     <p class="page-desc">每一次功能更新、Bug 修复与体验优化都记在这里。可以按时间线看版本演进，也可以按类型快速筛选。</p>
   </header>
@@ -100,7 +100,7 @@ const featureCount = logs.filter((l) => l.data.changeType === '功能更新' || 
       ))}
       {logs.length > 0 && (
         <p class="tech-more">
-          想看全部文章？去 <a href="/archive/">文章归档</a> 或 <a href={categoryHref('技术博客')}>技术博客分类</a>。
+          想看全部文章？去 <a href="/archive/">文章归档</a> 或 <a href={categoryHref('更新日志')}>更新日志分类</a>。
         </p>
       )}
     </div>

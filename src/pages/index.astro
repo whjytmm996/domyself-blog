@@ -7,9 +7,9 @@ import site from '../data/site.json';
 
 const posts = await getPublishedPosts();
 // v2.5.0：首页门面去“日志仓库感”——主列表优先非更新日志文章（置顶排最前），最新日志缩成一条窄带入口
-const feedPosts = posts.filter((p) => p.data.category !== '技术博客');
+const feedPosts = posts.filter((p) => p.data.category !== '更新日志');
 const latest = feedPosts.length ? feedPosts.slice(0, 6) : posts.slice(0, 6);
-const latestLogs = posts.filter((p) => p.data.category === '技术博客').slice(0, 3);
+const latestLogs = posts.filter((p) => p.data.category === '更新日志').slice(0, 3);
 const announcement = String((site as { announcement?: string }).announcement ?? '').trim();
 const status = String((site as { status?: string }).status ?? '').trim();
 const avatarSrc = site.avatar || '/images/avatar-cyber.jpg';
@@ -68,7 +68,7 @@ const hasHeroVideo = Boolean(
   <!-- 散场星屑：放在幕布外层，幕布淡出时星屑还能再飘半秒（不随父层一起模糊） -->
   <canvas class="intro-burst" id="intro-burst" aria-hidden="true"></canvas>
 
-  <!-- Hero：全屏壁纸 + 居中头像 + 联系方式，结构参考 rainzt，素材原创 -->
+  <!-- Hero：全屏壁纸 + 居中头像 + 联系方式 -->
   <section class="hero" aria-label="欢迎">
     <img class="mascot" src="/images/mascot.jpg" alt="猫耳机器人吉祥物" width="168" height="168" />
 
@@ -230,8 +230,8 @@ const hasHeroVideo = Boolean(
             </a>
             <a class="explore-tile" href="/tech/">
               <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"></path></svg></i>
-              <b>技术博客</b>
-              <span>更新日志 · 按时间 / 类型</span>
+              <b>更新日志</b>
+              <span>版本更新 · 按时间 / 类型</span>
             </a>
             <a class="explore-tile" href="/tags/">
               <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle></svg></i>
@@ -337,7 +337,7 @@ const hasHeroVideo = Boolean(
       if (p < 1 && root.classList.contains('intro-on')) countRaf = requestAnimationFrame(tickCount);
     }
 
-    // 打字机：逐字敲出站点签名句（somoe 式光标），减弱动效时直接给全文
+    // 打字机：逐字敲出站点签名句，减弱动效时直接给全文
     function startTyping() {
       if (!typedEl) return;
       var full = (typedEl.getAttribute('data-intro-text') || '').trim();

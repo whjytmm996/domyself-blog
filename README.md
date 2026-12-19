@@ -28,7 +28,7 @@ pnpm admin    # 本地可视化后台 → http://127.0.0.1:4319（端口可用 A
 
 > **不想敲命令**：直接双击项目根目录的 `打开后台.bat`（桌面快捷方式「DoMyself 后台」同样效果）——会自动启动后台并打开浏览器 `http://127.0.0.1:4319`；已在运行则直接开浏览器。弹出的黑色窗口别关，关掉后台就停了。脚本依赖全局 pnpm：`npm install -g pnpm`。
 
-- **文章（v2.4.0 收藏夹 + 标签规范化）**：左栏是「文章收藏夹」——全部文章 + 按类型（`src/data/taxonomy.json`）分文件夹，带篇数，新建时选类型后落进对应文件夹；技术博客下多一排「按更新类型看」（功能更新 / Bug 修复 / 体验优化 / 站点初始化）筛选。标签不再手打：按「站点模块 / 视觉与动效 / 技术栈 / 工作与生活」分组点选，最多 6 个，也可以输入新标签「加入标签池并选上」。新建 / 删除类型走侧栏输入框（技术博客不可删、有文章的类型不可删）；更新类型走下拉，版本号只在技术博客时出现；**文件名和 Slug 自动生成**（技术博客优先用版本号 → `技术博客/v2-4-0`，其他用标题，保留中文、符号压成 `-`，重名自动 `-2`…），编辑器顶部实时显示「归属 / 话题 / 将保存为 → URL」，要改也能在「高级」里自己填。保存后编辑器锁定当前文件并高亮列表。编辑器内可上传正文图片自动插入、「上传封面」一键填入（均可传到 `public/images/`）
+- **文章（v2.4.0 收藏夹 + 标签规范化）**：左栏是「文章收藏夹」——全部文章 + 按类型（`src/data/taxonomy.json`）分文件夹，带篇数，新建时选类型后落进对应文件夹；更新日志下多一排「按更新类型看」（功能更新 / Bug 修复 / 体验优化 / 站点初始化）筛选。标签不再手打：按「站点模块 / 视觉与动效 / 技术栈 / 工作与生活」分组点选，最多 6 个，也可以输入新标签「加入标签池并选上」。新建 / 删除类型走侧栏输入框（更新日志不可删、有文章的类型不可删）；更新类型走下拉，版本号只在更新日志时出现；**文件名和 Slug 自动生成**（更新日志优先用版本号 → `更新日志/v2-4-0`，其他用标题，保留中文、符号压成 `-`，重名自动 `-2`…），编辑器顶部实时显示「归属 / 话题 / 将保存为 → URL」，要改也能在「高级」里自己填。保存后编辑器锁定当前文件并高亮列表。编辑器内可上传正文图片自动插入、「上传封面」一键填入（均可传到 `public/images/`）
 - **文章 URL（v2.4.0 修复）**：`src/content.config.ts` 的 `generateId` 改为保留中文（`[^\p{L}\p{N}_/-]+`），中文标题文章从 `/posts/-/` 恢复为 `/posts/海外业务/`；标签清零重复元标签后 `/tags/` 只保留 26 个话题标签
 - **站点设置**：可视化改 `src/data/site.json`（站点名、站长、签名、简介、**头像**、TG / 微信 / 邮箱 / GitHub、开始计时时间、**下一站名称 / 日期**、版本号、近况、首页公告、**首页动态壁纸三项 `heroVideo` / `heroVideoMobile` / `heroVideoLight`**）；「换头像」选图后自动上传到 `public/images/avatar-<时间戳>.<ext>` 并保存 `avatar` 字段，全站（首页大头像、顶栏、侧边栏、关于页、文章版权卡）统一跟着变；「首页动态壁纸」三个槽位各有上传按钮（`POST /api/upload-video?name=原文件名`，原始二进制，≤24MB，仅 `.mp4`/`.webm`，落 `public/videos/`），传完自动填路径并保存；保存时会校验头像路径（必须 `/images/` 下图片）、动态壁纸路径（只认 `/videos/` 下 `.mp4`/`.webm`，留空合法）与日期格式（`YYYY-MM-DD`）
 - **文章评论**：直接读写线上 D1 `comments` 表（列出最新 200 条、按文章筛选、单条删除）；删除立刻生效，不需要再发布
@@ -52,17 +52,18 @@ pnpm admin    # 本地可视化后台 → http://127.0.0.1:4319（端口可用 A
 - 首页动态壁纸首帧 `heroPoster`（v2.1.0，v2.2.0 起全站生效）：`site.json` 的 `heroPoster`（`/images/` 下图片）。深色在视频加载前先用它铺 `.bg-image` 不闪回旧雨夜图、所有子页深色背景也用它，开场幕布 `.home-intro__scene` 也用它（`--hero-poster` / `--intro-bg`，head 里 `preload` 该图）；后台传桌面版视频时自动截约 10% 处一帧上传并填写
 - 子页可读性（v2.2.0）：`.page-hero::before` 加径向 scrim（深色压暗 / 浅色压白），深色 `.page-title` 用亮阶渐变 `#b9a8ff → #7fe3ff → #ffa6d9`，浅色 `.page-title` 改纯墨蓝 `#16182f`，`--ink-2` 深色 `#d0cde8` / 浅色 `#343a5c`；`.tech-summary` 统计行加玻璃底。实测深色副标题 8.0–11.7:1、标题最差色段 ≥4.65:1，浅色副标题 ≈10:1、标题 ≈15:1
 - 浅色主题（v2.2.0 提质）：`--ink #16182f` / `--ink-2 #343a5c` / `--muted #5a6086`，白玻璃 `.86/.95`，阴影改中性靛蓝去粉；首页 `.hero-name` 浅色换深阶渐变 `#3f37d6 → #0b6e96 → #b02a72`；浅色背景图降饱和、遮罩换中性白
-- 字体系统（v2.6.0，参考 somoe.xyz）：中文展示字用站酷快乐体 ZCOOL KuaiLe（`@fontsource/zcool-kuaile` 本地自托管，只引 400 字重，按 unicode-range 分片按需加载），落在首页签名、开场打字机、页标题、区块标题、文章卡片标题、侧栏小标题、正文 h2、文章封面标题、关于页标题、项目名、时间线标题与公告抬头；正文拉丁字符用 Inter Variable（`@fontsource-variable/inter`），中文回退 PingFang SC / 微软雅黑；英文品牌、统计数字、年份日期继续 Space Grotesk Variable，代码保持 JetBrains Mono Variable。新增 `--font-kuaile` token，v2.6.0 覆盖样式集中在 `global.css` 末尾（含 ≤640px 字号收敛）；要回滚删末尾样式块 + `BaseLayout.astro` 里对应 import 即可
-- 文章封面（v2.7.0）：18 篇技术博客封面统一在 `public/images/covers/v1-0-0.jpg` … `v2-7-0.jpg`，1200×675 JPEG（q84 progressive，单张 47–248KB，合计 1.97MB），素材来自本机 Steam Wallpaper Engine 库（`431960`）的 4K 视频抽帧与 Rainy Day 工程源图裁切（未用 AI 生图）；各文章 frontmatter 的 `cover:` 填对应路径，PostList 卡片 / 文章页顶部 / `og:image` 自动取用；`.article-cover::after` 底部遮罩 0.82 保证亮图上的白标题可读；生成与裁切脚本在本地 `D:\PROJECT_DOUBAO\_shots\auto\make-covers-v27.py`
+- 字体系统（v2.6.0）：中文展示字用站酷快乐体 ZCOOL KuaiLe（`@fontsource/zcool-kuaile` 本地自托管，只引 400 字重，按 unicode-range 分片按需加载），落在首页签名、开场打字机、页标题、区块标题、文章卡片标题、侧栏小标题、正文 h2、文章封面标题、关于页标题、项目名、时间线标题与公告抬头；正文拉丁字符用 Inter Variable（`@fontsource-variable/inter`），中文回退 PingFang SC / 微软雅黑；英文品牌、统计数字、年份日期继续 Space Grotesk Variable，代码保持 JetBrains Mono Variable。新增 `--font-kuaile` token，v2.6.0 覆盖样式集中在 `global.css` 末尾（含 ≤640px 字号收敛）；要回滚删末尾样式块 + `BaseLayout.astro` 里对应 import 即可
+- 文章封面（v2.7.0）：18 篇更新日志封面统一在 `public/images/covers/v1-0-0.jpg` … `v2-7-0.jpg`，1200×675 JPEG（q84 progressive，单张 47–248KB，合计 1.97MB），素材来自本机壁纸库抽帧和平时的图片裁切；各文章 frontmatter 的 `cover:` 填对应路径，PostList 卡片 / 文章页顶部 / `og:image` 自动取用；`.article-cover::after` 底部遮罩 0.82 保证亮图上的白标题可读；生成与裁切脚本在本地 `D:\PROJECT_DOUBAO\_shots\auto\make-covers-v27.py`
+- 更新日志板块（v2.8.0）：更新日志独立分类（`src/data/taxonomy.json` 的 `更新日志`，`log: true`），目录 `src/content/posts/更新日志/`，URL 继续映射 `/posts/tech/...`；导航 / 页脚 / 移动 Dock / 命令面板 / 首页入口统一叫「更新日志」；各分类补齐内容
 - 欢迎卡（仅首页）：Hero 顶部浮卡 `[data-welcome]`，问候语 + 日期 + 本机到访次数（`localStorage.ds_visits`），开场结束后淡入；点 × 记 `ds_welcome_day`（YYYY-MM-DD），当天不再弹
 - 雨夜互动：光标移动触发背景视差与柔光，点击/轻触非交互区域触发闪电微光与扩散涟漪；雨声电台为 Web Audio 双层滤波白噪声（低频 520Hz lowpass + 高频 1.1k–6.5kHz bandpass），诊断：播放后 `<html data-rain-rms>` > 0 且 `data-rain-state=running` 即表示有真实音频信号输出
 
 ## 页面与功能
 
-- 首页：开场幕布 + 到访欢迎卡 + 全屏壁纸 Hero（头像、三条联系方式胶囊、社交 Dock、吉祥物、雨幕 Canvas、可选动态壁纸视频）；主列顶部显示「欢迎来访者」公告卡片（文案读 `site.json` 的 `announcement`，留空不显示；访客手动关闭后本机记住，改了文案会重新出现）；头像下方的小状态条读 `site.json` 的 `status`（后台「近况」）；v2.5.0 起文章主列表只放非「技术博客」文章（`pinned: true` 置顶在前），最新 3 条更新日志收成卡片下方「最近更新」窄带 + 全部日志入口
+- 首页：开场幕布 + 到访欢迎卡 + 全屏壁纸 Hero（头像、三条联系方式胶囊、社交 Dock、吉祥物、雨幕 Canvas、可选动态壁纸视频）；主列顶部显示「欢迎来访者」公告卡片（文案读 `site.json` 的 `announcement`，留空不显示；访客手动关闭后本机记住，改了文案会重新出现）；头像下方的小状态条读 `site.json` 的 `status`（后台「近况」）；v2.5.0 起文章主列表只放非「更新日志」文章（`pinned: true` 置顶在前），最新 3 条更新日志收成卡片下方「最近更新」窄带 + 全部日志入口
 - 侧边栏：联系我 / 站点统计（实时访问）/ 今日一言 / 最近留言（v2.5.0，拉 `/api/messages` 最新 3 条，点进直达 `/guestbook/#msg-<id>` 并高亮对应楼层；接口失败或暂无留言时静默隐藏）/ 日历与时间进度（含「距离下一站 · 名称 还有 N 天」倒计时，读 `site.json` 的 `nextStopName` / `nextStopDate`，日期留空不显示；当天显示「就是今天」，过完显示「已过 N 天」）/ 分类标签 / 雨声电台（Web Audio 实时合成，无音频文件）/ 站点信息（构建平台、版本、许可、构建时间 + 随机看一篇）；文章页额外在顶部显示「文章目录」
-- 子页面：`/projects/`（作品集，真实截图 + GIF 演示）、`/archive/`、`/tech/`（技术博客更新日志，可按时间 / 按类型切换）、`/guestbook/`（留言板）、`/tags/`、`/categories/`、`/search/`、`/about/#contact`、`/posts/[slug]/`、404、RSS、sitemap
-- 文章分类：`src/content/posts/技术博客/` 专放版本更新与 Bug 修复日志（frontmatter 支持 `changeType` 与 `version`）；另有「项目作品」展示文章
+- 子页面：`/projects/`（作品集，真实截图 + GIF 演示）、`/archive/`、`/tech/`（更新日志更新日志，可按时间 / 按类型切换）、`/guestbook/`（留言板）、`/tags/`、`/categories/`、`/search/`、`/about/#contact`、`/posts/[slug]/`、404、RSS、sitemap
+- 文章分类：`src/content/posts/更新日志/` 专放版本更新与 Bug 修复日志（frontmatter 支持 `changeType` 与 `version`）；另有「项目作品」展示文章
 - 文章评论：`functions/api/comments.js` + D1 `comments` 表；前端组件 `src/components/Comments.astro`（挂在文章页底部，样式复用留言板 `gb-*`）。`GET /api/comments?post=<文章id>` 取该文章最新 100 条；`POST /api/comments` 提交 `{ post, name, content, website }`（`website` 为蜜罐）。校验与留言板一致：昵称 1–20 字、正文 2–300 字、同 IP 每分钟最多 3 条、10 分钟内同文重复拦截
 - 留言板：`functions/api/messages.js` + D1 `messages` 表；前端在 `src/pages/guestbook.astro`，含留言须知、字数统计、昵称记忆、蜜罐字段与前后端双重校验（昵称 1–20 字、正文 2–300 字、同 IP 每分钟最多 3 条、10 分钟内重复内容拦截）
 - 头像：默认赛博雨夜风格 `public/images/avatar-cyber.jpg`（512×512，配旋转霓虹光环），路径读 `site.json` 的 `avatar`（后台「换头像」可改，留空或字段缺失时回退到默认图）；`hero-bg.jpg` 为赛博雷雨背景（1920×1080）
@@ -140,16 +141,16 @@ scripts/admin.mjs          本地 admin 后台服务（Node 内置模块，仅 1
 scripts/admin-ui.html      本地 admin 后台前端
 src/data/site.json         站点可配置资料（名称/签名/联系方式/头像/开始时间/下一站/版本号/近况/首页公告/动态壁纸四字段/首帧封面/特效模式 fxMode）
 src/
-├── components/PostList.astro  封面文章卡片列表（技术博客卡片显示类型与版本徽章）
+├── components/PostList.astro  封面文章卡片列表（更新日志卡片显示类型与版本徽章）
 ├── components/Sidebar.astro   侧边栏组件（文章目录 / 联系我 / 统计 / 一言 / 日历 / 雨声电台 / 站点信息）
 ├── components/Comments.astro  文章评论区组件（D1 comments，复用留言板 gb-* 样式）
-├── content/posts/       Markdown 文章（含 技术博客/ 更新日志目录）
+├── content/posts/       Markdown 文章（含 更新日志/ 更新日志目录）
 ├── layouts/BaseLayout.astro   全局壳：背景舞台、顶栏、页脚、移动 Dock、命令面板、统计与交互脚本
 ├── lib/posts.ts         文章排序、阅读时长、字数、标签/分类统计与链接
-├── pages/               首页、归档、技术博客、留言板、标签、分类、搜索、文章页、关于、404、rss
+├── pages/               首页、归档、更新日志、留言板、标签、分类、搜索、文章页、关于、404、rss
 ├── scripts/palette.ts   命令面板 Ctrl/⌘+K
 ├── styles/global.css    星光玻璃 design tokens 与全局样式
-└── content.config.ts    文章 schema（含 cover、changeType、version 字段与 技术博客/ 目录 ID 映射）
+└── content.config.ts    文章 schema（含 cover、changeType、version 字段与 更新日志/ 目录 ID 映射）
 ```
 
 ## 新增文章
@@ -168,7 +169,7 @@ pinned: false
 draft: false
 ---
 
-# 技术博客更新日志额外字段（放在 src/content/posts/技术博客/ 目录下）
+# 更新日志更新日志额外字段（放在 src/content/posts/更新日志/ 目录下）
 changeType: 功能更新   # 功能更新 | Bug 修复 | 体验优化 | 站点初始化
 version: v1.2.0
 ```
@@ -188,7 +189,7 @@ pnpm deploy
 
 - 仓库尚未接 Cloudflare 自动构建；要 push 自动上线：Dashboard → Pages 项目 → Settings → Builds & deployments → Connect to Git
 - `pnpm-lock.yaml` 暂未纳入 Git（本地通过 `.git/info/exclude` 忽略）
-- 参考站 rainzt.cn 的公开素材（二次元壁纸、角色、歌曲）均未使用；本站图片为原创生成，雨声为 Web Audio 实时合成
+- 站内未使用外部站点的公开素材；图片为自选壁纸裁切，雨声为 Web Audio 实时合成
 
 ## 换正式域名时
 

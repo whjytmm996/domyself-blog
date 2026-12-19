@@ -21,7 +21,7 @@ const HOST = '127.0.0.1';
 // 分类 / 更新类型 / 话题标签池（v2.4.0）：统一放 src/data/taxonomy.json，后台读写它
 const DEFAULT_TAXONOMY = {
   categories: [
-    { name: '技术博客', desc: '版本更新与开发日志，会出现在 /tech/ 时间线里。', log: true },
+    { name: '更新日志', desc: '版本更新与开发记录，会出现在 /tech/ 时间线里。', log: true },
     { name: '项目作品', desc: '做过的项目、作品展示与拆解。' },
     { name: '海外业务', desc: '通信出海相关的工作记录。' },
     { name: '生活随笔', desc: '生活、折腾、想到哪写到哪。' },
@@ -68,7 +68,7 @@ async function writeTaxonomy(t) {
 }
 
 function isLogCategory(tax, category) {
-  if (category === '技术博客') return true;
+  if (category === '更新日志' || category === '技术博客') return true;
   const c = tax.categories.find((x) => x.name === category);
   return !!(c && c.log);
 }
@@ -87,14 +87,14 @@ function slugifyTitle(title) {
 function slugToUrl(slug) {
   const id = String(slug)
     .replace(/\.md$/, '')
-    .replace(/^技术博客\//, 'tech/')
+    .replace(/^(更新日志|技术博客)\//, 'tech/')
     .replace(/[^\p{L}\p{N}_/-]+/gu, '-')
     .replace(/-{2,}/g, '-')
     .replace(/^\/+|\/+$/g, '');
   return `/posts/${id}/`;
 }
 
-// 自动生成不重名的文件名（技术博客 → 技术博客/v2-4-0；其他类型 → 标题当文件名）
+// 自动生成不重名的文件名（更新日志 → 更新日志/v2-4-0；其他类型 → 标题当文件名）
 async function buildAutoSlug(data) {
   const tax = await readTaxonomy();
   const category = String(data.category || '').trim();
@@ -103,8 +103,8 @@ async function buildAutoSlug(data) {
     const vRaw = String(data.version || '').trim();
     const v = vRaw.replace(/^v/i, '').replace(/[.\s]+/g, '-').replace(/[^0-9A-Za-z-]/g, '').replace(/^-+|-+$/g, '');
     const seg = v ? `v${v}` : slugifyTitle(data.title);
-    if (!seg) throw new Error('技术博客要先填标题或版本号，才能自动生成文件名');
-    base = `技术博客/${seg}`;
+    if (!seg) throw new Error('更新日志要先填标题或版本号，才能自动生成文件名');
+    base = `更新日志/${seg}`;
   } else {
     base = slugifyTitle(data.title);
     if (!base) throw new Error('先填标题才能自动生成文件名');
@@ -438,7 +438,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { posts, site, taxonomy, publishing, lastPublish });
     }
 
-    // 自动生成文件名（不重名）：技术博客用版本号 → 技术博客/v2-4-0；其他类型用标题
+    // 自动生成文件名（不重名）：更新日志用版本号 → 更新日志/v2-4-0；其他类型用标题
     if (pathname === '/api/slug' && method === 'POST') {
       const data = JSON.parse((await readBody(req)) || '{}');
       try {
@@ -464,10 +464,10 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, taxonomy: tax });
     }
 
-    // 删除没人用的类型（「技术博客」有 /tech/ 页面依赖，不允许删）
+    // 删除没人用的类型（「更新日志」有 /tech/ 页面依赖，不允许删）
     if (pathname.startsWith('/api/taxonomy/categories/') && method === 'DELETE') {
       const name = pathname.slice('/api/taxonomy/categories/'.length);
-      if (name === '技术博客') return json(res, 400, { error: '「技术博客」有 /tech/ 页面依赖，不能删' });
+      if (name === '更新日志' || name === '技术博客') return json(res, 400, { error: '「更新日志」有 /tech/ 页面依赖，不能删' });
       const posts = await listPosts();
       const used = posts.filter((p) => p.category === name).length;
       if (used > 0) return json(res, 400, { error: `还有 ${used} 篇文章归在这个类型下，先把它们改到别的类型再删` });
