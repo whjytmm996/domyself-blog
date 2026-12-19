@@ -2,6 +2,16 @@
 import { getPublishedPosts, countBy, categoryHref, tagHref, wordCount, formatDate } from '../lib/posts';
 import site from '../data/site.json';
 
+interface TocItem {
+  depth: number;
+  slug: string;
+  text: string;
+}
+interface Props {
+  toc?: TocItem[];
+}
+
+const { toc = [] } = Astro.props;
 const posts = await getPublishedPosts();
 const categories = countBy(posts, (p) => [p.data.category]);
 const tags = countBy(posts, (p) => p.data.tags);
@@ -9,9 +19,43 @@ const totalWords = posts.reduce((sum, p) => sum + wordCount(p.body), 0);
 const startTs = new Date(site.startDate).valueOf();
 const runDays = Math.max(1, Math.floor((Date.now() - startTs) / 86400000));
 const lastActive = posts[0]?.data.published;
+const version = (site as { version?: string }).version ?? '';
+const buildTime = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+}).format(new Date());
+const randomPosts = JSON.stringify(posts.map((p) => `/posts/${p.id}/`));
 ---
 
 <aside class="sidebar" aria-label="侧边栏" data-pagefind-ignore>
+  {toc.length > 0 && (
+    <section class="widget toc-widget" data-reveal>
+      <div class="widget-head">
+        <div class="widget-head-left">
+          <span class="widget-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 6h16M4 12h12M4 18h8"></path>
+            </svg>
+          </span>
+          <h3 class="widget-title">文章目录</h3>
+        </div>
+        <span class="widget-more">{toc.length} 节</span>
+      </div>
+      <nav class="toc-nav" aria-label="文章目录">
+        <ul>
+          {toc.map((h) => (
+            <li class={h.depth === 3 ? 'toc-l3' : ''}><a href={`#${h.slug}`} data-toc={h.slug}>{h.text}</a></li>
+          ))}
+        </ul>
+      </nav>
+    </section>
+  )}
+
   <!-- 联系我：页面最高优先级 -->
   <section class="widget" data-reveal>
     <div class="widget-head">
@@ -201,4 +245,57 @@ const lastActive = posts[0]?.data.published;
       </div>
     </div>
   </section>
+
+  <!-- 站点信息 -->
+  <section class="widget" data-reveal>
+    <div class="widget-head">
+      <div class="widget-head-left">
+        <span class="widget-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path>
+          </svg>
+        </span>
+        <h3 class="widget-title">站点信息</h3>
+      </div>
+      {version && <span class="widget-more mono">{version}</span>}
+    </div>
+    <div class="siteinfo-list">
+      <div class="siteinfo-row"><span>构建平台</span><b>Cloudflare Pages</b></div>
+      <div class="siteinfo-row"><span>生成引擎</span><b>Astro 7 · Pagefind</b></div>
+      <div class="siteinfo-row"><span>文章许可</span><b><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a></b></div>
+      <div class="siteinfo-row"><span>站点域名</span><b>domyself-blog.pages.dev</b></div>
+      <div class="siteinfo-row"><span>构建时间</span><b>{buildTime}</b></div>
+    </div>
+    <a class="random-btn" href={posts[0] ? `/posts/${posts[0].id}/` : '/'} data-random-posts={randomPosts}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M16 3h5v5"></path>
+        <path d="M4 20 21 3"></path>
+        <path d="M21 16v5h-5"></path>
+        <path d="m15 15 6 6"></path>
+        <path d="M4 4l5 5"></path>
+      </svg>
+      <span>随机看一篇</span>
+      <em>碰碰运气</em>
+    </a>
+  </section>
 </aside>
+
+<script is:inline>
+  (function () {
+    var btn = document.querySelector('[data-random-posts]');
+    if (!btn) return;
+    btn.addEventListener('click', function (e) {
+      try {
+        var list = JSON.parse(btn.getAttribute('data-random-posts') || '[]');
+        if (!list.length) return;
+        var cur = location.pathname;
+        var pool = list.length > 1 ? list.filter(function (u) { return u !== cur; }) : list;
+        var pick = pool[Math.floor(Math.random() * pool.length)];
+        if (!pick) return;
+        e.preventDefault();
+        location.href = pick;
+      } catch (err) {}
+    });
+  })();
+</script>

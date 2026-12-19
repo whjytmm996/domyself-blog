@@ -27,6 +27,22 @@ export function wordCount(body: string | undefined): number {
   return cjk + words;
 }
 
+/** 相关文章：共享标签每个 +2 分，同分类 +1 分，按得分与发布时间排序 */
+export function getRelatedPosts(current: Post, all: Post[], limit = 3): Post[] {
+  const tags = new Set(current.data.tags);
+  return all
+    .filter((p) => p.id !== current.id)
+    .map((p) => {
+      const shared = p.data.tags.filter((t) => tags.has(t)).length;
+      const score = shared * 2 + (p.data.category === current.data.category ? 1 : 0);
+      return { post: p, score };
+    })
+    .filter((s) => s.score > 0)
+    .sort((a, b) => b.score - a.score || b.post.data.published.valueOf() - a.post.data.published.valueOf())
+    .slice(0, limit)
+    .map((s) => s.post);
+}
+
 export function formatDate(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
