@@ -24,7 +24,9 @@ pnpm admin    # 本地可视化后台 → http://127.0.0.1:4319（端口可用 A
 
 ## 本地后台（admin）
 
-`pnpm admin` 启动仅监听 `127.0.0.1` 的本地后台（`scripts/admin.mjs` + `scripts/admin-ui.html`，零外部依赖）：
+`pnpm admin` 启动仅监听 `127.0.0.1` 的本地后台（`scripts/admin.mjs` + `scripts/admin-ui.html`，零外部依赖）。
+
+> **不想敲命令**：直接双击项目根目录的 `打开后台.bat`（桌面快捷方式「DoMyself 后台」同样效果）——会自动启动后台并打开浏览器 `http://127.0.0.1:4319`；已在运行则直接开浏览器。弹出的黑色窗口别关，关掉后台就停了。脚本依赖全局 pnpm：`npm install -g pnpm`。
 
 - **文章**：新建 / 编辑 / 删除 `src/content/posts/*.md`（标题、日期、分类、标签、摘要、封面、草稿/置顶、Markdown 正文）；编辑器内可上传正文图片并自动插入，「上传封面」可一键上传并填入封面路径（均可传到 `public/images/`）
 - **站点设置**：可视化改 `src/data/site.json`（站点名、站长、签名、简介、**头像**、TG / 微信 / 邮箱 / GitHub、开始计时时间、**下一站名称 / 日期**、版本号、近况、首页公告）；「换头像」选图后自动上传到 `public/images/avatar-<时间戳>.<ext>` 并保存 `avatar` 字段，全站（首页大头像、顶栏、侧边栏、关于页、文章版权卡）统一跟着变；保存时会校验头像路径（必须 `/images/` 下图片）与日期格式（`YYYY-MM-DD`）
