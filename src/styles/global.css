@@ -2395,6 +2395,59 @@ html.is-owner .owner-badge {
   overflow: hidden;
 }
 
+/* ---------- 文章评论区 ---------- */
+.post-comments {
+  margin: 0 26px 26px;
+  padding: 20px 18px 18px;
+  border-radius: 18px;
+  background: var(--glass-2);
+  border: 1px solid var(--glass-border);
+}
+
+.post-comments .gb-item {
+  background: var(--glass);
+}
+
+.post-comments .gb-form {
+  padding-bottom: 18px;
+  margin-bottom: 4px;
+  border-bottom: 1px dashed var(--line);
+}
+
+@media (max-width: 760px) {
+  .post-comments {
+    margin: 0 18px 20px;
+    padding: 16px 14px 14px;
+  }
+}
+
+/* ---------- 首页 Hero 近况 ---------- */
+.hero-now {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 6px 15px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.hero-now::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.22);
+}
+
 /* ---------- 侧边栏：站点信息 ---------- */
 .siteinfo-list {
   display: flex;

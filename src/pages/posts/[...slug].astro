@@ -2,6 +2,7 @@
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Sidebar from '../../components/Sidebar.astro';
+import Comments from '../../components/Comments.astro';
 import site from '../../data/site.json';
 import {
   getPublishedPosts,
@@ -164,6 +165,8 @@ const tgShare = `https://t.me/share/url?url=${encodeURIComponent(canonical)}&tex
             </div>
           </section>
         )}
+
+        <Comments postId={post.id} />
       </article>
 
       <Sidebar toc={toc} />

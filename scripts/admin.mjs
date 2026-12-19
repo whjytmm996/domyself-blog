@@ -18,7 +18,7 @@ const HOST = '127.0.0.1';
 
 const SLUG_SEG_RE = /^[\p{L}\p{N}][\p{L}\p{N}\-_ ]{0,60}$/u;
 const IMG_NAME_RE = /^[a-z0-9][a-z0-9._-]{0,80}$/i;
-const SITE_KEYS = ['name', 'owner', 'sign', 'bio', 'telegram', 'wechat', 'email', 'github', 'startDate', 'version', 'announcement'];
+const SITE_KEYS = ['name', 'owner', 'sign', 'bio', 'telegram', 'wechat', 'email', 'github', 'startDate', 'version', 'announcement', 'status'];
 
 function safePostPath(slug) {
   if (typeof slug !== 'string' || !slug || slug.length > 160) return null;
@@ -330,6 +330,47 @@ const server = http.createServer(async (req, res) => {
       const r = await d1Query(`DELETE FROM messages WHERE id = ${id}`);
       if (!r.ok) return json(res, 500, { error: r.error, log: r.log });
       return json(res, 200, { ok: true, id });
+    }
+
+    // 文章评论（D1 comments 表）
+    if (pathname === '/api/comments' && method === 'GET') {
+      const r = await d1Query(
+        'SELECT id, post, name, content, created_at FROM comments ORDER BY id DESC LIMIT 200'
+      );
+      if (!r.ok) return json(res, 500, { error: r.error, log: r.log });
+      return json(res, 200, {
+        ok: true,
+        comments: r.results.map((c) => ({
+          id: c.id,
+          post: c.post,
+          name: c.name,
+          content: c.content,
+          created_at: c.created_at,
+        })),
+      });
+    }
+
+    const cmMatch = pathname.match(/^\/api\/comments\/(\d+)$/);
+    if (cmMatch && method === 'DELETE') {
+      const id = Number(cmMatch[1]);
+      const r = await d1Query(`DELETE FROM comments WHERE id = ${id}`);
+      if (!r.ok) return json(res, 500, { error: r.error, log: r.log });
+      return json(res, 200, { ok: true, id });
+    }
+
+    // 访问统计（只读）：counters 表 + visitors 去重数
+    if (pathname === '/api/stats' && method === 'GET') {
+      const [c1, c2] = await Promise.all([
+        d1Query('SELECT key, count FROM counters ORDER BY count DESC'),
+        d1Query('SELECT COUNT(*) AS c FROM visitors'),
+      ]);
+      if (!c1.ok) return json(res, 500, { error: c1.error, log: c1.log });
+      return json(res, 200, {
+        ok: true,
+        counters: c1.results,
+        visitors: c2.ok && c2.results[0] ? Number(c2.results[0].c) || 0 : null,
+        at: new Date().toISOString(),
+      });
     }
 
     const postMatch = pathname.match(/^\/api\/post\/(.+)$/);

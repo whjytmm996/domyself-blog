@@ -7,7 +7,7 @@ import site from '../data/site.json';
   <header class="page-hero">
     <span class="page-kicker">GUESTBOOK · 留言板</span>
     <h1 class="page-title"><span class="grad">留下你的脚印</span></h1>
-    <p class="page-desc">路过就是缘分。说点什么、提个建议，或者只是打个招呼，我都会看到。</p>
+    <p class="page-desc">路过就是缘分。想吐槽、提建议、或者单纯打个招呼，我都看得到。</p>
   </header>
 
   <div class="guestbook page-body">
@@ -25,16 +25,16 @@ import site from '../data/site.json';
       <div class="gb-guide" aria-label="留言须知">
         <p class="gb-guide-title">留言须知</p>
         <ul>
-          <li>保持友善与尊重，对事不对人；广告、引流和人身攻击会被清理。</li>
-          <li>留言内容公开展示，请勿填写手机号、住址等个人隐私信息。</li>
-          <li>昵称 1–20 字，正文 2–300 字；提交即表示同意本站展示该留言。</li>
+          <li>好好说话就行，广告、引流、人身攻击我看到会删。</li>
+          <li>留言是公开的，手机号、住址这些别往这写。</li>
+          <li>昵称 1–20 字，内容 2–300 字。发出来就是同意展示啦。</li>
         </ul>
       </div>
 
       <form id="gb-form" class="gb-form" novalidate autocomplete="off">
         <div class="gb-field">
           <label for="gb-name">昵称 <span class="gb-req">*</span></label>
-          <input id="gb-name" name="name" type="text" maxlength="20" placeholder="怎么称呼你？（最多 20 字）" required aria-describedby="gb-name-err" />
+          <input id="gb-name" name="name" type="text" maxlength="20" placeholder="怎么称呼你" required aria-describedby="gb-name-err" />
           <p class="gb-err" id="gb-name-err" role="alert"></p>
         </div>
 
@@ -43,7 +43,7 @@ import site from '../data/site.json';
             <label for="gb-content">留言内容 <span class="gb-req">*</span></label>
             <span class="gb-counter mono" id="gb-counter" aria-live="polite">0 / 300</span>
           </div>
-          <textarea id="gb-content" name="content" rows="4" maxlength="300" placeholder="想说的话写在这里…（2–300 字）" required aria-describedby="gb-content-err"></textarea>
+          <textarea id="gb-content" name="content" rows="4" maxlength="300" placeholder="想说什么写这儿，别太客气（2–300 字）" required aria-describedby="gb-content-err"></textarea>
           <p class="gb-err" id="gb-content-err" role="alert"></p>
         </div>
 
@@ -58,7 +58,7 @@ import site from '../data/site.json';
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"></path><path d="M22 2 15 22l-4-9-9-4 20-7Z"></path></svg>
             <span>发布留言</span>
           </button>
-          <p class="gb-note">留言会立即公开，请不要填写手机号等隐私信息。</p>
+          <p class="gb-note">发出去就公开了，别写手机号这类隐私。</p>
         </div>
         <p class="gb-status" id="gb-status" role="status" aria-live="polite"></p>
       </form>
@@ -206,10 +206,10 @@ import site from '../data/site.json';
         icon.textContent = '✉️';
         var t1 = document.createElement('p');
         t1.className = 'gb-empty-title';
-        t1.textContent = '还没有留言，来抢个沙发吧。';
+        t1.textContent = '还没人留言，沙发空着。';
         var t2 = document.createElement('p');
         t2.className = 'gb-empty-sub';
-        t2.textContent = '写下第一条留言，让这里热闹起来。';
+        t2.textContent = '随便说一句，别让它太冷清。';
         empty.appendChild(icon);
         empty.appendChild(t1);
         empty.appendChild(t2);
@@ -252,7 +252,7 @@ import site from '../data/site.json';
       var ok = true;
       var nLen = charLen(name);
       var cLen = charLen(content);
-      if (nLen < 1) { setText(nameErrEl, '请填写昵称'); nameEl.classList.add('is-invalid'); nameEl.focus(); ok = false; }
+      if (nLen < 1) { setText(nameErrEl, '昵称还没填'); nameEl.classList.add('is-invalid'); nameEl.focus(); ok = false; }
       else if (nLen > NAME_MAX) { setText(nameErrEl, '昵称最多 ' + NAME_MAX + ' 个字'); nameEl.classList.add('is-invalid'); nameEl.focus(); ok = false; }
       else if (!/[\p{L}\p{N}]/u.test(name)) { setText(nameErrEl, '昵称需要包含文字或数字'); nameEl.classList.add('is-invalid'); nameEl.focus(); ok = false; }
       if (ok) {
@@ -309,8 +309,8 @@ import site from '../data/site.json';
         try { localStorage.setItem('ds_gb_name', payload.name); } catch (e2) {}
         contentEl.value = '';
         updateCounter();
-        showStatus('留言已发布，谢谢你的脚印 ✨', 'ok');
-        if (window.showToast) window.showToast('留言发布成功');
+        showStatus('留好了，谢谢捧场。', 'ok');
+        if (window.showToast) window.showToast('留言发出去了');
       } catch (err) {
         showStatus(err.message || '提交失败，请稍后再试', 'bad');
       } finally {

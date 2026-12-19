@@ -2,12 +2,13 @@
   "name": "DoMyself",
   "owner": "Bob",
   "sign": "物物而不物于物，念念而不念于念。",
-  "bio": "记录代码、运维与生活的自留地 · 想找我？下面任意一个都能联系到我。",
+  "bio": "白天搞通信出海，晚上写代码、搭小站，偶尔记点生活。",
   "telegram": "Nice_598",
   "wechat": "nice598_",
   "email": "whjytmm99@gmail.com",
   "github": "whjytmm996",
   "startDate": "2026-12-16T00:00:00+08:00",
-  "version": "v1.7.0",
-  "announcement": "欢迎来到 DoMyself，这里记录代码、运维与生活。想交流、合作或只是打个招呼，首页头像下方任意方式都能找到我。"
+  "version": "v1.8.0",
+  "status": "最近在给小站加功能，顺便琢磨怎么让它少点机器味。",
+  "announcement": "小站还在慢慢添东西，哪里看着别扭、或者想聊两句，头像下面随便哪个方式都能找到我。"
 }

@@ -10,7 +10,7 @@ interface Props {
   active?: 'home' | 'archive' | 'about' | 'taxonomy' | 'tech' | 'guestbook' | 'projects';
 }
 
-const { title, description = '物物而不物于物，念念而不念于念。这里是 DoMyself 的小站。', active } = Astro.props;
+const { title, description = `${site.sign} DoMyself 是 ${site.owner} 的自留地，写点代码、运维和生活。`, active } = Astro.props;
 const siteName = site.name;
 const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代码、运维与生活`;
 ---
@@ -568,12 +568,12 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
         var quotes = [
           { t: '物物而不物于物，念念而不念于念。', s: '《庄子 · 外篇》' },
           { t: '不患人之不己知，患不知人也。', s: '《论语》' },
-          { t: '凡心所向，素履以往；生如逆旅，一苇以航。', s: '七堇年' },
-          { t: '慢慢来，比较快。', s: '佚名' },
-          { t: '星光不问赶路人，时光不负有心人。', s: '佚名' },
-          { t: '我们一路奋战，不是为了改变世界，而是为了不让世界改变我们。', s: '《熔炉》' },
           { t: '山不让尘，川不辞盈。', s: '张华' },
-          { t: '且将新火试新茶，诗酒趁年华。', s: '苏轼' }
+          { t: '且将新火试新茶，诗酒趁年华。', s: '苏轼' },
+          { t: '慢慢来，比较快。', s: '佚名' },
+          { t: '知止而后有定，定而后能静。', s: '《大学》' },
+          { t: '此心安处是吾乡。', s: '苏轼' },
+          { t: '尽人事，听天命。', s: '《镜花缘》' }
         ];
         var now = new Date();
         var start = new Date(now.getFullYear(), 0, 0);
@@ -708,7 +708,7 @@ const fullTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录代�
           var label = document.getElementById('rain-btn-label');
           if (label) label.textContent = playing ? '暂停雨声' : '播放雨声';
           var st = document.getElementById('rain-status');
-          if (st) st.textContent = playing ? '正在下雨 · 轻点暂停' : 'Web Audio 实时合成 · 0 流量';
+          if (st) st.textContent = playing ? '正在下雨，轻轻点一下停' : '自己合成的雨，不耗流量';
         }
         window.toggleRain = function () {
           if (!build()) {

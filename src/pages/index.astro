@@ -8,6 +8,7 @@ import site from '../data/site.json';
 const posts = await getPublishedPosts();
 const latest = posts.slice(0, 6);
 const announcement = String((site as { announcement?: string }).announcement ?? '').trim();
+const status = String((site as { status?: string }).status ?? '').trim();
 ---
 
 <BaseLayout active="home">
@@ -17,7 +18,7 @@ const announcement = String((site as { announcement?: string }).announcement ?? 
     <div class="hero-inner">
       <div class="welcome">
         <span class="wave" aria-hidden="true">👋</span>
-        <span><span data-greet>你好</span>，欢迎来到 {site.name} 的小站！</span>
+        <span><span data-greet>你好</span>，欢迎来 {site.name} 坐坐。</span>
       </div>
 
       <div class="hero-avatar-wrap">
@@ -28,6 +29,7 @@ const announcement = String((site as { announcement?: string }).announcement ?? 
       <h1 class="hero-name">{site.name}</h1>
       <p class="hero-sign">{site.sign}</p>
       <p class="hero-bio">{site.bio}</p>
+      {status && <p class="hero-now">{status}</p>}
 
       <!-- 联系方式：页面第一优先级 -->
       <div class="hero-contacts" aria-label="联系方式">
@@ -70,7 +72,7 @@ const announcement = String((site as { announcement?: string }).announcement ?? 
         </a>
       </div>
 
-      <p class="hero-fx-hint"><span class="fx-dot" aria-hidden="true"></span>轻点雨夜背景唤起闪电 · 移动光标拨动雨幕</p>
+      <p class="hero-fx-hint"><span class="fx-dot" aria-hidden="true"></span>点一下雨夜会打雷，鼠标划过雨会跟着偏。</p>
     </div>
 
     <a class="scroll-hint" href="#home-main" aria-label="向下滚动">
