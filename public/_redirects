@@ -1,4 +1,9 @@
-# DoMyself · Cloudflare Pages 重定向（v2.9.3 分类体系 5 类：旧分类名 → 新分类）
-# 路径按浏览器实际请求的百分号编码书写；另有静态跳转页兜底，见 src/pages/categories/[category].astro
+# DoMyself · Cloudflare Pages 重定向
+# 路径按浏览器实际请求的百分号编码书写；另有静态跳转页兜底
+# v2.9.3：分类体系 5 类：旧分类名 → 新分类
 /categories/%E6%9B%B4%E6%96%B0%E6%97%A5%E5%BF%97/ /categories/%E7%AB%99%E7%82%B9%E6%97%A5%E5%BF%97/ 301
 /categories/%E6%B5%B7%E5%A4%96%E4%B8%9A%E5%8A%A1/ /categories/%E9%80%9A%E4%BF%A1%E5%87%BA%E6%B5%B7/ 301
+# v2.9.4：站点日志列表 /tech/ → /logs/；日志文章 /posts/tech/* → /posts/logs/*
+/tech /logs/ 301
+/tech/ /logs/ 301
+/posts/tech/* /posts/logs/:splat 301

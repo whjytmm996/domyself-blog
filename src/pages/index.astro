@@ -13,10 +13,13 @@ const posts = await getPublishedPosts();
 const stats = getSiteStats(posts);
 const feedPosts = getFeedPosts(posts);
 const feedByDate = sortByDateDesc(feedPosts.length ? feedPosts : posts);
+// v2.9.4：精选（置顶）与「最近文章」不重复；「最近文章」只列非置顶
 const featured = feedByDate.filter((p) => p.data.pinned);
-const latest = feedByDate.slice(0, 6);
+const latest = feedByDate.filter((p) => !p.data.pinned).slice(0, 6);
 const latestLogs = sortByDateDesc(posts.filter((p) => isLogCategory(p.data.category))).slice(0, 3);
-const startCats = getCategoryStats(posts).filter((c) => !c.log);
+// v2.9.4：0 篇的分类不在首页「从这里开始」占格子（点进去是空页，等有内容再自动出现）
+const startCats = getCategoryStats(posts).filter((c) => !c.log && c.count > 0);
+const logCount = posts.length - feedPosts.length;
 const topPost = feedByDate[0] ?? posts[0];
 const lastUpdated = stats.lastUpdated ? formatDate(stats.lastUpdated) : '';
 const announcement = String((site as { announcement?: string }).announcement ?? '').trim();
@@ -106,7 +109,7 @@ const hasHeroVideo = Boolean(
       </div>
 
       <p class="hero-stats">
-        <span><b>{stats.postCount}</b> 篇</span>
+        <span><b>{stats.postCount}</b> 篇<span class="hero-stats-note">含 {logCount} 条日志</span></span>
         <span class="hero-stats-dot" aria-hidden="true">·</span>
         <span><b>{stats.categoryCount}</b> 个分类</span>
         <span class="hero-stats-dot" aria-hidden="true">·</span>
@@ -198,13 +201,10 @@ const hasHeroVideo = Boolean(
     <div class="layout">
       <div class="main-col">
         {announcement && (
-          <section class="panel announce" data-reveal aria-label="站点公告">
+          <section class="panel announce announce--strip" data-reveal aria-label="站点公告">
             <span class="announce-icon" aria-hidden="true">📢</span>
-            <div class="announce-body">
-              <b>你好，欢迎来到 {site.name}</b>
-              <p>{announcement}</p>
-              <p class="announce-visit" data-welcome-sub>很高兴遇见你。</p>
-            </div>
+            <p class="announce-strip-text">{announcement}</p>
+            <p class="announce-visit" data-welcome-sub>很高兴遇见你。</p>
           </section>
         )}
 
@@ -278,7 +278,7 @@ const hasHeroVideo = Boolean(
                   </li>
                 ))}
               </ul>
-              <a class="sec-link home-logs-more" href="/tech/">全部日志 →</a>
+              <a class="sec-link home-logs-more" href="/logs/">全部日志 →</a>
             </div>
           )}
         </section>
@@ -303,7 +303,7 @@ const hasHeroVideo = Boolean(
               <b>文章归档</b>
               <span>按年份浏览全部文章</span>
             </a>
-            <a class="explore-tile" href="/tech/">
+            <a class="explore-tile" href="/logs/">
               <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"></path></svg></i>
               <b>站点日志</b>
               <span>改版与修复 · 按时间 / 类型</span>

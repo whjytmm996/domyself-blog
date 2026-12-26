@@ -1,6 +1,7 @@
-// 命令面板：Ctrl/⌘+K 打开，支持导航命令 + Pagefind 全文搜索
-// v2.9.1：默认态展示最近文章 + 热门标签；无结果给兜底入口；结果带分类、日期与命中片段
+// 命令面板：Ctrl/⌘+K 打开，支持导航命令 + 站内全文搜索
+// v2.9.4：搜索改用构建期生成的 /search-index.json —— 中文整词匹配、搜不到就是搜不到、按时间倒序、摘要干净、不闪“无匹配”
 import site from '../data/site.json';
+import { loadSearchIndex, searchDocs, escapeHtml } from './search-core';
 
 type Cmd = { label: string; hint: string; href?: string; action?: () => void; excerpt?: string };
 
@@ -31,8 +32,8 @@ const trigger = document.getElementById('cmdk-open');
 if (overlay && input && listEl) {
   let items: Cmd[] = [];
   let active = 0;
-  let pagefind: any = null;
   let seq = 0;
+  let loading = false;
 
   const searchData = readSearchData();
   const recentItems: Cmd[] = searchData.recent.map((r) => ({ label: r.t, hint: `${r.c} · ${r.d}`, href: r.u }));
@@ -58,7 +59,7 @@ if (overlay && input && listEl) {
     { label: '首页', hint: '/', href: '/' },
     { label: '文章归档', hint: '/archive/', href: '/archive/' },
     { label: '作品集 · 项目截图', hint: '/projects/', href: '/projects/' },
-    { label: '站点日志', hint: '/tech/', href: '/tech/' },
+    { label: '站点日志', hint: '/logs/', href: '/logs/' },
     { label: '留言板', hint: '/guestbook/', href: '/guestbook/' },
     { label: '标签', hint: '/tags/', href: '/tags/' },
     { label: '联系方式', hint: '/about/#contact', href: '/about/#contact' },
@@ -75,26 +76,11 @@ if (overlay && input && listEl) {
   // 默认态：最近文章 + 热门标签（不再是一进来就一列命令）
   const defaultItems: Cmd[] = [...recentItems, ...tagItems];
 
-  async function loadPagefind() {
-    if (pagefind) return pagefind;
-    try {
-      // pagefind.js 由构建期生成，路径固定；Vite 忽略此动态导入
-      pagefind = await import(/* @vite-ignore */ '/pagefind/pagefind.js');
-      await pagefind.options?.({});
-      await pagefind.init?.();
-    } catch {
-      pagefind = null;
-    }
-    return pagefind;
-  }
-
-  function escapeHtml(s: string) {
-    return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
-  }
-
   function render() {
     if (!items.length) {
-      listEl!.innerHTML = '<li class="cmdk-empty mono">// 无匹配结果</li>';
+      listEl!.innerHTML = loading
+        ? '<li class="cmdk-empty mono">// 搜索中…</li>'
+        : '<li class="cmdk-empty mono">// 无匹配结果</li>';
       return;
     }
     listEl!.innerHTML = items
@@ -128,7 +114,9 @@ if (overlay && input && listEl) {
 
   async function update(query: string) {
     const q = query.trim();
+    const mySeq = ++seq;
     active = 0;
+    loading = false;
     if (!q) {
       items = defaultItems.length ? defaultItems : commands;
       render();
@@ -136,35 +124,36 @@ if (overlay && input && listEl) {
       return;
     }
     const lower = q.toLowerCase();
-    const cmdHits = commands.filter((c) => c.label.toLowerCase().includes(lower));
-    // 本地命令直接命中时排在前面
+    const cmdHits = commands.filter((c) => c.label.toLowerCase().includes(lower) || c.hint.toLowerCase().includes(lower));
     items = [...cmdHits];
-    render();
+    // 有本地命令就先显示命令；没有就先清空，等索引结果回来再出——
+    // 超过 90ms 还没回来才显示“搜索中…”，绝不闪一下“无匹配结果”
+    if (items.length) render();
+    else listEl!.innerHTML = '';
+    const loadingTimer = window.setTimeout(() => {
+      if (mySeq !== seq || items.length) return;
+      loading = true;
+      render();
+    }, 90);
 
-    const mySeq = ++seq;
-    const pf = await loadPagefind();
+    const docs = await loadSearchIndex();
+    window.clearTimeout(loadingTimer);
     if (mySeq !== seq) return;
-    if (!pf) {
-      items = [...cmdHits, ...fallbackItems(q)];
+    loading = false;
+    if (!docs) {
+      items = [...cmdHits, { label: '搜索索引没加载出来', hint: '去归档看看 →', href: '/archive/' }];
       render();
       return;
     }
-    try {
-      const res = await pf.search(q);
-      const data = await Promise.all(res.results.slice(0, 8).map((r: any) => r.data()));
-      if (mySeq !== seq) return;
-      const hits: Cmd[] = data.map((d: any) => {
-        const cat = d.meta?.category || (Array.isArray(d.filters?.category) ? d.filters.category[0] : '') || '';
-        const date = d.meta?.date || '';
-        const hint = [cat, date].filter(Boolean).join(' · ') || d.url;
-        return { label: d.meta?.title || d.url, hint, href: d.url, excerpt: d.excerpt || '' };
-      });
-      items = hits.length ? [...cmdHits, ...hits] : [...cmdHits, ...fallbackItems(q)];
-      render();
-    } catch {
-      items = [...cmdHits, ...fallbackItems(q)];
-      render();
-    }
+    const hits: Cmd[] = searchDocs(docs, q, 8).map((h) => ({
+      label: h.t,
+      hint: [h.c, h.dt].filter(Boolean).join(' · ') || h.u,
+      href: h.u,
+      excerpt: h.excerptHtml,
+    }));
+    items = [...cmdHits, ...hits];
+    if (!items.length) items = fallbackItems(q);
+    render();
   }
 
   function open() {
@@ -172,6 +161,7 @@ if (overlay && input && listEl) {
     document.documentElement.classList.add('cmdk-open');
     input!.value = '';
     active = 0;
+    loading = false;
     items = defaultItems.length ? defaultItems : commands;
     render();
     listEl!.scrollTop = 0;
@@ -231,6 +221,6 @@ if (overlay && input && listEl) {
     }
   });
 
-  // 预热索引，首次打开无等待
-  loadPagefind();
+  // 预热索引（约几十 KB），首次打开输入即出结果
+  loadSearchIndex();
 }

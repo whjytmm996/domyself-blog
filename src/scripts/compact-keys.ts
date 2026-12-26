@@ -29,11 +29,18 @@ export function bindRowKeys(root: Document | HTMLElement = document): void {
         if (ok) shown++;
       });
       groups.forEach((g) => {
-        g.hidden = !g.querySelector('.arc-row:not([hidden])');
+        const visible = g.querySelectorAll('.arc-row:not([hidden])').length;
+        g.hidden = visible === 0;
+        // v2.9.4：年份标题旁的篇数跟着筛选结果一起变，不再一直显示总数
+        const yc = g.querySelector<HTMLElement>('.year-count');
+        if (yc) yc.textContent = `${visible} 篇`;
       });
       if (countEl && countEl.firstChild) {
         countEl.firstChild.nodeValue = val === 'all' ? `共 ${rows.length} 篇 · ` : `${val} · ${shown} 篇 · `;
       }
+      // v2.9.4：页面顶部「共 N 篇」也跟着筛选结果更新
+      const totalEl = root.querySelector<HTMLElement>('[data-arc-total]');
+      if (totalEl) totalEl.textContent = String(shown);
       i = -1;
       paint();
     });

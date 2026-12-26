@@ -845,10 +845,10 @@ function renderPublishResult(check, res) {
   }
   if (!check) { box.style.display = 'none'; return; }
   const ok = (b) => b ? '✓' : '✗';
-  box.className = 'result-card' + (check.htmlOk && check.titleInHtml && check.pagefindOk ? '' : ' bad');
+  box.className = 'result-card' + (check.htmlOk && check.titleInHtml && check.searchIndexOk ? '' : ' bad');
   box.innerHTML = `<b>发布后自检 · 《${esc(check.title)}》</b>
     <div>线上链接：<a href="${esc(check.url)}" target="_blank" rel="noopener">${esc(check.url)}</a></div>
-    <div>${ok(check.htmlOk)} 页面已生成　${ok(check.titleInHtml)} 标题在 HTML 里　${ok(check.pagefindOk)} Pagefind 已重建（${check.fragments} 个片段）</div>
+    <div>${ok(check.htmlOk)} 页面已生成　${ok(check.titleInHtml)} 标题在 HTML 里　${ok(check.searchIndexOk)} 搜索索引已重建（${check.indexedDocs} 篇）</div>
     <div>RSS：${esc(check.rss)}</div>
     <div class="muted" style="margin-top:4px;">这是本地构建的自检；线上 CDN 生效可能还要等半分钟到几分钟，打开链接看到旧内容属于缓存。</div>`;
   box.style.display = '';

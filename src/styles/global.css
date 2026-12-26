@@ -6712,3 +6712,213 @@ body:has(.archive-panel) .page-hero {
   font-style: normal;
   vertical-align: middle;
 }
+
+/* ============================================================
+   v2.9.4 · 搜索、公告条收窄、置顶徽标、分享、统计口径
+   ============================================================ */
+
+/* 命令面板：搜索中 / 无结果的占位行 */
+.cmdk-empty {
+  padding: 14px 4px;
+}
+
+/* /search/ 页：自建搜索（不再用 Pagefind 自带 UI） */
+.sp-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sp-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--glass-2);
+}
+
+.sp-input-row > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+.sp-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.sp-input::placeholder {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.sp-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.sp-clear {
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.sp-clear:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.sp-clear[hidden] {
+  display: none;
+}
+
+.sp-meta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.sp-results {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sp-results:empty {
+  display: none;
+}
+
+.sp-result + .sp-result {
+  border-top: 1px dashed var(--line);
+}
+
+.sp-result-link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 8px;
+  border-radius: 12px;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.sp-result-link:hover {
+  background: var(--glass-2);
+}
+
+.sp-result-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.sp-result-meta {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.sp-result-excerpt {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-2);
+  word-break: break-word;
+}
+
+.sp-results mark {
+  background: rgba(124, 108, 255, 0.22);
+  color: inherit;
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
+[data-theme='dark'] .sp-results mark {
+  background: rgba(124, 108, 255, 0.38);
+  color: #fff;
+}
+
+/* 首页公告条：收成一条细横条，不再像第二张欢迎卡 */
+.announce--strip {
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+}
+
+.announce--strip .announce-icon {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.announce-strip-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.announce--strip .announce-visit {
+  margin: 0 !important;
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .announce--strip {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .announce--strip .announce-visit {
+    width: 100%;
+    padding-left: 25px;
+  }
+}
+
+/* 统计口径小注 */
+.hero-stats-note {
+  margin-left: 4px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.footer-stats-note {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* 置顶徽标：封面角标之外，元信息里也明示一枚 */
+.pin-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: var(--grad);
+}

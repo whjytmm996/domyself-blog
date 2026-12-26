@@ -2,46 +2,113 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="搜索" description="DoMyself 站内全文搜索，基于 Pagefind 静态索引。">
+<BaseLayout title="搜索" description="DoMyself 站内全文搜索：中文整词匹配，按时间倒序，也能随时按 Ctrl + K 唤起命令面板。">
   <header class="page-hero">
     <span class="page-kicker">SEARCH · 全文搜索</span>
     <h1 class="page-title"><span class="grad">全站搜索</span></h1>
-    <p class="page-desc">Pagefind 静态全文索引，无需后端，秒出结果。也可以随时按 <kbd>Ctrl</kbd> + <kbd>K</kbd> 唤起命令面板。</p>
+    <p class="page-desc">搜标题、正文和标签；几个词用空格隔开，中文按完整词匹配。也可以随时按 <kbd>Ctrl</kbd> + <kbd>K</kbd> 唤起命令面板。</p>
   </header>
 
   <div class="narrow page-body">
     <div class="panel search-panel" data-reveal>
-      <div id="search" class="search-box"></div>
-      <p class="empty" id="search-fallback" hidden>搜索索引只在 pnpm build 之后生成，请使用构建产物或线上站点。</p>
+      <div class="sp-box">
+        <div class="sp-input-row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <input id="sp-input" class="sp-input" type="search" placeholder="搜索文章…" autocomplete="off" spellcheck="false" aria-label="搜索文章" />
+          <button class="sp-clear" id="sp-clear" type="button" hidden>清空</button>
+        </div>
+        <p class="sp-meta mono" id="sp-meta">搜不到就是真没有，不会硬凑结果。</p>
+      </div>
+      <ul class="sp-results" id="sp-results"></ul>
     </div>
   </div>
 </BaseLayout>
 
-<link rel="stylesheet" href="/pagefind/pagefind-ui.css" />
-<script is:inline src="/pagefind/pagefind-ui.js"></script>
-<script is:inline>
-  window.addEventListener('DOMContentLoaded', function () {
-    var box = document.getElementById('search');
-    var fallback = document.getElementById('search-fallback');
-    if (window.PagefindUI) {
-      new window.PagefindUI({
-        element: '#search',
-        showSubResults: true,
-        showImages: false,
-        resetStyles: false,
-        translations: {
-          placeholder: '搜索文章…',
-          clear_search: '清空',
-          load_more: '加载更多结果',
-          search_label: '搜索本站',
-          filters_label: '筛选',
-          zero_matches: '没有找到相关内容',
-          loading: '加载中…',
-        },
-      });
-    } else {
-      box.hidden = true;
-      fallback.hidden = false;
+<script>
+  // v2.9.4：不再用 Pagefind 自带 UI（中文拆字误报、搜不存在的词也出结果），改走站内轻量索引
+  import { loadSearchIndex, searchDocs, highlightText, queryTerms, escapeHtml } from '../scripts/search-core';
+
+  const input = document.getElementById('sp-input') as HTMLInputElement | null;
+  const clearBtn = document.getElementById('sp-clear') as HTMLButtonElement | null;
+  const meta = document.getElementById('sp-meta');
+  const list = document.getElementById('sp-results');
+  let seq = 0;
+
+  function setMeta(text: string) {
+    if (meta) meta.textContent = text;
+  }
+
+  async function run(raw: string) {
+    const q = raw.trim();
+    const mySeq = ++seq;
+    if (clearBtn) clearBtn.hidden = !q;
+    if (!q) {
+      if (list) list.innerHTML = '';
+      setMeta('搜不到就是真没有，不会硬凑结果。');
+      return;
+    }
+    setMeta('搜索中…');
+    const docs = await loadSearchIndex();
+    if (mySeq !== seq || !list) return;
+    if (!docs) {
+      list.innerHTML = '';
+      setMeta('搜索索引没加载出来，刷新一下再试。');
+      return;
+    }
+    const terms = queryTerms(q);
+    const hits = searchDocs(docs, q, 30);
+    if (!hits.length) {
+      list.innerHTML = '';
+      setMeta(`没有找到和「${q}」相关的文章。换个短一点的词，或去归档翻翻。`);
+      return;
+    }
+    setMeta(`找到 ${hits.length} 篇 · 按发布时间从新到旧`);
+    list.innerHTML = hits
+      .map(
+        (h) => `<li class="sp-result">
+          <a class="sp-result-link" href="${escapeHtml(h.u)}">
+            <span class="sp-result-title">${highlightText(h.t, terms)}</span>
+            <span class="sp-result-meta mono">${escapeHtml([h.c, h.dt].filter(Boolean).join(' · '))}</span>
+            ${h.excerptHtml ? `<span class="sp-result-excerpt">${h.excerptHtml}</span>` : ''}
+          </a>
+        </li>`
+      )
+      .join('');
+  }
+
+  let timer = 0;
+  input?.addEventListener('input', () => {
+    const v = input.value;
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      try {
+        const url = new URL(location.href);
+        if (v.trim()) url.searchParams.set('q', v.trim());
+        else url.searchParams.delete('q');
+        history.replaceState(null, '', url.pathname + (url.search || ''));
+      } catch {}
+      run(v);
+    }, 90);
+  });
+  input?.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      input.value = '';
+      run('');
     }
   });
+  clearBtn?.addEventListener('click', () => {
+    if (!input) return;
+    input.value = '';
+    input.focus();
+    run('');
+  });
+
+  // 支持 ?q= 直达
+  try {
+    const q0 = new URLSearchParams(location.search).get('q') || '';
+    if (q0 && input) {
+      input.value = q0;
+      run(q0);
+    }
+  } catch {}
 </script>

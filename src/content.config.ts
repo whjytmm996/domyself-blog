@@ -5,12 +5,13 @@ const posts = defineCollection({
   loader: glob({
     pattern: '**/*.md',
     base: './src/content/posts',
-    // 「站点日志」文件夹的日志映射为 /posts/tech/... 的干净 URL（兼容旧的「更新日志」「技术博客」目录名）
+    // 「站点日志」文件夹的日志映射为 /posts/logs/... 的干净 URL（兼容旧的「更新日志」「技术博客」目录名）
+    // v2.9.4：旧前缀是 /posts/tech/，和「技术笔记」容易混，改成 /posts/logs/，旧地址由 _redirects 301
     // v2.4.0 起保留中文等 Unicode 文字：以前中文文件名会被压成一个「-」（如 海外业务.md → /posts/-/）
     generateId: ({ entry }) =>
       entry
         .replace(/\.md$/, '')
-        .replace(/^(站点日志|更新日志|技术博客)\//, 'tech/')
+        .replace(/^(站点日志|更新日志|技术博客)\//, 'logs/')
         .replace(/[^\p{L}\p{N}_/-]+/gu, '-')
         .replace(/-{2,}/g, '-')
         .replace(/^-+|-+$/g, ''),

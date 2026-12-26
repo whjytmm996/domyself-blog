@@ -26,7 +26,7 @@ const DEFAULT_TAXONOMY = {
     { name: '项目作品', desc: '自己做的小工具和作品。' },
     { name: '通信出海', desc: '国际语音、国际短信出海的一线记录与复盘。' },
     { name: '生活随笔', desc: '日常、情绪、路上的零碎。' },
-    { name: '站点日志', desc: '这座小站每次改版与修复的记录，会出现在 /tech/ 时间线里。', log: true },
+    { name: '站点日志', desc: '这座小站每次改版与修复的记录，会出现在 /logs/ 时间线里。', log: true },
   ],
   changeTypes: ['功能更新', 'Bug 修复', '体验优化', '站点初始化'],
   tagGroups: [
@@ -101,7 +101,7 @@ function slugifyTitle(title) {
 function slugToUrl(slug) {
   const id = String(slug)
     .replace(/\.md$/, '')
-    .replace(/^(站点日志|更新日志|技术博客)\//, 'tech/')
+    .replace(/^(站点日志|更新日志|技术博客)\//, 'logs/')
     .replace(/[^\p{L}\p{N}_/-]+/gu, '-')
     .replace(/-{2,}/g, '-')
     .replace(/^\/+|\/+$/g, '');
@@ -503,7 +503,7 @@ async function selfCheckLatest() {
   const posts = (await listPosts()).filter((p) => !p.draft).sort((a, b) => String(b.published).localeCompare(String(a.published)));
   const latest = posts[0];
   if (!latest) return null;
-  const urlPath = slugToUrl(latest.slug); // 如 /posts/xxx/ 或 /posts/tech/v2-9-3-xxx/
+  const urlPath = slugToUrl(latest.slug); // 如 /posts/xxx/ 或 /posts/logs/v2-9-3-xxx/
   const htmlPath = path.join(ROOT, 'dist', urlPath.replace(/^\/|\/$/g, ''), 'index.html');
   const htmlOk = existsSync(htmlPath);
   let titleInHtml = false;
@@ -511,16 +511,14 @@ async function selfCheckLatest() {
     const html = await fs.readFile(htmlPath, 'utf8');
     titleInHtml = html.includes(latest.title.replace(/"/g, '&quot;')) || html.includes(latest.title);
   }
-  const pfDir = path.join(ROOT, 'dist', 'pagefind');
-  const pagefindOk = existsSync(path.join(pfDir, 'pagefind.js'));
-  let fragments = 0;
-  const fragDir = path.join(pfDir, 'fragment');
-  if (existsSync(fragDir)) {
+  // v2.9.4：搜索改用构建期生成的 /search-index.json（Pagefind 不再参与站内搜索）
+  const indexPath = path.join(ROOT, 'dist', 'search-index.json');
+  const searchIndexOk = existsSync(indexPath);
+  let indexedDocs = 0;
+  if (searchIndexOk) {
     try {
-      for (const lang of await fs.readdir(fragDir)) {
-        const sub = path.join(fragDir, lang);
-        if ((await fs.stat(sub)).isDirectory()) fragments += (await fs.readdir(sub)).length;
-      }
+      const idx = JSON.parse(await fs.readFile(indexPath, 'utf8'));
+      indexedDocs = Array.isArray(idx) ? idx.length : 0;
     } catch {}
   }
   const tax = await readTaxonomy();
@@ -535,9 +533,9 @@ async function selfCheckLatest() {
     url: 'https://domyself-blog.pages.dev' + urlPath,
     htmlOk,
     titleInHtml,
-    pagefindOk,
-    fragments,
-    rss: isLog ? '站点日志不进主 RSS，只在 /tech/ 时间线里' : inRss ? '已收录进 /rss.xml' : '没在 /rss.xml 里找到（留意一下）',
+    searchIndexOk,
+    indexedDocs,
+    rss: isLog ? '站点日志不进主 RSS，只在 /logs/ 时间线里' : inRss ? '已收录进 /rss.xml' : '没在 /rss.xml 里找到（留意一下）',
   };
 }
 
@@ -691,10 +689,10 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, taxonomy: tax });
     }
 
-    // 删除没人用的类型（「站点日志」有 /tech/ 页面依赖，不允许删）
+    // 删除没人用的类型（「站点日志」有 /logs/ 页面依赖，不允许删）
     if (pathname.startsWith('/api/taxonomy/categories/') && method === 'DELETE') {
       const name = pathname.slice('/api/taxonomy/categories/'.length);
-      if (name === '站点日志' || name === '更新日志' || name === '技术博客') return json(res, 400, { error: '「站点日志」有 /tech/ 页面依赖，不能删' });
+      if (name === '站点日志' || name === '更新日志' || name === '技术博客') return json(res, 400, { error: '「站点日志」有 /logs/ 页面依赖，不能删' });
       const posts = await listPosts();
       const used = posts.filter((p) => p.category === name).length;
       if (used > 0) return json(res, 400, { error: `还有 ${used} 篇文章归在这个类型下，先把它们改到别的类型再删` });
