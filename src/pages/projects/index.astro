@@ -5,6 +5,33 @@ import site from '../../data/site.json';
 
 const projects = [
   {
+    id: 'yuanxuan',
+    name: '源选',
+    subtitle: 'yuanxuan · GitHub 开源应用商店',
+    status: '公开可用',
+    statusKind: 'live',
+    lead: '一间只收 GitHub 开源应用的手机商店：严选 55 款加社区 1014 款，共 1069 款带 APK 的开源应用。今日开罐、瀑布流、全站搜索、指纹护照；安装包只从作者仓库 Release 拿，下载时边算 SHA-256，对不上就不装。',
+    points: [
+      '两层收录：严选 55 款过 6 项静态审查（已验毒），社区 1014 款只给官方 Release 直链并标「指纹已核 / 未公开摘要」',
+      '今日开罐每天换一款、配色跟着分类走；瀑布流、四张榜单和实时周增 Star；全站搜索支持中文摘要，也能带护栏去 GitHub 补搜',
+      '指纹护照：多架构安装包切换、最近 5 个历史版本、2×2 同类推荐；下载边下边算 SHA-256，支持断点续传与失败记录',
+      '我的汽水柜本地收藏、已安装与可更新追踪；目录拆 12 个分片 RSA 签名远程同步，App 可自更新',
+      'Android 原生壳 + WebView 前端，只申请 3 项权限；iOS 壳是 SwiftUI + WKWebView，未签名 IPA 靠 GitHub Actions 云编译',
+    ],
+    stack: ['Android (Java)', 'WebView', '原生 JS', 'Python 管线', 'RSA-2048'],
+    gif: '',
+    cover: '/images/projects/yuanxuan-cover.jpg',
+    coverNote: '真实界面合成：今日开罐 / 推荐流 / 搜索（v2.4.1）',
+    shots: [
+      { src: '/images/projects/yuanxuan-ui.jpg', alt: '源选 · 今日开罐、推荐流与排行榜' },
+      { src: '/images/projects/yuanxuan-detail.jpg', alt: '源选 · 搜索与指纹护照（多架构安装包）' },
+    ],
+    links: [
+      { label: '实时数据源', href: 'https://github.com/whjytmm996/yuanxuan-feed', external: true },
+      { label: 'iOS 原生壳', href: 'https://github.com/whjytmm996/yuanxuan-ios', external: true },
+    ],
+  },
+  {
     id: 'dibao',
     name: '底稿',
     subtitle: 'dibao · 只给自己用的记录系统',
@@ -110,7 +137,7 @@ const projects = [
 ];
 ---
 
-<BaseLayout title="作品集" description="DoMyself 的项目作品集：底稿、网络运维刷题宝典、本博客与 CS2 环境管家。" active="projects">
+<BaseLayout title="作品集" description="DoMyself 的项目作品集：源选、底稿、网络运维刷题宝典、本博客与 CS2 环境管家。" active="projects">
   <header class="page-hero">
     <span class="page-kicker">PROJECTS · 作品集</span>
     <h1 class="page-title"><span class="grad">做出来的东西</span></h1>
