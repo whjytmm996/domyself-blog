@@ -5481,3 +5481,643 @@ html[data-fx='star'] .hero-fx-hint .fx-dot {
   .prose h2 { font-size: 21px; }
   .about-name { font-size: 23px; }
 }
+
+/* ==========================================================================
+   v2.9.0 · 首页 Hero 重构（非对称双栏 · 单色 · 去光晕）
+   目标：首屏承载真实内容、层级只留三级、玻璃只留一处
+   ========================================================================== */
+
+:root {
+  --surface: #ffffff;
+  --surface-2: #f4f6fc;
+}
+
+[data-theme='dark'] {
+  --surface: #14173a;
+  --surface-2: #1a1d42;
+}
+
+/* ---------- 1. 骨架 ---------- */
+.hero {
+  isolation: isolate;
+  min-height: 0;
+  padding: clamp(104px, 13vh, 148px) 24px clamp(64px, 8vh, 92px);
+  text-align: left;
+}
+
+/* 左栏局部压暗：让文字对比不依赖壁纸亮度（保证 ≥ 7:1） */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    rgba(6, 8, 24, 0.84) 0%,
+    rgba(6, 8, 24, 0.64) 36%,
+    rgba(6, 8, 24, 0.22) 60%,
+    rgba(6, 8, 24, 0) 82%
+  );
+}
+
+[data-theme='light'] .hero::before {
+  background: linear-gradient(
+    100deg,
+    rgba(248, 250, 255, 0.84) 0%,
+    rgba(248, 250, 255, 0.62) 36%,
+    rgba(248, 250, 255, 0.18) 60%,
+    rgba(248, 250, 255, 0) 82%
+  );
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: var(--max);
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: center;
+}
+
+.hero-lead {
+  min-width: 0;
+}
+
+/* ---------- 2. 顶部：小头像 + 一行小字 ---------- */
+.hero-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 26px;
+}
+
+.hero-avatar {
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px var(--glass-border);
+  animation: none;
+}
+
+.hero-eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  opacity: 0.72;
+}
+
+/* ---------- 3. 大标题：单色、更大、更紧 ---------- */
+.hero-name {
+  margin: 0;
+  font-size: clamp(54px, 8vw, 96px);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.96;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: var(--ink);
+  filter: none;
+  animation: fadeUp 0.7s 0.04s ease both;
+}
+
+/* 浅色也走单色，不再用渐变文字 */
+[data-theme='light'] .hero-name {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: var(--ink);
+  filter: none;
+}
+
+.hero-sign {
+  margin: 24px 0 0;
+  font-size: clamp(18px, 2vw, 22px);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.hero-bio {
+  margin: 14px 0 0;
+  max-width: 42ch;
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: var(--ink-2);
+  opacity: 0.82;
+}
+
+/* 近况：去掉胶囊，只留一个状态点 */
+.hero-now {
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.hero-now-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.16);
+}
+
+/* ---------- 4. 双按钮（12px 圆角，不用胶囊） ---------- */
+.hero-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 30px;
+}
+
+.hero-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition: transform 0.18s cubic-bezier(0.2, 0.7, 0.2, 1), background 0.18s ease,
+    border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+}
+
+.hero-btn svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.18s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.hero-btn--primary {
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: 0 10px 26px -16px rgba(10, 14, 50, 0.55);
+}
+
+.hero-btn--primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 18px 38px -18px rgba(10, 14, 50, 0.6);
+}
+
+.hero-btn--primary:hover svg {
+  transform: translateX(3px);
+}
+
+.hero-btn--ghost {
+  border: 1px solid var(--glass-border);
+  color: var(--ink-2);
+  background: transparent;
+}
+
+.hero-btn--ghost:hover {
+  border-color: var(--ink-2);
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+
+/* ---------- 5. 数据行 ---------- */
+.hero-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 26px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+
+.hero-stats b {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.hero-stats-dot {
+  opacity: 0.45;
+}
+
+/* ---------- 6. 联系方式：三个胶囊 → 一行文字 ---------- */
+.hero-contacts {
+  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px 20px;
+  animation: none;
+}
+
+.contact-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  text-align: left;
+  color: var(--muted);
+  transition: color 0.16s ease;
+}
+
+.contact-chip:hover {
+  transform: none;
+  box-shadow: none;
+  color: var(--ink);
+}
+
+.contact-chip .cc-icon {
+  width: 15px;
+  height: 15px;
+  border-radius: 0;
+  background: none !important;
+  color: currentColor;
+  opacity: 0.7;
+}
+
+.contact-chip .cc-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.contact-chip .cc-text {
+  display: inline;
+  line-height: 1.2;
+}
+
+.contact-chip .cc-label {
+  display: none;
+}
+
+.contact-chip .cc-value {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: inherit;
+  letter-spacing: 0.01em;
+}
+
+/* ---------- 7. 右栏：最新一篇 ---------- */
+.hero-latest {
+  min-width: 0;
+}
+
+.hl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.hl-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.24em;
+  color: var(--ink-2);
+  opacity: 0.62;
+}
+
+.hl-all {
+  font-size: 12px;
+  color: var(--ink-2);
+  opacity: 0.62;
+  text-decoration: none;
+  transition: opacity 0.16s ease, color 0.16s ease;
+}
+
+.hl-all:hover {
+  opacity: 1;
+  color: var(--ink);
+}
+
+.hl-card {
+  display: block;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--glass-2);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(18px) saturate(1.1);
+  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  box-shadow: 0 26px 60px -30px rgba(8, 12, 44, 0.55);
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.3s ease;
+}
+
+.hl-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 34px 70px -32px rgba(8, 12, 44, 0.62);
+}
+
+[data-theme='light'] .hl-card {
+  border-color: rgba(38, 44, 96, 0.2);
+  box-shadow: 0 20px 46px -26px rgba(24, 32, 84, 0.34), 0 1px 2px rgba(24, 32, 84, 0.06);
+}
+
+[data-theme='light'] .hl-card:hover {
+  box-shadow: 0 28px 60px -28px rgba(24, 32, 84, 0.4), 0 1px 2px rgba(24, 32, 84, 0.06);
+}
+
+.hl-cover {
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.hl-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.94) brightness(0.97);
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.4s ease;
+}
+
+.hl-card:hover .hl-cover img {
+  transform: scale(1.035);
+  filter: saturate(1) brightness(1);
+}
+
+.hl-body {
+  display: block;
+  padding: 16px 18px 18px;
+}
+
+.hl-cat {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+.hl-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 8px;
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.hl-meta {
+  display: block;
+  margin-top: 12px;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.hl-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---------- 8. 底部：dock / 提示 / 重看开场 全部弱化并靠边 ---------- */
+.hero-dock {
+  position: absolute;
+  z-index: 1;
+  right: clamp(16px, 3vw, 40px);
+  bottom: clamp(26px, 3.4vh, 36px);
+  margin: 0;
+  gap: 4px;
+  animation: none;
+}
+
+.dock-item {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--muted);
+  opacity: 0.55;
+  transition: opacity 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.dock-item:hover {
+  transform: none;
+  opacity: 1;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.dock-item svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dock-tip {
+  display: none;
+}
+
+.hero-fx-hint {
+  display: none;
+}
+
+.intro-replay {
+  position: absolute;
+  z-index: 1;
+  left: clamp(16px, 3vw, 40px);
+  bottom: clamp(14px, 1.8vh, 20px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  color: var(--muted);
+  opacity: 0.4;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.intro-replay svg {
+  width: 12px;
+  height: 12px;
+}
+
+.intro-replay:hover {
+  opacity: 0.9;
+}
+
+.hero > .scroll-hint {
+  width: 32px;
+  height: 32px;
+  opacity: 0.42;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.hero > .scroll-hint:hover {
+  opacity: 0.9;
+}
+
+.hero > .scroll-hint svg {
+  width: 18px;
+  height: 18px;
+}
+
+.mascot {
+  display: none;
+}
+
+/* 欢迎卡：从压首屏改成固定右下角 toast，不遮挡任何内容 */
+.welcome-card {
+  position: fixed;
+  z-index: 4;
+  top: auto;
+  bottom: 22px;
+  left: auto;
+  right: 22px;
+  max-width: 330px;
+  padding: 10px 30px 10px 10px;
+  border-radius: 14px;
+  transform: translateY(12px);
+}
+
+.welcome-card.is-show {
+  transform: translateY(0);
+}
+
+.welcome-card__avatar {
+  width: 34px;
+  height: 34px;
+  box-shadow: 0 0 0 1px var(--glass-border);
+}
+
+/* ---------- 9. 响应式 ---------- */
+@media (max-width: 1080px) {
+  .hero-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+  }
+
+  .hero-latest {
+    display: none;
+  }
+
+  .hero-bio {
+    max-width: 52ch;
+  }
+}
+
+@media (max-width: 760px) {
+  .hero {
+    padding: 92px 20px 58px;
+    align-items: flex-start;
+  }
+
+  .hero::before {
+    background: linear-gradient(
+      180deg,
+      rgba(6, 8, 24, 0.86) 0%,
+      rgba(6, 8, 24, 0.62) 52%,
+      rgba(6, 8, 24, 0.44) 100%
+    );
+  }
+
+  [data-theme='light'] .hero::before {
+    background: linear-gradient(
+      180deg,
+      rgba(248, 250, 255, 0.92) 0%,
+      rgba(248, 250, 255, 0.74) 52%,
+      rgba(248, 250, 255, 0.46) 100%
+    );
+  }
+
+  .hero-name {
+    font-size: clamp(46px, 13vw, 62px);
+  }
+
+  .hero-contacts {
+    flex-direction: row;
+    align-items: center;
+    width: auto;
+    gap: 8px 14px;
+  }
+
+  .contact-chip .cc-value {
+    font-size: 12.5px;
+  }
+
+  .hero-cta {
+    margin-top: 26px;
+  }
+
+  .hero-btn {
+    height: 44px;
+    padding: 0 18px;
+    font-size: 13.5px;
+  }
+
+  .hero-dock {
+    position: static;
+    margin-top: 30px;
+    justify-content: flex-start;
+  }
+
+  .hero-fx-hint,
+  .intro-replay {
+    position: static;
+    margin-top: 14px;
+  }
+
+  .intro-replay {
+    margin-top: 10px;
+  }
+
+  .hero-fx-hint {
+    opacity: 0.6;
+  }
+
+  .scroll-hint {
+    display: none;
+  }
+
+  .welcome-card {
+    left: auto;
+    right: 14px;
+    bottom: 88px;
+    max-width: 320px;
+  }
+}

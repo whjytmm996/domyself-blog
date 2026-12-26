@@ -2,7 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostList from '../components/PostList.astro';
 import Sidebar from '../components/Sidebar.astro';
-import { getPublishedPosts, formatDate } from '../lib/posts';
+import { getPublishedPosts, formatDate, readingTime } from '../lib/posts';
 import site from '../data/site.json';
 
 const posts = await getPublishedPosts();
@@ -10,6 +10,12 @@ const posts = await getPublishedPosts();
 const feedPosts = posts.filter((p) => p.data.category !== '更新日志');
 const latest = feedPosts.length ? feedPosts.slice(0, 6) : posts.slice(0, 6);
 const latestLogs = posts.filter((p) => p.data.category === '更新日志').slice(0, 3);
+const topPost = latest[0] ?? posts[0];
+const categoryCount = new Set(posts.map((p) => p.data.category)).size;
+const totalWords = posts.reduce((sum, p) => sum + (p.body ?? '').length, 0);
+const lastUpdated = posts.length
+  ? formatDate(posts.reduce((a, b) => (a.data.published > b.data.published ? a : b)).data.published)
+  : '';
 const announcement = String((site as { announcement?: string }).announcement ?? '').trim();
 const status = String((site as { status?: string }).status ?? '').trim();
 const avatarSrc = site.avatar || '/images/avatar-cyber.jpg';
@@ -85,15 +91,32 @@ const hasHeroVideo = Boolean(
     </div>
 
     <div class="hero-inner">
-      <div class="hero-avatar-wrap">
-        <img class="hero-avatar" src={avatarSrc} alt={`${site.name} 头像`} width="132" height="132" />
-        <span class="hero-badge">{site.name}</span>
-      </div>
+      <div class="hero-lead">
+        <div class="hero-top">
+          <img class="hero-avatar" src={avatarSrc} alt={`${site.name} 头像`} width="64" height="64" />
+          <span class="hero-eyebrow">通信出海 · 代码 · 记录</span>
+        </div>
 
-      <h1 class="hero-name">{site.name}</h1>
+        <h1 class="hero-name">{site.name}</h1>
       <p class="hero-sign">{site.sign}</p>
       <p class="hero-bio">{site.bio}</p>
-      {status && <p class="hero-now">{status}</p>}
+      {status && <p class="hero-now"><span class="hero-now-dot" aria-hidden="true"></span>{status}</p>}
+
+      <div class="hero-cta">
+        <a class="hero-btn hero-btn--primary" href="#home-main">
+          读最近文章
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg>
+        </a>
+        <a class="hero-btn hero-btn--ghost" href="/about/">关于我</a>
+      </div>
+
+      <p class="hero-stats">
+        <span><b>{posts.length}</b> 篇</span>
+        <span class="hero-stats-dot" aria-hidden="true">·</span>
+        <span><b>{categoryCount}</b> 个分类</span>
+        <span class="hero-stats-dot" aria-hidden="true">·</span>
+        <span>{lastUpdated ? `更新于 ${lastUpdated}` : '刚刚开始'}</span>
+      </p>
 
       <!-- 联系方式：页面第一优先级 -->
       <div class="hero-contacts" aria-label="联系方式">
@@ -116,8 +139,31 @@ const hasHeroVideo = Boolean(
           <span class="cc-text"><span class="cc-label">邮箱 · 点击写信</span><span class="cc-value">{site.email}</span></span>
         </a>
       </div>
+      </div>
 
-      <div class="hero-dock" aria-label="更多入口">
+      <aside class="hero-latest" aria-label="最新一篇">
+        <div class="hl-head">
+          <span class="hl-label">LATEST</span>
+          <a class="hl-all" href="/archive/">全部 →</a>
+        </div>
+        {topPost ? (
+          <a class="hl-card" href={`/posts/${topPost.id}/`}>
+            <span class="hl-cover">
+              <img src={topPost.data.cover || '/images/cover-framework.jpg'} alt="" width="720" height="405" loading="eager" decoding="async" />
+            </span>
+            <span class="hl-body">
+              <span class="hl-cat">{topPost.data.category}</span>
+              <span class="hl-title">{topPost.data.title}</span>
+              <span class="hl-meta mono">{formatDate(topPost.data.published)} · {readingTime(topPost.body)} 分钟</span>
+            </span>
+          </a>
+        ) : (
+          <p class="hl-empty">第一篇正在路上。</p>
+        )}
+      </aside>
+    </div>
+
+    <div class="hero-dock" aria-label="更多入口">
         <a class="dock-item" href={`https://github.com/${site.github}`} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"></path></svg>
           <span class="dock-tip">GitHub</span>
@@ -147,7 +193,6 @@ const hasHeroVideo = Boolean(
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path></svg>
         重看开场
       </button>
-    </div>
 
     <a class="scroll-hint" href="#home-main" aria-label="向下滚动">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
@@ -542,6 +587,10 @@ const hasHeroVideo = Boolean(
     }
 
     var shown = false;
+    function hide() {
+      card.classList.remove('is-show');
+      setTimeout(function () { card.hidden = true; }, 320);
+    }
     function show() {
       if (shown) return;
       shown = true;
@@ -549,6 +598,8 @@ const hasHeroVideo = Boolean(
       requestAnimationFrame(function () {
         requestAnimationFrame(function () { card.classList.add('is-show'); });
       });
+      // 7 秒后自动收起，不常驻遮挡右下内容（点 × 才记为“今天已看过”）
+      setTimeout(hide, 7000);
     }
     if (root.classList.contains('intro-on')) {
       document.addEventListener('ds:intro-done', show, { once: true });
@@ -560,9 +611,8 @@ const hasHeroVideo = Boolean(
     var closeBtn = card.querySelector('[data-welcome-close]');
     if (closeBtn) {
       closeBtn.addEventListener('click', function () {
-        card.classList.remove('is-show');
+        hide();
         try { localStorage.setItem(dayKey, today); } catch (e) {}
-        setTimeout(function () { card.hidden = true; }, 320);
       });
     }
   })();
