@@ -116,7 +116,7 @@ const cmdkData = {
           <a class="nav-link" href="/" aria-current={active === 'home' ? 'page' : undefined}>首页</a>
           <a class="nav-link" href="/projects/" aria-current={active === 'projects' ? 'page' : undefined}>作品</a>
           <a class="nav-link" href="/archive/" aria-current={active === 'archive' ? 'page' : undefined}>归档</a>
-          <a class="nav-link" href="/logs/" aria-current={active === 'logs' ? 'page' : undefined}>站点日志</a>
+          <a class="nav-link" href="/changelog/" aria-current={active === 'changelog' ? 'page' : undefined}>站点日志</a>
           <a class="nav-link" href="/tags/" aria-current={active === 'taxonomy' ? 'page' : undefined}>标签</a>
           <a class="nav-link" href="/guestbook/" aria-current={active === 'guestbook' ? 'page' : undefined}>留言板</a>
           <a class="nav-link" href="/about/" aria-current={active === 'about' ? 'page' : undefined}>关于</a>
@@ -189,7 +189,7 @@ const cmdkData = {
           <span>© {new Date().getFullYear()} DoMyself</span>
           <a href="/projects/">作品</a>
           <a href="/archive/">文章</a>
-          <a href="/logs/">站点日志</a>
+          <a href="/changelog/">站点日志</a>
           <a href="/guestbook/">留言板</a>
           <a href="/about/#contact">联系我</a>
           <a href="/rss.xml">RSS</a>
@@ -219,7 +219,7 @@ const cmdkData = {
           <path d="M4 6h16M4 12h16M4 18h10"></path>
         </svg>
       </a>
-      <a href="/logs/" aria-label="站点日志" aria-current={active === 'logs' ? 'page' : undefined}>
+      <a href="/changelog/" aria-label="站点日志" aria-current={active === 'changelog' ? 'page' : undefined}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"></path>
         </svg>
@@ -257,6 +257,7 @@ const cmdkData = {
           aria-label="搜索或输入命令"
         />
         <ul class="cmdk-list" id="cmdk-list" role="listbox"></ul>
+        <span class="sr-only" id="cmdk-status" aria-live="polite" role="status"></span>
         <div class="cmdk-foot mono">
           <span class="pointer-only"><span>↑↓ 选择</span><span>Enter 打开</span><span>Esc 关闭</span></span>
           <span class="touch-only">点一项打开 · 点空白关闭</span>

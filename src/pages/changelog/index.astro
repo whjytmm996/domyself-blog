@@ -28,11 +28,14 @@ const extraTypes = [...new Set(logs.map((l) => l.data.changeType))].filter((t) =
 for (const t of extraTypes) types.push({ type: t, items: logs.filter((l) => l.data.changeType === t) });
 
 const latest = logs[0];
-const fixCount = logs.filter((l) => l.data.changeType === 'Bug 修复').length;
-const featureCount = logs.filter((l) => l.data.changeType === '功能更新' || l.data.changeType === '站点初始化').length;
+// v2.9.4：类型计数补齐全部类型（之前只算了功能和修复，加起来和总数对不上）
+const TYPE_LABEL: Record<string, string> = { 功能更新: '功能', 'Bug 修复': '修复', 体验优化: '优化', 站点初始化: '初始化' };
+const typeCounts = [...TYPE_ORDER, ...extraTypes]
+  .map((t) => ({ label: TYPE_LABEL[t] ?? t, n: logs.filter((l) => l.data.changeType === t).length }))
+  .filter((x) => x.n > 0);
 ---
 
-<BaseLayout title="站点日志" description="DoMyself 站点日志：记录每一次改版、Bug 修复与体验优化，支持按时间线或按类型查看。" active="logs">
+<BaseLayout title="站点日志" description="DoMyself 站点日志：记录每一次改版、Bug 修复与体验优化，支持按时间线或按类型查看。" active="changelog">
   <header class="page-hero">
     <span class="page-kicker">CHANGELOG · 站点日志</span>
     <h1 class="page-title"><span class="grad">站点日志</span></h1>
@@ -53,10 +56,9 @@ const featureCount = logs.filter((l) => l.data.changeType === '功能更新' || 
       </div>
       <div class="tech-summary mono">
         <span>共 <b>{logs.length}</b> 条日志</span>
-        <span>·</span>
-        <span>功能 {featureCount}</span>
-        <span>·</span>
-        <span>修复 {fixCount}</span>
+        {typeCounts.map((c) => (
+          <><span>·</span><span>{c.label} {c.n}</span></>
+        ))}
         {latest && <><span>·</span><span>最近更新 {formatDate(latest.data.published)}</span></>}
       </div>
     </div>

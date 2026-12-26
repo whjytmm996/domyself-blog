@@ -17,7 +17,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <input id="sp-input" class="sp-input" type="search" placeholder="搜索文章…" autocomplete="off" spellcheck="false" aria-label="搜索文章" />
           <button class="sp-clear" id="sp-clear" type="button" hidden>清空</button>
         </div>
-        <p class="sp-meta mono" id="sp-meta">搜不到就是真没有，不会硬凑结果。</p>
+        <p class="sp-meta mono" id="sp-meta" aria-live="polite">搜不到就是真没有，不会硬凑结果。</p>
       </div>
       <ul class="sp-results" id="sp-results"></ul>
     </div>

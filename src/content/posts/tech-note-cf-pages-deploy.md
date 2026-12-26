@@ -66,18 +66,18 @@ curl -I -x http://127.0.0.1:65532 'https://domyself-blog.pages.dev/categories/�
 
 顺便确认了一件事：`_redirects` 里的静态规则优先级高于同路径的静态文件——旧分类既写了 301 规则、又保留了跳转页兜底，线上实测拿到的是 301。
 
-### 坑 4：目录搬家 `/tech/` → `/logs/`
+### 坑 4：目录搬家 `/tech/` → `/changelog/`
 
 站点日志的列表页和文章地址原来是 `/tech/`、`/posts/tech/...`，和技术笔记分类撞名。搬家要同时改四处，漏一处就 404：
 
-1. 前端路由：`src/pages/tech/index.astro` → `src/pages/logs/index.astro`；
-2. 文章 id 生成规则：`content.config.ts` 的 `generateId` 把 `站点日志/` 前缀从 `tech/` 换成 `logs/`；
+1. 前端路由：`src/pages/tech/index.astro` → `src/pages/changelog/index.astro`；
+2. 文章 id 生成规则：`content.config.ts` 的 `generateId` 把 `站点日志/` 前缀从 `tech/` 换成 `changelog/`；
 3. 旧地址 301：
 
    ```
-   /tech /logs/ 301
-   /tech/ /logs/ 301
-   /posts/tech/* /posts/logs/:splat 301
+   /tech /changelog/ 301
+   /tech/ /changelog/ 301
+   /posts/tech/* /posts/changelog/:splat 301
    ```
 
 4. 全站内链：导航、页脚、移动端 Dock、首页入口、命令面板、后台生成的链接——文章链接大多是拼出来的（`/posts/${id}/`），但页面级的 `/tech/` 是写死的，得 grep 一遍确认清零：
@@ -103,9 +103,9 @@ $env:HTTP_PROXY=''; $env:HTTPS_PROXY=''
 pnpm dlx wrangler pages deploy dist --project-name=domyself-blog --branch=main --commit-dirty=true
 
 # 4. 线上复核：首页、新地址、旧地址 301、RSS
-curl -sI -x http://127.0.0.1:65532 https://domyself-blog.pages.dev/logs/            # 200
-curl -sI -x http://127.0.0.1:65532 https://domyself-blog.pages.dev/tech/            # 301 → /logs/
-curl -sI -x http://127.0.0.1:65532 https://domyself-blog.pages.dev/posts/tech/v2-9-3-polish-reading-admin/  # 301 → /posts/logs/...
+curl -sI -x http://127.0.0.1:65532 https://domyself-blog.pages.dev/changelog/            # 200
+curl -sI -x http://127.0.0.1:65532 https://domyself-blog.pages.dev/tech/            # 301 → /changelog/
+curl -sI -x http://127.0.0.1:65532 https://domyself-blog.pages.dev/posts/tech/v2-9-3-polish-reading-admin/  # 301 → /posts/changelog/...
 ```
 
 ## 一点边界

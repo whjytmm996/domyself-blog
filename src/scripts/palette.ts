@@ -59,7 +59,7 @@ if (overlay && input && listEl) {
     { label: '首页', hint: '/', href: '/' },
     { label: '文章归档', hint: '/archive/', href: '/archive/' },
     { label: '作品集 · 项目截图', hint: '/projects/', href: '/projects/' },
-    { label: '站点日志', hint: '/logs/', href: '/logs/' },
+    { label: '站点日志', hint: '/changelog/', href: '/changelog/' },
     { label: '留言板', hint: '/guestbook/', href: '/guestbook/' },
     { label: '标签', hint: '/tags/', href: '/tags/' },
     { label: '联系方式', hint: '/about/#contact', href: '/about/#contact' },
@@ -76,7 +76,13 @@ if (overlay && input && listEl) {
   // 默认态：最近文章 + 热门标签（不再是一进来就一列命令）
   const defaultItems: Cmd[] = [...recentItems, ...tagItems];
 
+  const statusEl = document.getElementById('cmdk-status');
+
   function render() {
+    // v2.9.4：无障碍播报结果数量（读屏能听到搜到了几条）
+    if (statusEl) {
+      statusEl.textContent = loading ? '搜索中' : items.length ? `找到 ${items.length} 条结果` : '无匹配结果';
+    }
     if (!items.length) {
       listEl!.innerHTML = loading
         ? '<li class="cmdk-empty mono">// 搜索中…</li>'

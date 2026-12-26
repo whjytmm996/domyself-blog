@@ -3,7 +3,10 @@
 # v2.9.3：分类体系 5 类：旧分类名 → 新分类
 /categories/%E6%9B%B4%E6%96%B0%E6%97%A5%E5%BF%97/ /categories/%E7%AB%99%E7%82%B9%E6%97%A5%E5%BF%97/ 301
 /categories/%E6%B5%B7%E5%A4%96%E4%B8%9A%E5%8A%A1/ /categories/%E9%80%9A%E4%BF%A1%E5%87%BA%E6%B5%B7/ 301
-# v2.9.4：站点日志列表 /tech/ → /logs/；日志文章 /posts/tech/* → /posts/logs/*
-/tech /logs/ 301
-/tech/ /logs/ 301
-/posts/tech/* /posts/logs/:splat 301
+# v2.9.4：站点日志列表 /tech/ → /changelog/；日志文章 /posts/tech/* → /posts/changelog/*
+/tech /changelog/ 301
+/tech/ /changelog/ 301
+/posts/tech/* /posts/changelog/:splat 301
+# v2.9.4：中文 slug 改英文（另一半小日记 → mianyang-first-meet）
+/posts/%E5%8F%A6%E4%B8%80%E5%8D%8A%E5%B0%8F%E6%97%A5%E8%AE%B0 /posts/mianyang-first-meet/ 301
+/posts/%E5%8F%A6%E4%B8%80%E5%8D%8A%E5%B0%8F%E6%97%A5%E8%AE%B0/ /posts/mianyang-first-meet/ 301

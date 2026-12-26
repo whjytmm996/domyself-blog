@@ -204,7 +204,6 @@ const hasHeroVideo = Boolean(
           <section class="panel announce announce--strip" data-reveal aria-label="站点公告">
             <span class="announce-icon" aria-hidden="true">📢</span>
             <p class="announce-strip-text">{announcement}</p>
-            <p class="announce-visit" data-welcome-sub>很高兴遇见你。</p>
           </section>
         )}
 
@@ -278,7 +277,7 @@ const hasHeroVideo = Boolean(
                   </li>
                 ))}
               </ul>
-              <a class="sec-link home-logs-more" href="/logs/">全部日志 →</a>
+              <a class="sec-link home-logs-more" href="/changelog/">全部日志 →</a>
             </div>
           )}
         </section>
@@ -303,7 +302,7 @@ const hasHeroVideo = Boolean(
               <b>文章归档</b>
               <span>按年份浏览全部文章</span>
             </a>
-            <a class="explore-tile" href="/logs/">
+            <a class="explore-tile" href="/changelog/">
               <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"></path></svg></i>
               <b>站点日志</b>
               <span>改版与修复 · 按时间 / 类型</span>
@@ -336,24 +335,6 @@ const hasHeroVideo = Boolean(
     </div>
   </div>
 </BaseLayout>
-
-<script is:inline>
-  // v2.9.3：欢迎语并入静态公告条（不再弹窗），这里只把「日期 · 第几次来」写进公告条
-  (function () {
-    var sub = document.querySelector('[data-welcome-sub]');
-    if (!sub) return;
-    var now = new Date();
-    var visits = 1;
-    try {
-      visits = (parseInt(localStorage.getItem('ds_visits') || '0', 10) || 0) + 1;
-      localStorage.setItem('ds_visits', String(visits));
-    } catch (e) {}
-    var dateTxt = now.getMonth() + 1 + ' 月 ' + now.getDate() + ' 日';
-    var star = document.documentElement.dataset.fx === 'star';
-    var tail = visits <= 1 ? '第一次来，随便逛逛。' : '这是你第 ' + visits + ' 次来，' + (star ? '窗外的星云还亮着。' : '雨还没停。');
-    sub.textContent = dateTxt + ' · ' + tail;
-  })();
-</script>
 
 <script is:inline>
   // ===== 开场幕布：星轨手写收笔 + 打字机签名句 + 进度计数 + 散场星屑 =====

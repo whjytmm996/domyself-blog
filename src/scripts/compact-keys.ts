@@ -53,17 +53,19 @@ export function bindRowKeys(root: Document | HTMLElement = document): void {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const list = visibleRows();
     if (!list.length) return;
-    if (e.key === 'ArrowDown' || e.key === 'j') {
+    // v2.9.4：大写 J/K 也认
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (key === 'ArrowDown' || key === 'j') {
       e.preventDefault();
       i = (i + 1) % list.length;
       paint();
       list[i].scrollIntoView({ block: 'nearest' });
-    } else if (e.key === 'ArrowUp' || e.key === 'k') {
+    } else if (key === 'ArrowUp' || key === 'k') {
       e.preventDefault();
       i = (i - 1 + list.length) % list.length;
       paint();
       list[i].scrollIntoView({ block: 'nearest' });
-    } else if (e.key === 'Enter' && i >= 0) {
+    } else if (key === 'Enter' && i >= 0) {
       const cur = visibleRows()[i];
       const a = cur?.querySelector<HTMLAnchorElement>('a[href]');
       if (a) window.location.href = a.getAttribute('href') || '';
