@@ -58,16 +58,16 @@ const tgShare = `https://t.me/share/url?url=${encodeURIComponent(canonical)}&tex
         </div>
 
         <div class="article-head">
-          <div class="article-meta" data-pagefind-ignore>
-            <time datetime={post.data.published.toISOString()}>{formatDate(post.data.published)}</time>
+          <div class="article-meta">
+            <time datetime={post.data.published.toISOString()} data-pagefind-meta="date">{formatDate(post.data.published)}</time>
             <span class="dot">·</span>
-            <a href={categoryHref(post.data.category)}>{post.data.category}</a>
+            <a href={categoryHref(post.data.category)} data-pagefind-meta="category" data-pagefind-filter="category">{post.data.category}</a>
             <span class="dot">·</span>
             <span>{words} 字</span>
             <span class="dot">·</span>
             <span>{minutes} 分钟</span>
             {post.data.tags.map((tag) => (
-              <a class="tag" href={tagHref(tag)}>#{tag}</a>
+              <a class="tag" href={tagHref(tag)} data-pagefind-filter="tag">#{tag}</a>
             ))}
           </div>
         </div>

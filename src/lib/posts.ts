@@ -66,3 +66,33 @@ export function countBy(posts: Post[], pick: (p: Post) => string[]): { name: str
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
+
+/**
+ * 全站内容统计（唯一口径，首页 Hero / 侧边栏 / 归档共用）：
+ * - 文章数 = 已发布文章（含更新日志）
+ * - 总字数 = 各篇 wordCount 之和（与文章页、列表页单篇字数同一算法）
+ * - 最后更新 = 最新一篇文章的发布日期（按时间取最大，不受置顶影响）
+ */
+export interface SiteStats {
+  postCount: number;
+  categoryCount: number;
+  tagCount: number;
+  totalWords: number;
+  lastUpdated: Date | null;
+}
+
+export function getSiteStats(posts: Post[]): SiteStats {
+  const last = posts.length ? posts.reduce((a, b) => (a.data.published > b.data.published ? a : b)) : null;
+  return {
+    postCount: posts.length,
+    categoryCount: new Set(posts.map((p) => p.data.category)).size,
+    tagCount: countBy(posts, (p) => p.data.tags).length,
+    totalWords: posts.reduce((sum, p) => sum + wordCount(p.body), 0),
+    lastUpdated: last ? last.data.published : null,
+  };
+}
+
+/** 按发布时间倒序（不看置顶），首页「最新文章」用 */
+export function sortByDateDesc(posts: Post[]): Post[] {
+  return [...posts].sort((a, b) => b.data.published.valueOf() - a.data.published.valueOf());
+}

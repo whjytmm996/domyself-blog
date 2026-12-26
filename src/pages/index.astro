@@ -2,20 +2,20 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostList from '../components/PostList.astro';
 import Sidebar from '../components/Sidebar.astro';
-import { getPublishedPosts, formatDate, readingTime } from '../lib/posts';
+import { getPublishedPosts, formatDate, readingTime, getSiteStats, sortByDateDesc } from '../lib/posts';
 import site from '../data/site.json';
 
 const posts = await getPublishedPosts();
-// v2.5.0：首页门面去“日志仓库感”——主列表优先非更新日志文章（置顶排最前），最新日志缩成一条窄带入口
+// v2.5.0：首页门面去“日志仓库感”——主列表优先非更新日志文章，最新日志缩成一条窄带入口
+// v2.9.1：分区规则写死——精选 = 置顶文章；最新 = 非日志文章严格按时间倒序（不再因置顶提前混排）
+const stats = getSiteStats(posts);
 const feedPosts = posts.filter((p) => p.data.category !== '更新日志');
-const latest = feedPosts.length ? feedPosts.slice(0, 6) : posts.slice(0, 6);
-const latestLogs = posts.filter((p) => p.data.category === '更新日志').slice(0, 3);
-const topPost = [...feedPosts].sort((a, b) => b.data.published.valueOf() - a.data.published.valueOf())[0] ?? posts[0];
-const categoryCount = new Set(posts.map((p) => p.data.category)).size;
-const totalWords = posts.reduce((sum, p) => sum + (p.body ?? '').length, 0);
-const lastUpdated = posts.length
-  ? formatDate(posts.reduce((a, b) => (a.data.published > b.data.published ? a : b)).data.published)
-  : '';
+const feedByDate = sortByDateDesc(feedPosts.length ? feedPosts : posts);
+const featured = feedByDate.filter((p) => p.data.pinned);
+const latest = feedByDate.slice(0, 6);
+const latestLogs = sortByDateDesc(posts.filter((p) => p.data.category === '更新日志')).slice(0, 3);
+const topPost = feedByDate[0] ?? posts[0];
+const lastUpdated = stats.lastUpdated ? formatDate(stats.lastUpdated) : '';
 const announcement = String((site as { announcement?: string }).announcement ?? '').trim();
 const status = String((site as { status?: string }).status ?? '').trim();
 const avatarSrc = site.avatar || '/images/avatar-cyber.jpg';
@@ -111,9 +111,9 @@ const hasHeroVideo = Boolean(
       </div>
 
       <p class="hero-stats">
-        <span><b>{posts.length}</b> 篇</span>
+        <span><b>{stats.postCount}</b> 篇</span>
         <span class="hero-stats-dot" aria-hidden="true">·</span>
-        <span><b>{categoryCount}</b> 个分类</span>
+        <span><b>{stats.categoryCount}</b> 个分类</span>
         <span class="hero-stats-dot" aria-hidden="true">·</span>
         <span>{lastUpdated ? `更新于 ${lastUpdated}` : '刚刚开始'}</span>
       </p>
@@ -214,6 +214,21 @@ const hasHeroVideo = Boolean(
                 <path d="M6 6l12 12M18 6 6 18"></path>
               </svg>
             </button>
+          </section>
+        )}
+
+        {featured.length > 0 && (
+          <section class="panel featured-panel" aria-labelledby="featured-title" data-reveal>
+            <div class="sec-head">
+              <div class="sec-head-left">
+                <span class="sec-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z"></path></svg>
+                </span>
+                <h2 class="sec-title" id="featured-title">精选</h2>
+              </div>
+              <span class="sec-note">置顶与代表作</span>
+            </div>
+            <PostList posts={featured} />
           </section>
         )}
 

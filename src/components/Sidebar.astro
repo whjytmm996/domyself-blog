@@ -1,5 +1,5 @@
 ---
-import { getPublishedPosts, countBy, categoryHref, tagHref, wordCount, formatDate } from '../lib/posts';
+import { getPublishedPosts, countBy, categoryHref, tagHref, formatDate, getSiteStats } from '../lib/posts';
 import site from '../data/site.json';
 
 interface TocItem {
@@ -15,10 +15,8 @@ const { toc = [] } = Astro.props;
 const posts = await getPublishedPosts();
 const categories = countBy(posts, (p) => [p.data.category]);
 const tags = countBy(posts, (p) => p.data.tags);
-const totalWords = posts.reduce((sum, p) => sum + wordCount(p.body), 0);
-const startTs = new Date(site.startDate).valueOf();
-const runDays = Math.max(1, Math.floor((Date.now() - startTs) / 86400000));
-const lastActive = posts[0]?.data.published;
+// v2.9.1：全站统计统一走 getSiteStats（与首页 Hero、归档同源）；访问量只在页脚一处展示，侧栏不再重复
+const stats = getSiteStats(posts);
 const version = (site as { version?: string }).version ?? '';
 const buildTime = new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai',
@@ -116,19 +114,12 @@ const randomPosts = JSON.stringify(posts.map((p) => `/posts/${p.id}/`));
       <span class="widget-more">实时</span>
     </div>
     <div class="stat-grid">
-      <div class="stat-cell"><b class="stat-num">{posts.length}</b><span class="stat-label">文章</span></div>
-      <div class="stat-cell"><b class="stat-num">{categories.length}</b><span class="stat-label">分类</span></div>
-      <div class="stat-cell"><b class="stat-num">{tags.length}</b><span class="stat-label">标签</span></div>
-      <div class="stat-cell"><b class="stat-num">{totalWords.toLocaleString('en-US')}</b><span class="stat-label">总字数</span></div>
-      <div class="stat-cell"><b class="stat-num">{runDays}</b><span class="stat-label">运行天数</span></div>
-      <div class="stat-cell"><b class="stat-num" data-view="total_visitors">--</b><span class="stat-label">累计访客</span></div>
+      <div class="stat-cell"><b class="stat-num">{stats.postCount}</b><span class="stat-label">文章</span></div>
+      <div class="stat-cell"><b class="stat-num">{stats.categoryCount}</b><span class="stat-label">分类</span></div>
+      <div class="stat-cell"><b class="stat-num">{stats.tagCount}</b><span class="stat-label">标签</span></div>
+      <div class="stat-cell"><b class="stat-num">{stats.totalWords.toLocaleString('en-US')}</b><span class="stat-label">总字数</span></div>
     </div>
-    <div class="views-strip">
-      <div class="view-cell"><b class="view-num" data-view="today_views">--</b><span class="view-label">今日访问</span></div>
-      <div class="view-cell"><b class="view-num" data-view="total_views">--</b><span class="view-label">本站访问</span></div>
-      <div class="view-cell"><b class="view-num" data-view-page>--</b><span class="view-label">本页浏览</span></div>
-    </div>
-    <p class="profile-note" style="margin: 12px 0 0; font-size: 12px; color: var(--muted);">最后更新：{lastActive ? formatDate(lastActive) : '--'} · 站长本人访问不计入</p>
+    <p class="profile-note" style="margin: 12px 0 0; font-size: 12px; color: var(--muted);">最后更新：{stats.lastUpdated ? formatDate(stats.lastUpdated) : '--'}</p>
   </section>
 
   <!-- 今日一言 -->

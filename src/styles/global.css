@@ -6121,3 +6121,75 @@ html[data-fx='star'] .hero-fx-hint .fx-dot {
     max-width: 320px;
   }
 }
+
+/* ============================================================
+   v2.9.1 · 搜索面板 / 首页精选区 / 侧栏统计精简
+   ============================================================ */
+.sec-note {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* 侧栏统计：4 格改 2 列，不再挤成一排 */
+.widget .stat-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* 命令面板：结果项带分类·日期与命中片段 */
+.cmdk-item {
+  align-items: flex-start;
+}
+
+.cmdk-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cmdk-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.cmdk-excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+.cmdk-excerpt mark {
+  background: transparent;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.cmdk-item.is-active .cmdk-excerpt {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.cmdk-item.is-active .cmdk-excerpt mark {
+  color: #fff;
+}
+
+.cmdk-hint {
+  padding-top: 1px;
+}
+
+@media (max-width: 640px) {
+  .cmdk-hint {
+    display: none;
+  }
+}

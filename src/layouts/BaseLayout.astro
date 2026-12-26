@@ -5,6 +5,8 @@ import '@fontsource-variable/inter';
 import '@fontsource/zcool-kuaile/400.css';
 import '../styles/global.css';
 import site from '../data/site.json';
+import { getPublishedPosts, countBy, formatDate, tagHref } from '../lib/posts';
+import { getSiteStats } from '../lib/posts';
 
 interface Props {
   title?: string;
@@ -32,6 +34,19 @@ const ogImageRaw = String(image ?? '').trim() || heroPoster || '/images/hero-gal
 const ogImage = /^https?:\/\//i.test(ogImageRaw)
   ? ogImageRaw
   : `https://domyself-blog.pages.dev${ogImageRaw.startsWith('/') ? '' : '/'}${ogImageRaw}`;
+
+// v2.9.1：命令面板默认态数据——最近 5 篇非日志文章 + 热门标签（全站取自同一份文章集合）
+const allPosts = await getPublishedPosts();
+const cmdkData = {
+  recent: [...allPosts]
+    .filter((p) => p.data.category !== '更新日志')
+    .sort((a, b) => b.data.published.valueOf() - a.data.published.valueOf())
+    .slice(0, 5)
+    .map((p) => ({ t: p.data.title, u: `/posts/${p.id}/`, c: p.data.category, d: formatDate(p.data.published) })),
+  tags: countBy(allPosts, (p) => p.data.tags)
+    .slice(0, 8)
+    .map((t) => ({ t: t.name, u: tagHref(t.name), n: t.count })),
+};
 ---
 
 <!doctype html>
@@ -238,6 +253,7 @@ const ogImage = /^https?:\/\//i.test(ogImageRaw)
       </div>
     </div>
 
+    <script is:inline type="application/json" id="ds-cmdk-data" set:html={JSON.stringify(cmdkData)}></script>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <!-- 回到顶部：外圈为整页阅读进度环 -->
