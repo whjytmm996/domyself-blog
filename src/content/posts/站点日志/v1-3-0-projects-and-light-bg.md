@@ -2,8 +2,8 @@
 title: "v1.3.0 作品文章和浅色模式一起调了调"
 published: 2026-12-18T19:30:00+08:00
 description: "补了一篇项目展示文章，重做了浅色模式下的背景和雨夜的小互动。"
-category: 更新日志
-tags: [背景, 互动]
+category: 站点日志
+tags: [视觉]
 changeType: 体验优化
 version: v1.3.0
 cover: "/images/covers/v1-3-0.jpg"

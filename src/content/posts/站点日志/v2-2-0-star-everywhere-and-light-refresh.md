@@ -2,8 +2,8 @@
 title: "v2.2.0 星夜铺满全站，子页文字和浅色模式一起修了"
 published: 2026-12-19T22:00:00+08:00
 description: "把星夜背景和星尘特效铺到每个页面，重新调了子页文字对比度和浅色模式，不再像两套皮肤硬拼。"
-category: 更新日志
-tags: [主题, 视觉, 浅色, 全站]
+category: 站点日志
+tags: [视觉]
 changeType: 功能更新
 version: v2.2.0
 cover: "/images/covers/v2-2-0.jpg"

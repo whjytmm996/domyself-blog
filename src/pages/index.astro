@@ -2,18 +2,21 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostList from '../components/PostList.astro';
 import Sidebar from '../components/Sidebar.astro';
-import { getPublishedPosts, formatDate, readingTime, getSiteStats, sortByDateDesc } from '../lib/posts';
+import { getPublishedPosts, formatDate, readingTime, getSiteStats, sortByDateDesc, getFeedPosts, getCategoryStats, categoryHref } from '../lib/posts';
+import { isLogCategory } from '../lib/taxonomy';
 import site from '../data/site.json';
 
 const posts = await getPublishedPosts();
-// v2.5.0：首页门面去“日志仓库感”——主列表优先非更新日志文章，最新日志缩成一条窄带入口
+// v2.5.0：首页门面去“日志仓库感”——主列表优先非日志文章，最新日志缩成一条窄带入口
 // v2.9.1：分区规则写死——精选 = 置顶文章；最新 = 非日志文章严格按时间倒序（不再因置顶提前混排）
+// v2.9.3：分类体系 5 类（技术笔记/项目作品/通信出海/生活随笔/站点日志），「从这里开始」只放前 4 个内容类
 const stats = getSiteStats(posts);
-const feedPosts = posts.filter((p) => p.data.category !== '更新日志');
+const feedPosts = getFeedPosts(posts);
 const feedByDate = sortByDateDesc(feedPosts.length ? feedPosts : posts);
 const featured = feedByDate.filter((p) => p.data.pinned);
 const latest = feedByDate.slice(0, 6);
-const latestLogs = sortByDateDesc(posts.filter((p) => p.data.category === '更新日志')).slice(0, 3);
+const latestLogs = sortByDateDesc(posts.filter((p) => isLogCategory(p.data.category))).slice(0, 3);
+const startCats = getCategoryStats(posts).filter((c) => !c.log);
 const topPost = feedByDate[0] ?? posts[0];
 const lastUpdated = stats.lastUpdated ? formatDate(stats.lastUpdated) : '';
 const announcement = String((site as { announcement?: string }).announcement ?? '').trim();
@@ -28,14 +31,18 @@ const hasHeroVideo = Boolean(
 ---
 
 <BaseLayout active="home">
-  <!-- 开场幕布：先判断要不要放（减弱动效 / 访客已关闭 / 已放完），再渲染遮罩，避免无 JS 时挡页面 -->
+  <!-- 开场幕布：只在首访放一次（v2.9.3 降频）；减弱动效 / 已关闭 / 已看过 → 直接跳过 -->
   <script is:inline>
     (function () {
       var d = document.documentElement;
       var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       var off = false;
-      try { off = localStorage.getItem('ds_intro') === 'off'; } catch (e) {}
-      if (!reduce && !off) d.classList.add('intro-on');
+      var seen = false;
+      try {
+        off = localStorage.getItem('ds_intro') === 'off';
+        seen = localStorage.getItem('ds_intro_seen') === '1';
+      } catch (e) {}
+      if (!reduce && !off && !seen) d.classList.add('intro-on');
       else d.classList.add('intro-skip');
     })();
   </script>
@@ -77,18 +84,6 @@ const hasHeroVideo = Boolean(
   <!-- Hero：全屏壁纸 + 居中头像 + 联系方式 -->
   <section class="hero" aria-label="欢迎">
     <img class="mascot" src="/images/mascot.jpg" alt="猫耳机器人吉祥物" width="168" height="168" />
-
-    <!-- 欢迎卡：问候 + 到访次数，一天只弹一次 -->
-    <div class="welcome-card" data-welcome hidden>
-      <img class="welcome-card__avatar" src={avatarSrc} alt="" width="42" height="42" />
-      <div class="welcome-card__text">
-        <b><span data-greet>你好</span>，欢迎来到 {site.name}</b>
-        <span data-welcome-sub>很高兴遇见你。</span>
-      </div>
-      <button class="welcome-card__close" type="button" data-welcome-close aria-label="关闭欢迎卡" title="关闭">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
-      </button>
-    </div>
 
     <div class="hero-inner">
       <div class="hero-lead">
@@ -203,19 +198,39 @@ const hasHeroVideo = Boolean(
     <div class="layout">
       <div class="main-col">
         {announcement && (
-          <section class="panel announce" data-reveal aria-label="站点公告" data-announce>
+          <section class="panel announce" data-reveal aria-label="站点公告">
             <span class="announce-icon" aria-hidden="true">📢</span>
             <div class="announce-body">
-              <b>欢迎来访者</b>
+              <b>你好，欢迎来到 {site.name}</b>
               <p>{announcement}</p>
+              <p class="announce-visit" data-welcome-sub>很高兴遇见你。</p>
             </div>
-            <button class="announce-close" type="button" aria-label="关闭公告" title="关闭公告">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                <path d="M6 6l12 12M18 6 6 18"></path>
-              </svg>
-            </button>
           </section>
         )}
+
+        <!-- v2.9.3：分类升格为导览入口（P1-5）——只放内容类分类，站点日志不进这里 -->
+        <section class="panel start-panel" aria-labelledby="start-title" data-reveal>
+          <div class="sec-head">
+            <div class="sec-head-left">
+              <span class="sec-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="M8 15V9"></path><path d="M12 15V6"></path><path d="M16 15v-4"></path></svg>
+              </span>
+              <h2 class="sec-title" id="start-title">从这里开始</h2>
+            </div>
+            <a class="sec-link" href="/categories/">全部分类 →</a>
+          </div>
+          <div class="start-grid">
+            {startCats.map((c) => (
+              <a class="start-tile" href={categoryHref(c.name)}>
+                <span class="start-tile-head">
+                  <b>{c.name}</b>
+                  <span class="start-tile-count mono">{c.count} 篇</span>
+                </span>
+                <span class="start-tile-desc">{c.desc}</span>
+              </a>
+            ))}
+          </div>
+        </section>
 
         {featured.length > 0 && (
           <section class="panel featured-panel" aria-labelledby="featured-title" data-reveal>
@@ -251,7 +266,7 @@ const hasHeroVideo = Boolean(
             <PostList posts={latest} />
           )}
           {latestLogs.length > 0 && (
-            <div class="home-logs" aria-label="最近更新日志">
+            <div class="home-logs" aria-label="最近站点日志">
               <span class="home-logs-label">最近更新</span>
               <ul class="home-logs-list">
                 {latestLogs.map((p) => (
@@ -290,8 +305,8 @@ const hasHeroVideo = Boolean(
             </a>
             <a class="explore-tile" href="/tech/">
               <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"></path></svg></i>
-              <b>更新日志</b>
-              <span>版本更新 · 按时间 / 类型</span>
+              <b>站点日志</b>
+              <span>改版与修复 · 按时间 / 类型</span>
             </a>
             <a class="explore-tile" href="/tags/">
               <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle></svg></i>
@@ -323,27 +338,20 @@ const hasHeroVideo = Boolean(
 </BaseLayout>
 
 <script is:inline>
+  // v2.9.3：欢迎语并入静态公告条（不再弹窗），这里只把「日期 · 第几次来」写进公告条
   (function () {
-    var box = document.querySelector('[data-announce]');
-    if (!box) return;
-    var key = 'ds_announce_dismissed';
-    var p = box.querySelector('.announce-body p');
-    var sig = p ? (p.textContent || '').trim() : '';
+    var sub = document.querySelector('[data-welcome-sub]');
+    if (!sub) return;
+    var now = new Date();
+    var visits = 1;
     try {
-      if (sig && localStorage.getItem(key) === sig) {
-        box.remove();
-        return;
-      }
+      visits = (parseInt(localStorage.getItem('ds_visits') || '0', 10) || 0) + 1;
+      localStorage.setItem('ds_visits', String(visits));
     } catch (e) {}
-    var btn = box.querySelector('.announce-close');
-    if (!btn) return;
-    btn.addEventListener('click', function () {
-      try {
-        localStorage.setItem(key, sig);
-      } catch (e) {}
-      box.classList.add('is-leaving');
-      setTimeout(function () { box.remove(); }, 220);
-    });
+    var dateTxt = now.getMonth() + 1 + ' 月 ' + now.getDate() + ' 日';
+    var star = document.documentElement.dataset.fx === 'star';
+    var tail = visits <= 1 ? '第一次来，随便逛逛。' : '这是你第 ' + visits + ' 次来，' + (star ? '窗外的星云还亮着。' : '雨还没停。');
+    sub.textContent = dateTxt + ' · ' + tail;
   })();
 </script>
 
@@ -511,6 +519,8 @@ const hasHeroVideo = Boolean(
       stopTyping();
       if (countEl) countEl.textContent = '100';
       if (!instant) playBurst();
+      // 首访放过一次就记住，下次进首页不再播（想再看用左下角「重看开场」）
+      try { localStorage.setItem('ds_intro_seen', '1'); } catch (err) {}
       root.classList.remove('intro-on');
       root.classList.add('intro-done');
       if (instant) {
@@ -568,66 +578,6 @@ const hasHeroVideo = Boolean(
         leaving = false;
         root.classList.add('intro-on');
         arm();
-      });
-    }
-  })();
-</script>
-
-<script is:inline>
-  // ===== 欢迎卡：问候 + 当天第几次来；一天只弹一次，点 × 今天不再弹 =====
-  (function () {
-    var card = document.querySelector('[data-welcome]');
-    if (!card) return;
-    var root = document.documentElement;
-    var dayKey = 'ds_welcome_day';
-    var visitKey = 'ds_visits';
-    var now = new Date();
-    var today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-    var seen = false;
-    try { seen = localStorage.getItem(dayKey) === today; } catch (e) {}
-    if (seen) return;
-
-    var visits = 1;
-    try {
-      visits = (parseInt(localStorage.getItem(visitKey) || '0', 10) || 0) + 1;
-      localStorage.setItem(visitKey, String(visits));
-    } catch (e) {}
-
-    var sub = card.querySelector('[data-welcome-sub]');
-    if (sub) {
-      var dateTxt = now.getMonth() + 1 + ' 月 ' + now.getDate() + ' 日';
-      var star = root.dataset.fx === 'star';
-      var tail = visits <= 1 ? '第一次来，随便逛逛，别客气。' : '这是你第 ' + visits + ' 次来，' + (star ? '窗外的星云还亮着。' : '雨还没停。');
-      sub.textContent = dateTxt + ' · ' + tail;
-    }
-
-    var shown = false;
-    function hide() {
-      card.classList.remove('is-show');
-      setTimeout(function () { card.hidden = true; }, 320);
-    }
-    function show() {
-      if (shown) return;
-      shown = true;
-      card.hidden = false;
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () { card.classList.add('is-show'); });
-      });
-      // 7 秒后自动收起，不常驻遮挡右下内容（点 × 才记为“今天已看过”）
-      setTimeout(hide, 7000);
-    }
-    if (root.classList.contains('intro-on')) {
-      document.addEventListener('ds:intro-done', show, { once: true });
-      setTimeout(function () { if (!root.classList.contains('intro-on')) show(); }, 900);
-    } else {
-      show();
-    }
-
-    var closeBtn = card.querySelector('[data-welcome-close]');
-    if (closeBtn) {
-      closeBtn.addEventListener('click', function () {
-        hide();
-        try { localStorage.setItem(dayKey, today); } catch (e) {}
       });
     }
   })();

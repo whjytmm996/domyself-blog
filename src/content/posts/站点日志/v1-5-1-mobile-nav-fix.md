@@ -2,8 +2,8 @@
 title: "v1.5.1 手机导航挡住正文，修了一下"
 published: 2026-12-18T21:05:00+08:00
 description: "窄屏下顶部导航和文章标题会叠在一起，调了间距和断行，手机上点菜单也顺手了。"
-category: 更新日志
-tags: [全站, 首页]
+category: 站点日志
+tags: []
 changeType: Bug 修复
 version: v1.5.1
 cover: "/images/covers/v1-5-1.jpg"

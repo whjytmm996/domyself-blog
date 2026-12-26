@@ -2,8 +2,8 @@
 title: "v2.9.1 站内搜索修好了：搜「火锅」终于有结果"
 published: 2026-12-26T13:20:00+08:00
 description: "之前构建时漏了搜索索引，Ctrl+K 搜什么都是空。现在索引跟着构建一起生成，中文两字词能命中，结果带分类和日期；首页也分了「精选」和最新文章。"
-category: 更新日志
-tags: [全站, 首页]
+category: 站点日志
+tags: [搜索]
 changeType: Bug 修复
 version: v2.9.1
 cover: "/images/covers/v2-9-1.jpg"

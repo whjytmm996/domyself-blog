@@ -2,8 +2,8 @@
 title: "v2.0.0 首页开场幕布、欢迎卡，还有能动的壁纸"
 published: 2026-12-19T14:00:00+08:00
 description: "打开首页先看一段开场动画，加了一张到访欢迎卡，动态壁纸也能在后台开关和上传了。"
-category: 更新日志
-tags: [首页, 动效, 动态壁纸, 后台]
+category: 站点日志
+tags: [视觉]
 changeType: 功能更新
 version: v2.0.0
 cover: "/images/covers/v2-0-0.jpg"

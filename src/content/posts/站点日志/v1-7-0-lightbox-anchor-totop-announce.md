@@ -2,8 +2,8 @@
 title: "v1.7.0 文章页的小手感：图片放大、标题锚点和回顶进度"
 published: 2026-12-19T09:45:00+08:00
 description: "文章里的图能点开放大，标题旁能复制本节链接，右下角回顶带阅读进度，首页多了条小公告。"
-category: 更新日志
-tags: [文章页, 互动]
+category: 站点日志
+tags: [视觉]
 changeType: 功能更新
 version: v1.7.0
 cover: "/images/covers/v1-7-0.jpg"

@@ -3,7 +3,7 @@ title: "Only Us：只给两个人用的观影小站"
 published: 2026-12-17T21:30:00+08:00
 description: "异地的时候总想找个地方一起看片，索性自己搭了一个。没有弹幕、没有大厅，打开就是两个人。"
 category: 项目作品
-tags: [前端, 后端, 全站]
+tags: [前端, 后端]
 cover: "/images/covers/project-only-us.jpg"
 ---
 

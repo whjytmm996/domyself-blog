@@ -2,8 +2,8 @@
 title: "v1.5.0 作品集页上线，截图和动图都摆出来了"
 published: 2026-12-18T20:40:00+08:00
 description: "单独做了作品集页，放上项目截图和动图，没开源的项目也标清楚。"
-category: 更新日志
-tags: [作品集, 截图]
+category: 站点日志
+tags: [视觉]
 changeType: 功能更新
 version: v1.5.0
 cover: "/images/covers/v1-5-0.jpg"

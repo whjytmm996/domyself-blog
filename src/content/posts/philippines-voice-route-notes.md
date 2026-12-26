@@ -2,8 +2,8 @@
 title: "菲律宾语音线路复盘：晚高峰接通率掉在哪"
 published: 2026-12-14T19:20:00+08:00
 description: "最近跟了一条菲律宾的语音线路，白天正常，一到晚高峰接通率就往下掉。把排查过程记一下。"
-category: 海外业务
-tags: [工作, 通信出海, 出海]
+category: 通信出海
+tags: [通信出海]
 cover: "/images/covers/work-ph-route.jpg"
 ---
 

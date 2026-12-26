@@ -2,8 +2,8 @@
 title: "v1.6.0 文章页补齐：目录、版权、分享和相关推荐"
 published: 2026-12-19T09:30:00+08:00
 description: "文章页加了自动目录、版权声明、分享按钮和相关推荐，侧栏也补了站点信息和随机一篇。"
-category: 更新日志
-tags: [文章页, 目录]
+category: 站点日志
+tags: []
 changeType: 功能更新
 version: v1.6.0
 cover: "/images/covers/v1-6-0.jpg"

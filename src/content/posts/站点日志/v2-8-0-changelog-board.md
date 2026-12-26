@@ -2,8 +2,8 @@
 title: "v2.8.0 更新日志有了自己的板块，内容分类也补齐了"
 published: 2026-12-19T23:59:50+08:00
 description: "把更新日志从原来的分类里拆出来独立成板块，旧日志的写法顺了一遍，各分类也补了些内容。"
-category: 更新日志
-tags: [全站, 后台, 视觉]
+category: 站点日志
+tags: [视觉]
 changeType: 功能更新
 version: v2.8.0
 cover: "/images/covers/v2-8-0.jpg"

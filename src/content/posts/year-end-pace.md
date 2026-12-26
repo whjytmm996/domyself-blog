@@ -3,7 +3,7 @@ title: "年底了，给自己的节奏踩一脚刹车"
 published: 2026-12-17T23:40:00+08:00
 description: "事情一件接一件的时候，反而更想慢一点。写几句最近的状态，留个记号。"
 category: 生活随笔
-tags: [生活, 随笔]
+tags: [随笔]
 cover: "/images/covers/life-pace.jpg"
 ---
 

@@ -2,8 +2,8 @@
 title: "v1.0.0 站点上线：先把窝搭起来"
 published: 2026-12-16T09:00:00+08:00
 description: "从零搭好 DoMyself：首页、文章、归档和搜索都跑通了，先有个能写字的地方。"
-category: 更新日志
-tags: [站点搭建]
+category: 站点日志
+tags: []
 changeType: 站点初始化
 version: v1.0.0
 cover: "/images/covers/v1-0-0.jpg"

@@ -2,8 +2,8 @@
 title: "出海外呼话术合规，我现在先看这三件事"
 published: 2026-12-12T18:40:00+08:00
 description: "海外线路对内容和话术要求越来越细，踩过几次坑之后，整理了一份自己每次上线前会过的检查项。"
-category: 海外业务
-tags: [工作, 出海, 通信出海]
+category: 通信出海
+tags: [通信出海]
 cover: "/images/covers/work-compliance.jpg"
 ---
 

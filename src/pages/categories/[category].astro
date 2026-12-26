@@ -1,30 +1,55 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import PostList from '../../components/PostList.astro';
-import { getPublishedPosts } from '../../lib/posts';
+import CompactList from '../../components/CompactList.astro';
+import { getPublishedPosts, getCategoryStats, sortByDateDesc } from '../../lib/posts';
+import { LEGACY_CATEGORY_MAP } from '../../lib/taxonomy';
 
+// v2.9.3：分类页用归档同款紧凑列表；旧分类名（更新日志 / 海外业务）生成跳转页兜底，线上另有 301
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
-  const categories = [...new Set(posts.map((p) => p.data.category))];
-  return categories.map((category) => ({
-    params: { category },
-    props: { posts: posts.filter((p) => p.data.category === category) },
+  const paths = getCategoryStats(posts).map((c) => ({
+    params: { category: c.name },
+    props: {
+      posts: sortByDateDesc(posts.filter((p) => p.data.category === c.name)),
+      desc: c.desc,
+      redirectTo: '',
+    },
   }));
+  for (const [oldName, newName] of Object.entries(LEGACY_CATEGORY_MAP)) {
+    paths.push({
+      params: { category: oldName },
+      props: { posts: [], desc: '', redirectTo: `/categories/${encodeURIComponent(newName)}/` },
+    });
+  }
+  return paths;
 }
 
 const { category } = Astro.params;
-const { posts } = Astro.props;
+const { posts, desc, redirectTo } = Astro.props;
+if (redirectTo) return Astro.redirect(redirectTo, 301);
 ---
 
-<BaseLayout title={category} description={`分类「${category}」下的全部文章`} active="taxonomy">
+<BaseLayout title={category} description={`分类「${category}」下的全部文章。${desc}`}>
   <header class="page-hero">
-    <span class="page-kicker">CATEGORY · 分类筛选</span>
+    <span class="page-kicker">CATEGORY · 分类</span>
     <h1 class="page-title"><span class="grad">{category}</span></h1>
-    <p class="page-desc">共 {posts.length} 篇。<a href="/categories/">全部分类 →</a></p>
+    <p class="page-desc">{desc}　共 {posts.length} 篇。<a href="/categories/">全部分类 →</a></p>
   </header>
   <div class="narrow page-body">
-    <div class="panel" data-reveal>
-      <PostList posts={posts} />
-    </div>
+    {posts.length === 0 ? (
+      <div class="panel" data-reveal>
+        <p class="empty">这一栏还空着，第一篇正在写，别急。</p>
+      </div>
+    ) : (
+      <div class="panel archive-panel" data-reveal>
+        <p class="arc-count">共 {posts.length} 篇，按时间倒序。<span class="pointer-only">按 <kbd>↑</kbd> <kbd>↓</kbd> 或 <kbd>J</kbd> <kbd>K</kbd> 移动，<kbd>Enter</kbd> 打开。</span></p>
+        <CompactList posts={posts} />
+      </div>
+    )}
   </div>
 </BaseLayout>
+
+<script>
+  import { bindRowKeys } from '../../scripts/compact-keys';
+  bindRowKeys();
+</script>

@@ -2,8 +2,8 @@
 title: "v2.4.0 后台写文章不用猜了：收藏夹、标签点选和自动文件名"
 published: 2026-12-19T23:55:00+08:00
 description: "本地后台把文章按类型分进收藏夹，标签改成点选，新建文章时文件名和链接自动生成。"
-category: 更新日志
-tags: [后台, 全站]
+category: 站点日志
+tags: []
 changeType: 功能更新
 version: v2.4.0
 cover: "/images/covers/v2-4-0.jpg"

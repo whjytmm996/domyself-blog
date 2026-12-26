@@ -2,8 +2,8 @@
 title: "v2.2.1 浅色模式两个按钮看不清，补了对比度"
 published: 2026-12-19T22:25:00+08:00
 description: "浅色主题下回到顶部和雨声按钮跟背景太像，换了描边和底色，亮处也能一眼认出来。"
-category: 更新日志
-tags: [浅色, 全站, 视觉]
+category: 站点日志
+tags: [视觉]
 changeType: Bug 修复
 version: v2.2.1
 cover: "/images/covers/v2-2-1.jpg"

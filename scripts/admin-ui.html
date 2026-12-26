@@ -96,6 +96,26 @@
   details.adv { margin-top:12px; border-top:1px dashed rgba(128,128,160,.25); padding-top:10px; }
   details.adv summary { cursor:pointer; font-size:12px; color:var(--muted); }
   @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+  /* v2.9.3（P1-8）：五步发文——类型选择 / 智能补齐建议 / 发布结果 */
+  .type-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .type-btn { padding: 12px 6px; border-radius: 12px; border: 1px solid var(--line); background: rgba(124,108,255,.08); cursor: pointer; text-align: center; color: var(--text); }
+  .type-btn b { display: block; font-size: 13.5px; margin-bottom: 4px; }
+  .type-btn span { font-size: 10.5px; color: var(--muted); line-height: 1.45; display: block; }
+  .type-btn:hover { border-color: #8b7bff; background: rgba(124,108,255,.2); }
+  @media (max-width: 760px) { .type-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .body-foot { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+  .suggest { margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: rgba(9,11,28,.35); display: flex; flex-direction: column; gap: 8px; }
+  .suggest-row { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+  .suggest-k { font-size: 11.5px; color: var(--muted); width: 56px; flex: none; padding-top: 4px; }
+  .suggest-item { font-size: 12.5px; padding: 4px 9px; border-radius: 8px; border: 1px dashed rgba(124,108,255,.55); cursor: pointer; color: var(--text); background: transparent; }
+  .suggest-item:hover { background: rgba(124,108,255,.22); }
+  .suggest-note { font-size: 11px; color: var(--muted); }
+  .list-sub { font-size: 11px; color: var(--muted); margin: 10px 0 4px; letter-spacing: .04em; }
+  .result-card { margin-top: 12px; border: 1px solid rgba(47,158,107,.55); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; line-height: 1.75; background: rgba(47,158,107,.1); }
+  .result-card.bad { border-color: rgba(224,90,90,.6); background: rgba(224,90,90,.1); }
+  .result-card a { color: #7ee2b8; word-break: break-all; }
+  .tag-chip.trial::after { content: ' 试用'; font-size: 9.5px; opacity: .65; }
 </style>
 </head>
 <body>
@@ -143,49 +163,74 @@
         </div>
       </div>
       <div class="card">
-        <div id="editorEmpty" class="muted">选择左边一篇文章，或点「＋ 新建」。新建时选好类型、点选话题标签，文件名会自动生成，不用自己琢磨。</div>
+        <div id="editorEmpty" class="muted">点左边「＋ 新建」开始：先选一种文章类型，后台自动带好分类、模板和默认标签；之后只要写标题和正文。</div>
+
+        <!-- 五步发文 ①：先选文章类型 -->
+        <div id="typePick" style="display:none;">
+          <b style="font-size:14px;">这篇是哪一类？</b>
+          <p class="muted" style="margin:6px 0 10px;">选完自动定分类、带出模板骨架和默认标签；摘要、封面、日期、文件名都能自动补。</p>
+          <div class="type-grid" id="typePickGrid"></div>
+        </div>
+
         <div id="editor" style="display:none;">
           <div class="slug-line" id="metaPreview"></div>
-          <label>标题</label><input id="f-title" placeholder="写清楚这篇讲了什么" />
-          <div class="row">
-            <div><label>发布日期</label><input id="f-published" placeholder="2026-12-18" /></div>
-            <div><label>类型（收藏夹里的一级分类）</label><select id="f-category"></select></div>
-            <div class="tech-only"><label>更新类型（更新日志用）</label><select id="f-changeType"></select></div>
-            <div class="tech-only"><label>版本号（自动拼进文件名，如 v2.4.0）</label><input id="f-version" placeholder="v2.4.0" /></div>
-          </div>
-          <p class="hintline" id="catDesc"></p>
+          <label>标题</label>
+          <input id="f-title" placeholder="说清这篇讲了什么（别用日期当标题）" />
 
-          <label>话题标签（点一下就选上，最多 6 个，不用手打）</label>
-          <div class="tag-pool" id="tagPool"></div>
-          <div class="tag-add">
-            <input id="newTagName" placeholder="没有想要的？新建一个标签" maxlength="16" />
-            <button class="btn" id="addTagBtn" type="button">加入标签池并选上</button>
-          </div>
+          <label>正文（Markdown；可直接粘贴截图，会自动压成 WebP 并回填图片占位）</label>
+          <textarea id="f-body" class="body" placeholder="写吧。粘贴图片也行，截图会自动压缩上传并插入正文。"></textarea>
+          <div class="body-foot"><span id="wordStat">0 字</span><span id="autoSaveState"></span></div>
 
-          <label>摘要（首页和列表里显示的一两句话）</label><input id="f-description" placeholder="一两句话概括本文" />
-          <label>封面图（可选，留空用默认封面）</label>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <input id="f-cover" placeholder="/images/cover-framework.jpg" style="flex:1;min-width:0;" />
-            <label class="btn" style="margin:0;cursor:pointer;flex:none;white-space:nowrap;">上传封面<input type="file" id="uploadCover" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" /></label>
+          <div class="actions" style="margin-top:8px;">
+            <button class="btn" id="autofillBtn" type="button">✨ 智能补齐（本机规则，不联网）</button>
+            <button class="btn" id="previewBtn" type="button">本地预览</button>
           </div>
-          <div class="checks">
-            <label><input type="checkbox" id="f-pinned" />置顶</label>
-            <label><input type="checkbox" id="f-draft" />草稿（不公开显示）</label>
-          </div>
-          <label>正文（Markdown）</label>
-          <textarea id="f-body" class="body" placeholder="支持 Markdown 语法，例如 ## 小标题、**加粗**、列表、代码块..."></textarea>
-          <div class="actions">
-            <button class="btn primary" id="savePost">保存</button>
-            <button class="btn danger" id="deletePost">删除</button>
-            <label class="btn" style="margin:0; cursor:pointer; color:var(--text);">上传图片 <input type="file" id="uploadImg" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" /></label>
-            <span class="msg" id="postMsg"></span>
-          </div>
-          <details class="adv">
-            <summary>高级：自己指定文件名 / 路径（一般不用管，留空自动生成）</summary>
-            <label>文件名 / Slug</label>
+          <div id="suggestBox" class="suggest" style="display:none;"></div>
+
+          <details class="adv" id="advBox">
+            <summary>可选信息：摘要 / 标签 / 封面 / 类型 / 日期（不填也能发，后台会补）</summary>
+            <label>摘要（留空自动取正文第一段，随时可改）</label>
+            <input id="f-description" placeholder="留空 = 自动取正文第一段" />
+
+            <label>话题标签（点选，最多 3 个白名单主题词）</label>
+            <div class="tag-pool" id="tagPool"></div>
+            <div class="tag-add">
+              <input id="newTagName" placeholder="真需要新标签？先确认能写满 3 篇" maxlength="16" />
+              <button class="btn" id="addTagBtn" type="button">新建并选上</button>
+            </div>
+
+            <label>封面图（留空用分类默认图兜底）</label>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input id="f-cover" placeholder="留空 = 分类默认图" style="flex:1;min-width:0;" />
+              <label class="btn" style="margin:0;cursor:pointer;flex:none;white-space:nowrap;">上传封面<input type="file" id="uploadCover" accept="image/*" style="display:none;" /></label>
+            </div>
+
+            <div class="row">
+              <div><label>类型</label><select id="f-category"></select></div>
+              <div><label>发布日期（留空 = 现在）</label><input id="f-published" placeholder="自动" /></div>
+              <div class="tech-only"><label>更新类型（站点日志用）</label><select id="f-changeType"></select></div>
+              <div class="tech-only"><label>版本号（如 v2.9.3）</label><input id="f-version" placeholder="v2.9.3" /></div>
+            </div>
+            <p class="hintline" id="catDesc"></p>
+
+            <div class="checks">
+              <label><input type="checkbox" id="f-pinned" />置顶</label>
+              <label><input type="checkbox" id="f-draft" />存为草稿（不公开）</label>
+            </div>
+
+            <label>文件名 / Slug（留空自动生成，一般不用管）</label>
             <input id="f-slug" placeholder="留空自动生成" />
             <p class="hintline" id="slugPreview"></p>
           </details>
+
+          <div class="actions">
+            <button class="btn" id="savePost" type="button">保存</button>
+            <button class="btn primary" id="publishPost" type="button">保存并发布</button>
+            <button class="btn danger" id="deletePost" type="button">删除</button>
+            <label class="btn" style="margin:0; cursor:pointer; color:var(--text);">上传图片 <input type="file" id="uploadImg" accept="image/*" style="display:none;" /></label>
+            <span class="msg" id="postMsg"></span>
+          </div>
+          <div id="pubResult" class="result-card" style="display:none;"></div>
         </div>
       </div>
     </div>
@@ -338,7 +383,12 @@ let state = { posts: [], site: {}, taxonomy: null, publishing: false, lastPublis
 let currentSlug = null;
 let filter = { category: '', changeType: '' }; // 左侧收藏夹的当前筛选
 let selectedTags = new Set();                 // 编辑器里选中的话题标签
-const MAX_TAGS = 6;
+// v2.9.3（P1-7）：标签上限从 taxonomy.json 读（默认 3），不再写死 6
+function maxTags() { return Number(tax().maxTagsPerPost) || 3; }
+let lastAutoFill = null;
+let autoFillTags = [];
+let autoSaveTimer = null;
+let autoSaveAt = '';
 let autoSlugValue = '';
 let autoSlugUrl = '';
 let slugTimer = null;
@@ -381,14 +431,15 @@ function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 
 // ===== v2.4.0 收藏夹（分类）+ 更新类型 + 话题标签，全由 src/data/taxonomy.json 驱动 =====
 const FALLBACK_TAX = {
-  categories: [{ name: '更新日志', desc: '', log: true }, { name: '生活随笔', desc: '' }],
+  categories: [{ name: '站点日志', desc: '', log: true }, { name: '生活随笔', desc: '', defaultTags: ['随笔'] }],
   changeTypes: ['功能更新', 'Bug 修复', '体验优化', '站点初始化'],
-  tagGroups: [], customTags: [],
+  tagGroups: [], customTags: [], trialTags: [], maxTagsPerPost: 3, tagAliases: {}, templates: {},
 };
 function tax() { return state.taxonomy || FALLBACK_TAX; }
 function categoryInfo(name) { return tax().categories.find((c) => c.name === name) || null; }
-function isLogCat(name) { return name === '更新日志' || name === '技术博客' || !!(categoryInfo(name) && categoryInfo(name).log); }
+function isLogCat(name) { return name === '站点日志' || name === '更新日志' || name === '技术博客' || !!(categoryInfo(name) && categoryInfo(name).log); }
 function poolTags() { return [...tax().tagGroups.flatMap((g) => g.tags), ...tax().customTags]; }
+function isTrialTag(name) { return (tax().trialTags || []).includes(name); }
 
 function filteredPosts() {
   return state.posts.filter((p) => {
@@ -409,7 +460,7 @@ function renderFolders() {
   rows.push(`<div class="folder ${!filter.category ? 'active' : ''}" data-cat=""><div class="fn"><span class="ico">📚</span>全部文章</div><span class="fc">${state.posts.length}</span></div>`);
   for (const c of cats) {
     const n = counts[c.name] || 0;
-    const canDel = c.name !== '更新日志' && c.name !== '技术博客' && n === 0;
+    const canDel = c.name !== '站点日志' && c.name !== '更新日志' && c.name !== '技术博客' && n === 0;
     rows.push(`<div class="folder ${filter.category === c.name ? 'active' : ''}" data-cat="${esc(c.name)}"><div class="fn"><span class="ico">${c.log ? '🧾' : '📁'}</span>${esc(c.name)}</div><span class="fc">${n}${canDel ? ` <button class="fdel" type="button" data-delcat="${esc(c.name)}" title="删除这个空类型">✕</button>` : ''}</span></div>`);
   }
   for (const c of extra) {
@@ -458,24 +509,32 @@ function renderList() {
     box.innerHTML = `<div class="muted">${filter.category ? '这个类型下还没有文章，点「＋ 新建」写一篇。' : '还没有文章，点「＋ 新建」写第一篇。'}</div>`;
     return;
   }
-  box.innerHTML = list.map((p) => `
+  const itemHtml = (p) => `
     <div class="post-item ${p.slug === currentSlug ? 'active' : ''}" data-slug="${esc(p.slug)}">
       <div class="t">${esc(p.title)}${p.pinned ? '<span class="badge pin">置顶</span>' : ''}${p.draft ? '<span class="badge draft">草稿</span>' : ''}</div>
       <div class="m"><span>${esc(String(p.published).slice(0, 10))}</span><span class="badge type">${esc(p.category)}</span>${p.changeType ? `<span class="badge ctype">${esc(p.changeType)}</span>` : ''}${(p.tags || []).length ? `<span class="mtag">#${(p.tags || []).map((t) => esc(t)).join(' #')}</span>` : ''}</div>
-    </div>`).join('');
+    </div>`;
+  // v2.9.3（P1-8）：草稿和已发布分两组显示，不混在一起
+  const drafts = list.filter((p) => p.draft);
+  const published = list.filter((p) => !p.draft);
+  box.innerHTML = [
+    drafts.length ? `<div class="list-sub">草稿（${drafts.length}）</div>` + drafts.map(itemHtml).join('') : '',
+    published.length ? `<div class="list-sub">已发布（${published.length}）</div>` + published.map(itemHtml).join('') : '',
+  ].join('');
   box.querySelectorAll('.post-item').forEach((el) => el.addEventListener('click', () => openPost(el.dataset.slug)));
 }
 
 function showEditor(show) {
   $('editor').style.display = show ? '' : 'none';
   $('editorEmpty').style.display = show ? 'none' : '';
+  if (show) $('typePick').style.display = 'none';
 }
 
 function fillCategorySelect(selected) {
   const sel = $('f-category');
   const cats = tax().categories.slice();
   if (selected && !cats.some((c) => c.name === selected)) cats.push({ name: selected, desc: '' });
-  sel.innerHTML = cats.map((c) => `<option value="${esc(c.name)}">${esc(c.name)}${c.log ? '（更新日志）' : ''}</option>`).join('');
+  sel.innerHTML = cats.map((c) => `<option value="${esc(c.name)}">${esc(c.name)}${c.log ? '（时间线页）' : ''}</option>`).join('');
   sel.value = selected && cats.some((c) => c.name === selected) ? selected : (cats[0] ? cats[0].name : '');
 }
 
@@ -497,17 +556,18 @@ function renderTagPool() {
   box.innerHTML = groups.map((g) => `
     <div>
       <div class="tag-group-name">${esc(g.name)}</div>
-      <div class="tag-chips">${g.tags.map((tag) => `<span class="tag-chip ${selectedTags.has(tag) ? 'on' : ''}" data-tag="${esc(tag)}">${esc(tag)}</span>`).join('')}</div>
+      <div class="tag-chips">${g.tags.map((tag) => `<span class="tag-chip ${selectedTags.has(tag) ? 'on' : ''} ${isTrialTag(tag) ? 'trial' : ''}" data-tag="${esc(tag)}">${esc(tag)}</span>`).join('')}</div>
     </div>`).join('');
   box.querySelectorAll('.tag-chip').forEach((el) => el.addEventListener('click', () => toggleTag(el.dataset.tag)));
+  scheduleAutoSave();
 }
 
 function toggleTag(tag) {
   if (!tag) return;
   if (selectedTags.has(tag)) selectedTags.delete(tag);
   else {
-    if (selectedTags.size >= MAX_TAGS) {
-      $('postMsg').textContent = `话题标签最多选 ${MAX_TAGS} 个，先点掉一个再选`;
+    if (selectedTags.size >= maxTags()) {
+      $('postMsg').textContent = `话题标签最多选 ${maxTags()} 个，先点掉一个再选`;
       $('postMsg').className = 'msg bad';
       return;
     }
@@ -516,6 +576,7 @@ function toggleTag(tag) {
   $('postMsg').textContent = ''; $('postMsg').className = 'msg';
   renderTagPool();
   updateEditorMeta();
+  scheduleAutoSave();
 }
 
 function updateEditorMeta() {
@@ -571,76 +632,150 @@ async function refreshAutoSlug() {
   updateEditorMeta();
 }
 
+function applyForm(obj) {
+  $('f-title').value = obj.title || '';
+  $('f-published').value = obj.published || '';
+  fillCategorySelect(obj.category || '');
+  fillChangeTypeSelect(obj.changeType || '');
+  $('f-version').value = obj.version || '';
+  selectedTags = new Set(obj.tags || []);
+  renderTagPool();
+  $('f-description').value = obj.description || '';
+  $('f-cover').value = obj.cover || '';
+  $('f-pinned').checked = !!obj.pinned;
+  $('f-draft').checked = !!obj.draft;
+  $('f-body').value = obj.body || '';
+  syncCatFields();
+  updateWordStat();
+}
+
+function collectForm() {
+  return {
+    slug: currentSlug,
+    title: $('f-title').value,
+    published: $('f-published').value,
+    category: $('f-category').value,
+    changeType: $('f-changeType').value,
+    version: $('f-version').value,
+    tags: [...selectedTags],
+    description: $('f-description').value,
+    cover: $('f-cover').value,
+    pinned: $('f-pinned').checked,
+    draft: $('f-draft').checked,
+    body: $('f-body').value,
+  };
+}
+
 async function openPost(slug) {
   currentSlug = slug;
   renderList();
   $('postMsg').textContent = ''; $('postMsg').className = 'msg';
+  $('pubResult').style.display = 'none';
+  $('suggestBox').style.display = 'none';
   try {
     const { raw } = await api('/api/post/' + encodeURIComponent(slug));
     const { fm, body } = splitFrontmatter(raw);
+    applyForm({
+      title: fm.title || '',
+      published: (fm.published || '').replace(/^"|"$/g, ''),
+      category: fm.category || '生活随笔',
+      changeType: fm.changeType || '',
+      version: fm.version || '',
+      tags: parseTags(fm.tags),
+      description: fm.description || '',
+      cover: fm.cover || '',
+      pinned: fm.pinned === 'true',
+      draft: fm.draft === 'true',
+      body: body.replace(/^\n+/, ''),
+    });
     $('f-slug').value = slug; $('f-slug').disabled = true;
-    $('f-title').value = fm.title || '';
-    $('f-published').value = (fm.published || '').replace(/^"|"$/g, '');
-    fillCategorySelect(fm.category || '生活随笔');
-    fillChangeTypeSelect(fm.changeType || '');
-    $('f-version').value = fm.version || '';
-    selectedTags = new Set(parseTags(fm.tags));
-    renderTagPool();
-    $('f-description').value = fm.description || '';
-    $('f-cover').value = fm.cover || '';
-    $('f-pinned').checked = fm.pinned === 'true';
-    $('f-draft').checked = fm.draft === 'true';
-    $('f-body').value = body.replace(/^\n+/, '');
     autoSlugValue = ''; autoSlugUrl = '';
     $('slugPreview').textContent = `当前文件：${slug}.md`;
-    syncCatFields();
     showEditor(true);
+    // P1-8：同一篇有没保存的自动草稿（12 小时内）才问要不要恢复
+    const saved = readAutoSave();
+    if (saved && saved.slug === slug && (Date.now() - Number(saved.t || 0)) < 12 * 3600 * 1000) {
+      const changed = (saved.title || '') !== $('f-title').value || (saved.body || '') !== $('f-body').value;
+      if (changed && confirm('这篇文章有上次没保存的编辑（' + new Date(saved.t).toLocaleTimeString() + '），要恢复吗？')) {
+        applyForm(saved);
+      }
+    }
   } catch (e) { $('postMsg').textContent = '打开失败：' + e.message; $('postMsg').className = 'msg bad'; }
 }
 
-function newPost() {
+// 五步发文 ①：点「＋ 新建」先弹出五种文章类型，选完自动定分类 / 模板 / 默认标签 / 默认封面
+function showTypePick() {
+  currentSlug = null;
+  showEditor(false);
+  $('editorEmpty').style.display = 'none';
+  $('typePick').style.display = '';
+  const counts = {};
+  for (const p of state.posts || []) if (!p.draft) counts[p.category] = (counts[p.category] || 0) + 1;
+  $('typePickGrid').innerHTML = tax().categories.map((c) => `<button type="button" class="type-btn" data-cat="${esc(c.name)}"><b>${esc(c.name)}</b><span>${esc(c.desc || '')}${counts[c.name] != null ? `<br>现有 ${counts[c.name]} 篇` : ''}</span></button>`).join('');
+  $('typePickGrid').querySelectorAll('.type-btn').forEach((b) => b.addEventListener('click', () => startNewPostWithType(b.dataset.cat)));
+  const saved = readAutoSave();
+  if (saved && !saved.slug && (saved.title || (saved.body || '').trim()) && confirm('发现上次没保存的新文章草稿（' + new Date(saved.t).toLocaleString() + '），要恢复吗？')) {
+    currentSlug = null;
+    $('f-slug').value = ''; $('f-slug').disabled = false;
+    applyForm(saved);
+    autoSlugValue = ''; autoSlugUrl = '';
+    showEditor(true);
+    scheduleAutoSlug();
+  }
+}
+
+function newPost() { showTypePick(); }
+
+function startNewPostWithType(catName) {
   currentSlug = null;
   $('postMsg').textContent = ''; $('postMsg').className = 'msg';
+  $('pubResult').style.display = 'none';
+  $('suggestBox').style.display = 'none';
+  $('advBox').open = false;
   const d = new Date();
   const pad = (n) => String(n).padStart(2, '0');
   const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const defCat = filter.category && categoryInfo(filter.category) ? filter.category : (categoryInfo('更新日志') ? '更新日志' : (categoryInfo('技术博客') ? '技术博客' : (tax().categories[0] ? tax().categories[0].name : '生活随笔')));
+  const info = categoryInfo(catName) || {};
   $('f-slug').value = ''; $('f-slug').disabled = false;
   $('f-title').value = ''; $('f-published').value = today;
-  fillCategorySelect(defCat);
+  fillCategorySelect(catName);
   fillChangeTypeSelect(filter.changeType || '功能更新');
   $('f-version').value = '';
-  selectedTags = new Set();
+  selectedTags = new Set((info.defaultTags || []).filter((t) => poolTags().includes(t)));
   renderTagPool();
-  $('f-description').value = ''; $('f-cover').value = '';
-  $('f-pinned').checked = false; $('f-draft').checked = false;
-  $('f-body').value = '';
+  $('f-description').value = '';
+  $('f-cover').value = info.cover || '';
+  $('f-pinned').checked = false;
+  $('f-draft').checked = true; // 新建默认先存草稿，点「保存并发布」才公开
+  $('f-body').value = (tax().templates || {})[catName] || '';
   autoSlugValue = ''; autoSlugUrl = '';
-  $('slugPreview').textContent = '留空自动生成：更新日志优先用版本号（更新日志/v2-4-0.md），其他类型用标题当文件名。';
+  $('slugPreview').textContent = '留空自动生成：站点日志优先用版本号（站点日志/v2-4-0.md），其他类型用标题当文件名。';
   syncCatFields();
+  updateWordStat();
   showEditor(true);
   renderList();
   $('f-title').focus();
 }
 
-async function savePost() {
+async function savePost(opts = {}) {
   const msg = $('postMsg');
+  const willPublish = !!opts.thenPublish;
   const category = $('f-category').value;
   const log = isLogCat(category);
   const title = $('f-title').value.trim();
-  if (!title) { msg.textContent = '标题还没填'; msg.className = 'msg bad'; return; }
-  if (!$('f-description').value.trim()) { msg.textContent = '摘要还没填（一两句话就行）'; msg.className = 'msg bad'; return; }
-  let slug = $('f-slug').value.trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+  if (!title) { msg.textContent = '标题还没填'; msg.className = 'msg bad'; return false; }
+  if (willPublish && !$('f-body').value.trim()) { msg.textContent = '正文还没写，发布前得先有内容'; msg.className = 'msg bad'; return false; }
+  let slug = ($('f-slug').value || '').trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
   if (!currentSlug && !slug) {
     try {
       const res = await api('/api/slug', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, category, version: log ? $('f-version').value.trim() : '' }) });
       slug = res.slug;
-    } catch (e) { msg.textContent = '生成文件名失败：' + e.message; msg.className = 'msg bad'; return; }
+    } catch (e) { msg.textContent = '生成文件名失败：' + e.message; msg.className = 'msg bad'; return false; }
   }
   if (!/^[\p{L}\p{N}][\p{L}\p{N}\-_ ]*(?:\/[\p{L}\p{N}][\p{L}\p{N}\-_ ]*){0,2}$/u.test(slug) || slug.length > 160) {
     msg.textContent = '文件名格式不对：用文字/字母/数字/短横线；留空会自动生成';
     msg.className = 'msg bad';
-    return;
+    return false;
   }
   const payload = {
     title,
@@ -650,22 +785,73 @@ async function savePost() {
     tags: [...selectedTags],
     cover: $('f-cover').value.trim(),
     pinned: $('f-pinned').checked,
-    draft: $('f-draft').checked,
+    draft: willPublish ? false : $('f-draft').checked,
     changeType: log ? $('f-changeType').value : '',
     version: log ? $('f-version').value.trim() : '',
     body: $('f-body').value,
   };
+  // P1-8：发布前检查——提醒不拦截，二次确认即可
+  try {
+    const chk = await api('/api/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, publish: willPublish }) });
+    if (chk.warnings && chk.warnings.length) {
+      const ok = confirm('发布前检查有提醒：\n\n· ' + chk.warnings.join('\n· ') + '\n\n' + (willPublish ? '仍要保存并发布吗？' : '仍要保存吗？'));
+      if (!ok) { msg.textContent = '已取消，按提醒改一改再发'; msg.className = 'msg bad'; return false; }
+    }
+  } catch {}
   msg.textContent = '保存中…'; msg.className = 'msg';
   try {
     await api('/api/post/' + encodeURIComponent(slug), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     currentSlug = slug;
     $('f-slug').value = slug; $('f-slug').disabled = true;
-    msg.textContent = '已保存到本地（记得去「发布上线」）'; msg.className = 'msg ok';
+    $('f-draft').checked = payload.draft;
+    clearAutoSave();
     await refresh();
     if (filter.category && filter.category !== category) { filter.category = category; filter.changeType = ''; }
     renderList();
     updateEditorMeta();
-  } catch (e) { msg.textContent = '保存失败：' + e.message; msg.className = 'msg bad'; }
+    msg.textContent = willPublish ? '已保存，正在发布…' : (payload.draft ? '已保存为草稿（不公开）' : '已保存到本地（点「保存并发布」才会上线）');
+    msg.className = 'msg ok';
+    return true;
+  } catch (e) { msg.textContent = '保存失败：' + e.message; msg.className = 'msg bad'; return false; }
+}
+
+async function publishFromEditor() {
+  const msg = $('postMsg');
+  const btn = $('publishPost');
+  btn.disabled = true;
+  const old = btn.textContent;
+  btn.textContent = '构建发布中…';
+  msg.textContent = '构建 + 部署中，大概 1 分钟…'; msg.className = 'msg';
+  try {
+    const res = await api('/api/publish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ git: true }) });
+    if (res.error) { msg.textContent = '发布失败：' + res.error; msg.className = 'msg bad'; renderPublishResult(null, res); return; }
+    msg.textContent = '发布完成'; msg.className = 'msg ok';
+    if (res.log) $('pubLog').textContent = res.log;
+    renderPublishResult(res.selfCheck, res);
+    await refresh();
+    renderList();
+  } catch (e) { msg.textContent = '发布失败：' + e.message; msg.className = 'msg bad'; }
+  btn.disabled = false; btn.textContent = old;
+}
+
+// P1-8：发布后自检结果卡（产物 / 标题 / 搜索索引 / RSS）
+function renderPublishResult(check, res) {
+  const box = $('pubResult');
+  if (res && res.error) {
+    box.className = 'result-card bad';
+    box.innerHTML = `<b>发布失败</b><div>${esc(res.error)}</div><pre class="log" style="max-height:180px;margin-top:6px;">${esc((res.log || '').slice(-1500))}</pre>`;
+    box.style.display = '';
+    return;
+  }
+  if (!check) { box.style.display = 'none'; return; }
+  const ok = (b) => b ? '✓' : '✗';
+  box.className = 'result-card' + (check.htmlOk && check.titleInHtml && check.pagefindOk ? '' : ' bad');
+  box.innerHTML = `<b>发布后自检 · 《${esc(check.title)}》</b>
+    <div>线上链接：<a href="${esc(check.url)}" target="_blank" rel="noopener">${esc(check.url)}</a></div>
+    <div>${ok(check.htmlOk)} 页面已生成　${ok(check.titleInHtml)} 标题在 HTML 里　${ok(check.pagefindOk)} Pagefind 已重建（${check.fragments} 个片段）</div>
+    <div>RSS：${esc(check.rss)}</div>
+    <div class="muted" style="margin-top:4px;">这是本地构建的自检；线上 CDN 生效可能还要等半分钟到几分钟，打开链接看到旧内容属于缓存。</div>`;
+  box.style.display = '';
 }
 
 async function addCategory() {
@@ -700,17 +886,144 @@ async function deleteCategory(name) {
 
 async function addTag() {
   const msg = $('postMsg');
-  const name = $('newTagName').value.trim();
+  const name = $('newTagName').value.trim().replace(/[#\s,，、]/g, '');
   if (!name) return;
+  // P1-7：旧标签已合并/下线，不再允许重新建
+  const aliases = tax().tagAliases || {};
+  if (aliases[name]) { msg.textContent = `「${name}」已并入「${aliases[name]}」，用现成的就行`; msg.className = 'msg bad'; return; }
+  if (selectedTags.size >= maxTags() && !selectedTags.has(name)) { msg.textContent = `最多选 ${maxTags()} 个标签，先取消一个再新建`; msg.className = 'msg bad'; return; }
+  if (!poolTags().includes(name)) {
+    const on = confirm(`新标签「${name}」得预计能写满 3 篇才值得建。\n\n确定新建并选上吗？（会写进 src/data/taxonomy.json）`);
+    if (!on) return;
+  }
   try {
     const res = await api('/api/taxonomy/tags', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
     state.taxonomy = res.taxonomy;
     $('newTagName').value = '';
-    if (!selectedTags.has(name) && selectedTags.size < MAX_TAGS) selectedTags.add(name);
+    selectedTags.add(name);
     msg.textContent = `标签「${name}」已加入标签池`; msg.className = 'msg ok';
     renderTagPool();
     updateEditorMeta();
+    scheduleAutoSave();
   } catch (e) { msg.textContent = '加标签失败：' + e.message; msg.className = 'msg bad'; }
+}
+
+// ===== v2.9.3（P1-8）：草稿自动保存 / 字数 / 智能补齐 / 一键预览 / 贴图压缩 =====
+const AUTOSAVE_KEY = 'ds_admin_autosave';
+function readAutoSave() { try { return JSON.parse(localStorage.getItem(AUTOSAVE_KEY) || 'null'); } catch { return null; } }
+function scheduleAutoSave() {
+  if ($('editor').style.display === 'none') return;
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(saveAutoDraft, 1500);
+}
+function saveAutoDraft() {
+  if (!currentSlug && $('f-title').value.trim() === '' && $('f-body').value.trim() === '') return;
+  try {
+    const data = { ...collectForm(), t: Date.now() };
+    localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(data));
+    $('autoSaveState').textContent = `草稿已自动保存 ${new Date().toLocaleTimeString().slice(0, 5)}`;
+  } catch {}
+}
+function clearAutoSave() {
+  clearTimeout(autoSaveTimer);
+  try { localStorage.removeItem(AUTOSAVE_KEY); } catch {}
+  $('autoSaveState').textContent = '';
+}
+function updateWordStat() {
+  const text = $('f-body').value;
+  const cjk = (text.match(/[\u4e00-\u9fff]/g) || []).length;
+  const words = (text.replace(/[\u4e00-\u9fff]/g, ' ').match(/[A-Za-z0-9_]+/g) || []).length;
+  const n = cjk + words;
+  $('wordStat').textContent = `${n} 字 · 约 ${Math.max(1, Math.round(n / 400))} 分钟读完`;
+}
+
+async function runAutoFill() {
+  const msg = $('postMsg');
+  const btn = $('autofillBtn');
+  btn.disabled = true; const old = btn.textContent; btn.textContent = '补齐中…';
+  try {
+    const r = await api('/api/autofill', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: $('f-title').value.trim(), body: $('f-body').value, category: $('f-category').value }) });
+    lastAutoFill = r;
+    renderSuggest(r);
+  } catch (e) { msg.textContent = '智能补齐失败：' + e.message; msg.className = 'msg bad'; }
+  btn.disabled = false; btn.textContent = old;
+}
+
+function renderSuggest(r) {
+  const box = $('suggestBox');
+  const hasDesc = $('f-description').value.trim() !== '';
+  const rows = [];
+  if (r.summary) rows.push(`<div class="suggest-row"><span class="suggest-k">摘要</span><button type="button" class="suggest-item" data-s="summary">${esc(r.summary)}</button><span class="suggest-note">${hasDesc ? '已有内容，点了才替换' : '点一下采用'}</span></div>`);
+  if (r.titles && r.titles.length) rows.push(`<div class="suggest-row"><span class="suggest-k">标题备选</span>${r.titles.map((t, i) => `<button type="button" class="suggest-item" data-s="title" data-i="${i}">${esc(t)}</button>`).join('')}<span class="suggest-note">点一条才替换当前标题</span></div>`);
+  if (r.tags && r.tags.length) rows.push(`<div class="suggest-row"><span class="suggest-k">标签</span>${r.tags.map((t) => `<button type="button" class="suggest-item" data-s="tag" data-tag="${esc(t)}">#${esc(t)}${isTrialTag(t) ? '（试用）' : ''}${selectedTags.has(t) ? ' ✓' : ''}</button>`).join('')}<span class="suggest-note">只从白名单里挑，点了才加（最多 ${maxTags()} 个）</span></div>`);
+  if (r.covers && r.covers.length) rows.push(`<div class="suggest-row"><span class="suggest-k">封面</span>${r.covers.slice(0, 8).map((c) => { const u = typeof c === 'string' ? c : c.url; const n = typeof c === 'string' ? c.split('/').pop() : (c.name || c.url.split('/').pop()); return `<button type="button" class="suggest-item" data-s="cover" data-cover="${esc(u)}">${esc(n)}</button>`; }).join('')}<span class="suggest-note">点一张才替换当前封面${r.defaultCover ? '；默认：' + esc(r.defaultCover.split('/').pop()) : ''}</span></div>`);
+  if (!rows.length) { box.style.display = 'none'; $('postMsg').textContent = '没攒出什么建议，先写标题和正文再来'; $('postMsg').className = 'msg'; return; }
+  box.innerHTML = `<div class="suggest-note">智能补齐（本机规则版，不联网）· 以下全是建议，点了才写进表单</div>` + rows.join('');
+  box.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => {
+    const kind = b.dataset.s;
+    if (kind === 'summary') { $('f-description').value = b.textContent; $('postMsg').textContent = '摘要已采用'; $('postMsg').className = 'msg ok'; }
+    if (kind === 'title') { $('f-title').value = b.textContent; scheduleAutoSlug(); $('postMsg').textContent = '标题已采用'; $('postMsg').className = 'msg ok'; }
+    if (kind === 'tag') { toggleTag(b.dataset.tag); return; }
+    if (kind === 'cover') { $('f-cover').value = b.dataset.cover; $('postMsg').textContent = '封面已采用'; $('postMsg').className = 'msg ok'; }
+    scheduleAutoSave();
+  }));
+  box.style.display = '';
+}
+
+async function previewPost() {
+  const msg = $('postMsg');
+  if (!currentSlug) {
+    const ok = await savePost({ thenPublish: false });
+    if (!ok) return;
+  }
+  msg.textContent = '正在本地构建预览…'; msg.className = 'msg';
+  try {
+    const r = await api('/api/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: currentSlug }) });
+    if (r.error) { msg.textContent = '预览失败：' + r.error; msg.className = 'msg bad'; return; }
+    window.open(r.url, '_blank');
+    msg.textContent = '已打开本地预览：' + r.url; msg.className = 'msg ok';
+  } catch (e) { msg.textContent = '预览失败：' + e.message; msg.className = 'msg bad'; }
+}
+
+function fileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(new Error('文件读不出来')); r.readAsDataURL(file);
+  });
+}
+
+// 粘贴/上传的图片：最长边压到 1600px，转 WebP（q=0.82）；GIF 保持原样不压（免得动画没了）
+async function compressToUpload(file) {
+  if (file.type === 'image/gif') return { dataUrl: await fileAsDataUrl(file), ext: 'gif' };
+  const img = await new Promise((resolve, reject) => {
+    const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error('图片读不出来')); i.src = URL.createObjectURL(file);
+  });
+  const maxW = 1600;
+  const scale = Math.min(1, maxW / img.naturalWidth);
+  const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.getContext('2d').drawImage(img, 0, 0, w, h);
+  URL.revokeObjectURL(img.src);
+  const dataUrl = c.toDataURL('image/webp', 0.82);
+  if (!dataUrl.startsWith('data:image/webp')) return { dataUrl: await fileAsDataUrl(file), ext: imageExt(file.name) };
+  return { dataUrl, ext: 'webp' };
+}
+
+async function uploadCompressed(file, insertAtCursor = true) {
+  const msg = $('postMsg');
+  msg.textContent = '图片压缩上传中…'; msg.className = 'msg';
+  try {
+    const { dataUrl, ext } = await compressToUpload(file);
+    const res = await api('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename: `img-${Date.now()}.${ext}`, data: dataUrl }) });
+    if (insertAtCursor) {
+      const ta = $('f-body');
+      const insert = `\n![图片描述：待补充](${res.url})\n`;
+      const start = ta.selectionStart ?? ta.value.length;
+      ta.value = ta.value.slice(0, start) + insert + ta.value.slice(start);
+      ta.focus();
+      updateWordStat(); scheduleAutoSave();
+    }
+    msg.textContent = `图片已上传${insertAtCursor ? '并插入正文' : ''}：${res.url}（记得把「图片描述：待补充」改成真实描述）`; msg.className = 'msg ok';
+  } catch (e) { msg.textContent = '上传失败：' + e.message; msg.className = 'msg bad'; }
 }
 
 async function deletePost() {
@@ -724,21 +1037,7 @@ async function deletePost() {
 
 async function uploadImage(ev) {
   const file = ev.target.files?.[0]; ev.target.value = '';
-  if (!file) return;
-  const msg = $('postMsg');
-  msg.textContent = '上传中…'; msg.className = 'msg';
-  const dataUrl = await new Promise((resolve, reject) => {
-    const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(file);
-  });
-  try {
-    const res = await api('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename: file.name, data: dataUrl }) });
-    const ta = $('f-body');
-    const insert = `\n![图片描述](${res.url})\n`;
-    const start = ta.selectionStart ?? ta.value.length;
-    ta.value = ta.value.slice(0, start) + insert + ta.value.slice(start);
-    ta.focus();
-    msg.textContent = '图片已上传并插入正文：' + res.url; msg.className = 'msg ok';
-  } catch (e) { msg.textContent = '上传失败：' + e.message; msg.className = 'msg bad'; }
+  if (file) await uploadCompressed(file, true);
 }
 
 const SITE_FIELDS = ['name', 'owner', 'sign', 'bio', 'avatar', 'telegram', 'wechat', 'email', 'github', 'startDate', 'nextStopName', 'nextStopDate', 'version', 'status', 'announcement', 'heroVideo', 'heroVideoMobile', 'heroVideoLight', 'heroPoster', 'fxMode'];
@@ -1089,7 +1388,7 @@ document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + b.dataset.tab));
 }));
 $('newPost').addEventListener('click', newPost);
-$('savePost').addEventListener('click', savePost);
+$('savePost').addEventListener('click', () => savePost());
 $('deletePost').addEventListener('click', deletePost);
 $('uploadImg').addEventListener('change', uploadImage);
 $('addCatBtn').addEventListener('click', addCategory);
@@ -1098,8 +1397,28 @@ $('newTagName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.
 $('newCatName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addCategory(); } });
 $('f-category').addEventListener('change', () => { syncCatFields(); if (currentSlug === null) { fillChangeTypeSelect($('f-changeType').value || '功能更新'); syncCatFields(); scheduleAutoSlug(); } });
 $('f-changeType').addEventListener('change', updateEditorMeta);
-$('f-title').addEventListener('input', () => { updateEditorMeta(); scheduleAutoSlug(); });
-$('f-version').addEventListener('input', () => { updateEditorMeta(); scheduleAutoSlug(); });
+$('f-title').addEventListener('input', () => { updateEditorMeta(); scheduleAutoSlug(); scheduleAutoSave(); });
+$('f-version').addEventListener('input', () => { updateEditorMeta(); scheduleAutoSlug(); scheduleAutoSave(); });
+// v2.9.3（P1-8）：正文改动→字数+自动存草稿；贴图→压缩上传并回填
+$('f-body').addEventListener('input', () => { updateWordStat(); scheduleAutoSave(); });
+$('f-body').addEventListener('paste', async (e) => {
+  const items = (e.clipboardData && e.clipboardData.items) || [];
+  let file = null;
+  for (const it of items) if (it.type && it.type.startsWith('image/')) file = it.getAsFile();
+  if (!file) return;
+  e.preventDefault();
+  await uploadCompressed(file, true);
+});
+$('f-description').addEventListener('input', scheduleAutoSave);
+$('f-cover').addEventListener('input', scheduleAutoSave);
+$('f-pinned').addEventListener('change', scheduleAutoSave);
+$('autofillBtn').addEventListener('click', runAutoFill);
+$('previewBtn').addEventListener('click', previewPost);
+// 「保存并发布」：先保存（过一遍发布前检查），成功后再构建+部署+自检
+$('publishPost').addEventListener('click', async () => {
+  const ok = await savePost({ thenPublish: true });
+  if (ok) await publishFromEditor();
+});
 $('saveSite').addEventListener('click', saveSite);
 $('loadMsg').addEventListener('click', loadMessages);
 document.querySelector('nav button[data-tab="messages"]').addEventListener('click', () => {

@@ -2,8 +2,8 @@
 title: "v1.9.0 头像和封面后台直接换，侧栏多了个倒计时"
 published: 2026-12-19T13:10:00+08:00
 description: "换头像、换封面不用再动代码，后台点一下就行；侧栏还加了个「距离下一站」的倒计时。"
-category: 更新日志
-tags: [后台, 头像]
+category: 站点日志
+tags: [视觉]
 changeType: 功能更新
 version: v1.9.0
 cover: "/images/covers/v1-9-0.jpg"

@@ -2,8 +2,8 @@
 title: "v2.6.0 换字体了：标题更俏皮，正文更干净"
 published: 2026-12-19T23:59:30+08:00
 description: "中文标题换成站酷快乐体，正文数字用 Inter，标题、卡片和正文的字号字距一起顺了一遍。"
-category: 更新日志
-tags: [视觉, 全站, 前端]
+category: 站点日志
+tags: [视觉, 前端]
 changeType: 体验优化
 version: v2.6.0
 cover: "/images/covers/v2-6-0.jpg"

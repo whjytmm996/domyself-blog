@@ -1,30 +1,32 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getPublishedPosts, countBy, categoryHref } from '../../lib/posts';
+import { getPublishedPosts, getCategoryStats, categoryHref } from '../../lib/posts';
 
 const posts = await getPublishedPosts();
-const categories = countBy(posts, (p) => [p.data.category]);
+const categories = getCategoryStats(posts);
 ---
 
-<BaseLayout title="分类" description="按分类浏览 DoMyself 的全部文章。" active="taxonomy">
+<BaseLayout title="分类" description="按分类浏览 DoMyself 的全部文章：技术笔记、项目作品、通信出海、生活随笔、站点日志。">
   <header class="page-hero">
     <span class="page-kicker">CATEGORIES · 分类</span>
     <h1 class="page-title"><span class="grad">分类</span></h1>
-    <p class="page-desc">共 {categories.length} 个分类。<a href="/tags/">按标签浏览 →</a></p>
+    <p class="page-desc">共 {categories.length} 个分类，先看描述再挑感兴趣的。<a href="/tags/">按标签浏览 →</a></p>
   </header>
 
   <div class="narrow page-body">
-    <div class="panel" data-reveal>
-      <ul class="tax-list">
-        {categories.map((c) => (
-          <li class="tax-item">
-            <a href={categoryHref(c.name)}>
-              <span class="taxonomy-name">{c.name}</span>
-              <span class="taxonomy-count">{c.count}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul class="cat-list">
+      {categories.map((c) => (
+        <li class="panel cat-card" data-reveal>
+          <a class="cat-card-link" href={categoryHref(c.name)}>
+            <span class="cat-card-head">
+              <span class="cat-card-name">{c.name}</span>
+              {c.log && <span class="cat-card-tag">站点元内容</span>}
+              <span class="cat-card-count mono">{c.count} 篇</span>
+            </span>
+            <span class="cat-card-desc">{c.desc}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
   </div>
 </BaseLayout>

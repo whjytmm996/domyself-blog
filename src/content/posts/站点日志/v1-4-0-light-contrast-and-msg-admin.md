@@ -2,8 +2,8 @@
 title: "v1.4.0 浅色模式亮堂了，后台能管留言了"
 published: 2026-12-18T20:10:00+08:00
 description: "把浅色模式发灰、发糊的地方修了一遍，后台加了留言管理，线上留言能直接看和删。"
-category: 更新日志
-tags: [后台, 留言板]
+category: 站点日志
+tags: []
 changeType: 体验优化
 version: v1.4.0
 cover: "/images/covers/v1-4-0.jpg"

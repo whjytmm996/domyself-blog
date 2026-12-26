@@ -1,14 +1,16 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PostList from '../components/PostList.astro';
-import { getPublishedPosts } from '../lib/posts';
+import CompactList from '../components/CompactList.astro';
+import { getPublishedPosts, sortByDateDesc, countBy } from '../lib/posts';
 
-const posts = await getPublishedPosts();
-const byYear = new Map();
+// v2.9.3 归档紧凑化：一行一篇（日期 + 小缩略图 + 标题 + 分类 + 字数），按时间倒序（置顶不打乱时间线，只带徽标）
+const posts = sortByDateDesc(await getPublishedPosts());
+const cats = countBy(posts, (p) => [p.data.category]);
+const byYear = new Map<number, typeof posts>();
 for (const post of posts) {
   const y = post.data.published.getUTCFullYear();
   if (!byYear.has(y)) byYear.set(y, []);
-  byYear.get(y).push(post);
+  byYear.get(y)!.push(post);
 }
 const years = [...byYear.keys()].sort((a, b) => b - a);
 ---
@@ -17,53 +19,40 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
   <header class="page-hero">
     <span class="page-kicker">ARCHIVE · 全部文章</span>
     <h1 class="page-title"><span class="grad">文章归档</span></h1>
-    <p class="page-desc">共 {posts.length} 篇，按年份归档。<span class="pointer-only">按 <kbd>↑</kbd> <kbd>↓</kbd> 或 <kbd>J</kbd> <kbd>K</kbd> 移动，<kbd>Enter</kbd> 打开。</span><span class="touch-only">点一下卡片就能看文章。</span></p>
+    <p class="page-desc">共 {posts.length} 篇，按年份归档。<span class="pointer-only">按 <kbd>↑</kbd> <kbd>↓</kbd> 或 <kbd>J</kbd> <kbd>K</kbd> 移动，<kbd>Enter</kbd> 打开。</span><span class="touch-only">点一下就能看文章。</span></p>
   </header>
 
   <div class="narrow page-body">
-    <div class="panel" data-reveal>
-      <p class="archive-hint">共 {posts.length} 篇 · {years.length} 个年份 · <a href="/tags/" style="color: var(--accent); font-weight: 600;">按标签浏览 →</a></p>
-      {posts.length === 0 && (
-        <p class="empty">还没有文章，第一篇正在路上。</p>
-      )}
+    <div class="panel archive-panel" data-reveal>
+      <div class="arc-bar">
+        <div class="arc-filters" role="group" aria-label="按分类筛选">
+          <button class="arc-filter is-active" type="button" data-arc-filter="all" aria-pressed="true">全部 <em>{posts.length}</em></button>
+          {cats.map((c) => (
+            <button class="arc-filter" type="button" data-arc-filter={c.name} aria-pressed="false">{c.name} <em>{c.count}</em></button>
+          ))}
+        </div>
+        <div class="arc-years" aria-label="按年份跳转">
+          {years.map((y) => (
+            <a class="arc-year mono" href={`#year-${y}`}>{y}</a>
+          ))}
+        </div>
+      </div>
+      <p class="arc-count" data-arc-count>共 {posts.length} 篇 · <a href="/tags/" style="color: var(--accent); font-weight: 600;">按标签浏览 →</a></p>
+
+      {posts.length === 0 && <p class="empty">还没有文章，第一篇正在路上。</p>}
+
       {years.map((year) => (
-        <section class="year-group" aria-label={`${year} 年`}>
-          <h2 class="year-heading"><span class="year-pill">{year}</span><span class="year-count">{byYear.get(year).length} 篇</span></h2>
-          <PostList posts={byYear.get(year)} />
+        <section class="arc-group" id={`year-${year}`} data-arc-group aria-label={`${year} 年`}>
+          <h2 class="year-heading"><span class="year-pill">{year}</span><span class="year-count">{byYear.get(year)!.length} 篇</span></h2>
+          <CompactList posts={byYear.get(year)!} />
         </section>
       ))}
     </div>
   </div>
 </BaseLayout>
 
-<script is:inline>
-  // 归档页键盘导航：↑ ↓ / j k 移动，Enter 打开
-  (function () {
-    var rows = Array.prototype.slice.call(document.querySelectorAll('.post-card'));
-    if (!rows.length) return;
-    var i = -1;
-    function paint() {
-      rows.forEach(function (r, idx) {
-        r.classList.toggle('is-focused', idx === i);
-      });
-      if (i >= 0) rows[i].scrollIntoView({ block: 'nearest' });
-    }
-    document.addEventListener('keydown', function (e) {
-      var tag = (e.target && e.target.tagName) || '';
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      if (document.documentElement.classList.contains('cmdk-open')) return;
-      if (e.key === 'ArrowDown' || e.key === 'j') {
-        e.preventDefault();
-        i = (i + 1) % rows.length;
-        paint();
-      } else if (e.key === 'ArrowUp' || e.key === 'k') {
-        e.preventDefault();
-        i = (i - 1 + rows.length) % rows.length;
-        paint();
-      } else if (e.key === 'Enter' && i >= 0) {
-        var a = rows[i].querySelector('a[href]');
-        if (a) window.location.href = a.getAttribute('href');
-      }
-    });
-  })();
+<script>
+  // 归档页：分类筛选 + J/K（↑↓）移动 + Enter 打开；当前行高亮
+  import { bindRowKeys } from '../scripts/compact-keys';
+  bindRowKeys();
 </script>

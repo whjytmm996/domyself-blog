@@ -2,8 +2,8 @@
 title: "v2.7.0 每篇更新日志都有自己的封面了"
 published: 2026-12-19T23:59:45+08:00
 description: "给更新日志逐篇配了独立封面，文章页的封面遮罩也加深了一点，亮图上的白字终于看得清了。"
-category: 更新日志
-tags: [视觉, 文章页, 全站]
+category: 站点日志
+tags: [视觉]
 changeType: 体验优化
 version: v2.7.0
 cover: "/images/covers/v2-7-0.jpg"

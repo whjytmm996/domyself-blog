@@ -6,6 +6,7 @@ import fs from 'node:fs/promises';
 import { existsSync, createReadStream } from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -21,10 +22,11 @@ const HOST = '127.0.0.1';
 // 分类 / 更新类型 / 话题标签池（v2.4.0）：统一放 src/data/taxonomy.json，后台读写它
 const DEFAULT_TAXONOMY = {
   categories: [
-    { name: '更新日志', desc: '版本更新与开发记录，会出现在 /tech/ 时间线里。', log: true },
-    { name: '项目作品', desc: '做过的项目、作品展示与拆解。' },
-    { name: '海外业务', desc: '通信出海相关的工作记录。' },
-    { name: '生活随笔', desc: '生活、折腾、想到哪写到哪。' },
+    { name: '技术笔记', desc: '运维、开发、排障的实操笔记。' },
+    { name: '项目作品', desc: '自己做的小工具和作品。' },
+    { name: '通信出海', desc: '国际语音、国际短信出海的一线记录与复盘。' },
+    { name: '生活随笔', desc: '日常、情绪、路上的零碎。' },
+    { name: '站点日志', desc: '这座小站每次改版与修复的记录，会出现在 /tech/ 时间线里。', log: true },
   ],
   changeTypes: ['功能更新', 'Bug 修复', '体验优化', '站点初始化'],
   tagGroups: [
@@ -43,9 +45,21 @@ function normalizeTaxonomy(raw) {
     changeTypes: Array.isArray(t.changeTypes) && t.changeTypes.length ? t.changeTypes : DEFAULT_TAXONOMY.changeTypes,
     tagGroups: Array.isArray(t.tagGroups) ? t.tagGroups : DEFAULT_TAXONOMY.tagGroups,
     customTags: Array.isArray(t.customTags) ? t.customTags : [],
+    // v2.9.3（P1-7/P1-8）：以下字段由 taxonomy.json 维护，读写时必须原样保留
+    trialTags: Array.isArray(t.trialTags) ? t.trialTags.map((x) => String(x).trim()).filter(Boolean) : [],
+    maxTagsPerPost: Number.isInteger(t.maxTagsPerPost) && t.maxTagsPerPost > 0 ? t.maxTagsPerPost : 3,
+    tagAliases: t.tagAliases && typeof t.tagAliases === 'object' && !Array.isArray(t.tagAliases) ? t.tagAliases : {},
+    templates: t.templates && typeof t.templates === 'object' && !Array.isArray(t.templates) ? t.templates : {},
+    defaultTags: t.defaultTags && typeof t.defaultTags === 'object' && !Array.isArray(t.defaultTags) ? t.defaultTags : {},
   };
   out.categories = out.categories
-    .map((c) => ({ name: String(c?.name || '').trim(), desc: String(c?.desc || '').trim(), ...(c?.log ? { log: true } : {}) }))
+    .map((c) => ({
+      name: String(c?.name || '').trim(),
+      desc: String(c?.desc || '').trim(),
+      ...(Array.isArray(c?.defaultTags) ? { defaultTags: c.defaultTags.map(String).filter(Boolean) } : {}),
+      ...(c?.cover ? { cover: String(c.cover).trim() } : {}),
+      ...(c?.log ? { log: true } : {}),
+    }))
     .filter((c) => c.name);
   out.tagGroups = out.tagGroups
     .map((g) => ({ name: String(g?.name || '').trim() || '其他', tags: Array.isArray(g?.tags) ? g.tags.map((x) => String(x).trim()).filter(Boolean) : [] }))
@@ -68,7 +82,7 @@ async function writeTaxonomy(t) {
 }
 
 function isLogCategory(tax, category) {
-  if (category === '更新日志' || category === '技术博客') return true;
+  if (category === '站点日志' || category === '更新日志' || category === '技术博客') return true;
   const c = tax.categories.find((x) => x.name === category);
   return !!(c && c.log);
 }
@@ -87,14 +101,14 @@ function slugifyTitle(title) {
 function slugToUrl(slug) {
   const id = String(slug)
     .replace(/\.md$/, '')
-    .replace(/^(更新日志|技术博客)\//, 'tech/')
+    .replace(/^(站点日志|更新日志|技术博客)\//, 'tech/')
     .replace(/[^\p{L}\p{N}_/-]+/gu, '-')
     .replace(/-{2,}/g, '-')
     .replace(/^\/+|\/+$/g, '');
   return `/posts/${id}/`;
 }
 
-// 自动生成不重名的文件名（更新日志 → 更新日志/v2-4-0；其他类型 → 标题当文件名）
+// 自动生成不重名的文件名（站点日志 → 站点日志/v2-4-0；其他类型 → 标题当文件名）
 async function buildAutoSlug(data) {
   const tax = await readTaxonomy();
   const category = String(data.category || '').trim();
@@ -103,8 +117,8 @@ async function buildAutoSlug(data) {
     const vRaw = String(data.version || '').trim();
     const v = vRaw.replace(/^v/i, '').replace(/[.\s]+/g, '-').replace(/[^0-9A-Za-z-]/g, '').replace(/^-+|-+$/g, '');
     const seg = v ? `v${v}` : slugifyTitle(data.title);
-    if (!seg) throw new Error('更新日志要先填标题或版本号，才能自动生成文件名');
-    base = `更新日志/${seg}`;
+    if (!seg) throw new Error('站点日志要先填标题或版本号，才能自动生成文件名');
+    base = `站点日志/${seg}`;
   } else {
     base = slugifyTitle(data.title);
     if (!base) throw new Error('先填标题才能自动生成文件名');
@@ -197,26 +211,36 @@ function parsePostMeta(slug, raw) {
   };
 }
 
-function buildPostFile(data) {
+function buildPostFile(data, tax) {
   const rawTags = Array.isArray(data.tags)
     ? data.tags.map((t) => String(t).trim()).filter(Boolean)
     : String(data.tags || '').split(/[,，]/).map((t) => t.trim()).filter(Boolean);
-  const tags = [...new Set(rawTags.map((t) => t.replace(/^["'[\]]+|["'[\]]+$/g, '').trim()).filter((t) => t && !/[\[\]]/.test(t)))].slice(0, 10);
+  const maxTags = (tax && tax.maxTagsPerPost) || 3;
+  const tags = [...new Set(rawTags.map((t) => t.replace(/^["'[\]]+|["'[\]]+$/g, '').trim()).filter((t) => t && !/[\[\]]/.test(t)))];
+  if (tags.length > maxTags) throw new Error(`标签最多 ${maxTags} 个（现在 ${tags.length} 个），先点掉几个`);
   const title = String(data.title || '').trim();
-  const description = String(data.description || '').trim();
+  const body = String(data.body || '').replace(/\r\n/g, '\n');
   if (!title) throw new Error('标题不能为空');
-  if (!description) throw new Error('摘要不能为空');
+  if (!body.trim()) throw new Error('正文不能为空');
+  let description = String(data.description || '').trim();
+  if (!description) description = autoSummary(body);
+  if (!description) throw new Error('正文太短，提取不了摘要，补一句摘要或多写两段');
   const category = String(data.category || '').trim() || '生活随笔';
-  const changeType = String(data.changeType || '').trim();
-  if (changeType && !DEFAULT_TAXONOMY.changeTypes.includes(changeType)) {
-    throw new Error('更新类型只能是：' + DEFAULT_TAXONOMY.changeTypes.join(' / '));
+  if (tax && tax.categories.length && !tax.categories.some((c) => c.name === category)) {
+    throw new Error(`分类「${category}」不在五类体系里：${tax.categories.map((c) => c.name).join(' / ')}`);
+  }
+  const isLog = (tax && isLogCategory(tax, category)) || category === '站点日志';
+  const changeType = isLog ? (String(data.changeType || '').trim() || '功能更新') : '';
+  if (isLog && tax && !tax.changeTypes.includes(changeType)) {
+    throw new Error('更新类型只能是：' + tax.changeTypes.join(' / '));
   }
   const published = String(data.published || '').trim() || new Date().toISOString();
+  const cover = String(data.cover || '').trim() || pickDefaultCover(tax, category);
   const lines = ['---'];
   lines.push(`title: ${yamlStr(title)}`);
   lines.push(`published: ${published.includes('T') ? published : `${published}T09:00:00+08:00`}`);
   lines.push(`description: ${yamlStr(description)}`);
-  if (data.cover) lines.push(`cover: ${yamlStr(String(data.cover).trim())}`);
+  lines.push(`cover: ${yamlStr(cover)}`);
   lines.push(`category: ${yamlStr(category)}`);
   lines.push(`tags: [${tags.map((t) => yamlStr(t)).join(', ')}]`);
   lines.push(`pinned: ${data.pinned ? 'true' : 'false'}`);
@@ -226,9 +250,167 @@ function buildPostFile(data) {
   if (version) lines.push(`version: ${yamlStr(version)}`);
   lines.push('---');
   lines.push('');
-  lines.push(String(data.body || '').replace(/\r\n/g, '\n'));
+  lines.push(body.replace(/^\n+/, ''));
   lines.push('');
   return lines.join('\n');
+}
+
+// ===== v2.9.3（P1-8/P1-9）：本机规则版「智能补齐」与发布前检查（不接外部模型，全部离线算） =====
+
+/** Markdown → 纯文本 */
+function stripMd(text) {
+  return String(text || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/^\s{0,3}>\s?/gm, '')
+    .replace(/^\s{0,3}[-*+]\s+/gm, '')
+    .replace(/^\s{0,3}\d+\.\s+/gm, '')
+    .replace(/[*_`~]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** 摘要缺省值：正文第一段，截到句末（最多 max 字） */
+/** 正文里第一段「真正的」正文（跳过标题行 / 图片行 / 表格行 / 代码块），模板骨架不算 */
+function firstContentPlain(body) {
+  const blocks = String(body || '').split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+  for (const b of blocks) {
+    if (/^#{1,6}\s/.test(b) || /^!\[/.test(b) || /^\|/.test(b) || /^```/.test(b)) continue;
+    const plain = stripMd(b);
+    if (plain) return plain;
+  }
+  return stripMd(body);
+}
+
+function autoSummary(body, max = 90) {
+  const plain = firstContentPlain(body);
+  if (!plain) return '';
+  const firstPara = plain.split(/(?<=[。！？!?])\s*/)[0] || plain;
+  const s = firstPara.trim();
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max);
+  const lastStop = Math.max(cut.lastIndexOf('。'), cut.lastIndexOf('！'), cut.lastIndexOf('？'), cut.lastIndexOf('，'), cut.lastIndexOf(','));
+  return (lastStop >= 30 ? cut.slice(0, lastStop) : cut) + '…';
+}
+
+/** 分类默认封面（taxonomy.json 的 categories[].cover），都没有就用 site 默认图 */
+function pickDefaultCover(tax, category) {
+  const c = tax && tax.categories.find((x) => x.name === category);
+  return (c && c.cover) || '/images/cover-framework.jpg';
+}
+
+/** 标签建议规则：只从白名单池里挑，按关键词命中打分（不会造新标签） */
+const TAG_RULES = [
+  ['运维', ['运维', 'VOS', 'Linux', '服务器', 'SIP', '排障', '报错', 'CDN', '部署', '接通率', '线路']],
+  ['前端', ['前端', 'CSS', '页面', '组件', '样式', 'Astro', 'TypeScript', 'JavaScript', '交互', '布局']],
+  ['后端', ['后端', 'API', '接口', '数据库', 'D1', 'Node', '服务端']],
+  ['开源', ['开源', '仓库', 'repo', 'Release', 'GitHub']],
+  ['GitHub', ['GitHub', '仓库', 'Release', 'Star']],
+  ['工具', ['工具', '脚本', '一键', '小工具', '快捷']],
+  ['视觉', ['视觉', '配色', '封面', '壁纸', '字体', '动效', '主题', '浅色', '背景', '动画', '版式', '排版', '界面']],
+  ['通信出海', ['出海', '国际短信', '国际语音', '外呼', '短信', '海外', '合规', '线路']],
+  ['随笔', ['随笔', '日常', '生活', '开心', '周末', '女朋友', '宝宝', '心情']],
+  ['搜索', ['搜索', 'Pagefind', '搜不到', '命令面板']],
+  ['Astro', ['Astro']],
+  ['Cloudflare', ['Cloudflare', 'Pages', 'Workers', 'Wrangler']],
+];
+
+function suggestTags(title, body, category, tax) {
+  const pool = new Set([...(tax.tagGroups || []).flatMap((g) => g.tags), ...(tax.customTags || [])]);
+  const text = `${title}\n${body}`;
+  const scored = [];
+  for (const [tag, kws] of TAG_RULES) {
+    if (!pool.has(tag)) continue;
+    let score = 0;
+    for (const k of kws) score += Math.max(0, text.split(k).length - 1);
+    if (score > 0) scored.push([tag, score]);
+  }
+  scored.sort((a, b) => b[1] - a[1]);
+  const cat = (tax.categories || []).find((c) => c.name === category);
+  const out = [];
+  for (const t of (cat && cat.defaultTags) || []) if (pool.has(t) && !out.includes(t)) out.push(t);
+  for (const [t] of scored) if (!out.includes(t)) out.push(t);
+  return out.slice(0, (tax && tax.maxTagsPerPost) || 3);
+}
+
+/** 标题备选（规则版）：拿正文小标题 / 主题词 / 首句拼，按分类补一个「收益后缀」 */
+function suggestTitles(title, body, category, tax) {
+  const pool = [...(tax.tagGroups || []).flatMap((g) => g.tags)];
+  const suffix = {
+    技术笔记: '：从踩坑到跑通',
+    项目作品: '：做完、用上、再回头改',
+    通信出海: '：一线记录与复盘',
+    生活随笔: '：记一件想记住的小事',
+    站点日志: '：改了什么，好用在哪',
+  }[category] || '：这件事我是这么做的';
+  const h2 = (String(body).match(/^##\s+(.+)$/m) || [])[1];
+  const generic = /^(问题|场景|排查过程|结论|做法|背景|正文|步骤|结果|原因|方案|小标题|场景\s*\/\s*问题|结论\s*\/\s*做法)/;
+  const plain = firstContentPlain(body);
+  const firstSentence = (plain.split(/[。！？!?\n]/).map((s) => s.trim()).find((s) => s.length >= 8) || '');
+  const hit = pool.find((t) => `${title}\n${body}`.includes(t));
+  const cand = [];
+  const push = (t) => { const s = String(t || '').trim(); if (s && s !== title && !cand.includes(s) && s.length <= 34) cand.push(s); };
+  const cleanH2 = h2 ? String(h2).replace(/^#+|[*`]/g, '').trim() : '';
+  if (cleanH2.length >= 3 && !generic.test(cleanH2)) push(cleanH2 + suffix);
+  if (hit) push(hit + suffix);
+  if (firstSentence) {
+    const short = firstSentence.replace(/[，,、].*$/, '').slice(0, 20);
+    if (short.length >= 4) push(short + suffix);
+  }
+  return cand.slice(0, 3);
+}
+
+/** 封面候选：按分类前缀从 public/images/covers 里挑，再加上分类默认图 */
+async function listCoverCandidates(category, tax) {
+  const def = pickDefaultCover(tax, category);
+  const out = [{ url: def, name: '分类默认图' }];
+  const dir = path.join(IMAGES_DIR, 'covers');
+  const prefix = { 项目作品: /^(project-|dibao|only-us)/, 通信出海: /^work-/, 生活随笔: /^(life-|mianyang)/, 站点日志: /^v\d/, 技术笔记: /^(tech-|note-)/ }[category];
+  try {
+    const entries = await fs.readdir(dir, { withFileTypes: true });
+    let names = entries.filter((e) => e.isFile() && /\.(jpe?g|png|webp)$/i.test(e.name)).map((e) => e.name);
+    if (prefix) names = names.filter((n) => prefix.test(n));
+    names.sort().reverse();
+    for (const n of names.slice(0, 5)) {
+      const u = `/images/covers/${n}`;
+      if (u !== def && !out.some((x) => x.url === u)) out.push({ url: u, name: n.replace(/\.[a-z]+$/i, '') });
+    }
+  } catch {}
+  return out.slice(0, 6);
+}
+
+/** 发布前检查（P1-8 改法 C）：返回 warnings 字符串数组，可强制忽略 */
+function collectPostWarnings(data, tax) {
+  const warnings = [];
+  const title = String(data.title || '').trim();
+  const body = String(data.body || '');
+  const desc = String(data.description || '').trim();
+  const tags = Array.isArray(data.tags) ? data.tags : [];
+  const category = String(data.category || '').trim();
+  const isLog = tax && isLogCategory(tax, category);
+  if (/(19|20)\d{2}\s*[-年./]\s*\d{1,2}\s*[-月./]\s*\d{1,2}|\d{1,2}\s*月\s*\d{1,2}\s*[日号]/.test(title)) {
+    warnings.push('标题里带日期了：时间线会自动显示日期，标题建议写「这件事本身」，别用日期当标题');
+  }
+  const plain = stripMd(body);
+  if (!desc) {
+    warnings.push('摘要空着：发布时会自动取正文第一段，建议补一句「读者看完能得到什么」');
+  } else if (isLog && !/改|修|加|补|换|上线|新增|修复|优化|好|快|顺/.test(desc)) {
+    warnings.push('站点日志摘要第一句最好直接说「用户能感知到什么变化」');
+  }
+  if (category === '生活随笔' && desc && !/[0-9一二三四五六七八九十]+\s*月|\d+\s*[日号]|今天|昨天|周末|四川|绵阳|家|公司|路上/.test(desc)) {
+    warnings.push('生活随笔摘要最好补上时间、地点或事件关键词（方便以后自己和搜索找得到）');
+  }
+  if (tags.length === 0) warnings.push('还没选标签：白名单里点 1–3 个主题词就行（站点日志可以不打）');
+  const whitelist = tax ? [...(tax.tagGroups || []).flatMap((g) => g.tags), ...(tax.customTags || [])] : [];
+  const bad = tags.filter((t) => whitelist.length && !whitelist.includes(t));
+  if (bad.length) warnings.push(`标签不在白名单里：${bad.join('、')}（后台只会点选白名单标签）`);
+  if (tax && tags.length > (tax.maxTagsPerPost || 3)) warnings.push(`标签超过 ${tax.maxTagsPerPost || 3} 个了`);
+  const words = (plain.match(/[\u4e00-\u9fff]/g) || []).length + (plain.replace(/[\u4e00-\u9fff]/g, ' ').match(/[A-Za-z0-9]+/g) || []).length;
+  if (words < 80) warnings.push(`正文才 ${words} 字，和标题的承诺可能不太匹配，建议再写两句`);
+  if (category === '生活随笔' && !tags.includes('随笔')) warnings.push('生活随笔记得打上「随笔」标签（默认会带）');
+  return warnings;
 }
 
 function readBody(req, limit = 12 * 1024 * 1024) {
@@ -294,11 +476,11 @@ async function listPosts() {
   return out;
 }
 
-function run(cmd, args, timeoutMs = 240000) {
+function run(cmd, args, timeoutMs = 240000, extraEnv = {}) {
   return new Promise((resolve) => {
     const started = Date.now();
     let out = '';
-    const child = spawn(cmd, args, { cwd: ROOT, shell: true, env: { ...process.env, FORCE_COLOR: '0' } });
+    const child = spawn(cmd, args, { cwd: ROOT, shell: true, env: { ...process.env, FORCE_COLOR: '0', ...extraEnv } });
     const timer = setTimeout(() => {
       out += '\n[超时] 命令执行超过时限，已终止。\n';
       child.kill();
@@ -314,6 +496,49 @@ function run(cmd, args, timeoutMs = 240000) {
       resolve({ code: -1, out: out + String(err), ms: Date.now() - started });
     });
   });
+}
+
+// ===== v2.9.3（P1-8 改法 C）：发布后自检——页面产物、搜索索引、RSS =====
+async function selfCheckLatest() {
+  const posts = (await listPosts()).filter((p) => !p.draft).sort((a, b) => String(b.published).localeCompare(String(a.published)));
+  const latest = posts[0];
+  if (!latest) return null;
+  const urlPath = slugToUrl(latest.slug); // 如 /posts/xxx/ 或 /posts/tech/v2-9-3-xxx/
+  const htmlPath = path.join(ROOT, 'dist', urlPath.replace(/^\/|\/$/g, ''), 'index.html');
+  const htmlOk = existsSync(htmlPath);
+  let titleInHtml = false;
+  if (htmlOk) {
+    const html = await fs.readFile(htmlPath, 'utf8');
+    titleInHtml = html.includes(latest.title.replace(/"/g, '&quot;')) || html.includes(latest.title);
+  }
+  const pfDir = path.join(ROOT, 'dist', 'pagefind');
+  const pagefindOk = existsSync(path.join(pfDir, 'pagefind.js'));
+  let fragments = 0;
+  const fragDir = path.join(pfDir, 'fragment');
+  if (existsSync(fragDir)) {
+    try {
+      for (const lang of await fs.readdir(fragDir)) {
+        const sub = path.join(fragDir, lang);
+        if ((await fs.stat(sub)).isDirectory()) fragments += (await fs.readdir(sub)).length;
+      }
+    } catch {}
+  }
+  const tax = await readTaxonomy();
+  const isLog = isLogCategory(tax, latest.category);
+  const rssPath = path.join(ROOT, 'dist', 'rss.xml');
+  const rssText = existsSync(rssPath) ? await fs.readFile(rssPath, 'utf8') : '';
+  const inRss = rssText.includes(urlPath) || rssText.includes(encodeURI(urlPath));
+  return {
+    slug: latest.slug,
+    title: latest.title,
+    category: latest.category,
+    url: 'https://domyself-blog.pages.dev' + urlPath,
+    htmlOk,
+    titleInHtml,
+    pagefindOk,
+    fragments,
+    rss: isLog ? '站点日志不进主 RSS，只在 /tech/ 时间线里' : inRss ? '已收录进 /rss.xml' : '没在 /rss.xml 里找到（留意一下）',
+  };
 }
 
 // 同一时刻只允许一个发布任务
@@ -352,8 +577,10 @@ async function publish(pushGit) {
         log.push('（没有可提交的变更，跳过 push）');
       }
     }
-    lastPublish = { ok: true, at: new Date().toISOString(), log: log.join('\n') };
-    return { ok: true, log: log.join('\n') };
+    const check = await selfCheckLatest();
+    log.push('\n$ 发布后自检\n' + JSON.stringify(check, null, 2));
+    lastPublish = { ok: true, at: new Date().toISOString(), log: log.join('\n'), selfCheck: check };
+    return { ok: true, log: log.join('\n'), selfCheck: check };
   } catch (err) {
     log.push(`\n[异常] ${String(err)}`);
     lastPublish = { ok: false, at: new Date().toISOString(), log: log.join('\n') };
@@ -438,7 +665,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { posts, site, taxonomy, publishing, lastPublish });
     }
 
-    // 自动生成文件名（不重名）：更新日志用版本号 → 更新日志/v2-4-0；其他类型用标题
+    // 自动生成文件名（不重名）：站点日志用版本号 → 站点日志/v2-4-0；其他类型用标题
     if (pathname === '/api/slug' && method === 'POST') {
       const data = JSON.parse((await readBody(req)) || '{}');
       try {
@@ -464,10 +691,10 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, taxonomy: tax });
     }
 
-    // 删除没人用的类型（「更新日志」有 /tech/ 页面依赖，不允许删）
+    // 删除没人用的类型（「站点日志」有 /tech/ 页面依赖，不允许删）
     if (pathname.startsWith('/api/taxonomy/categories/') && method === 'DELETE') {
       const name = pathname.slice('/api/taxonomy/categories/'.length);
-      if (name === '更新日志' || name === '技术博客') return json(res, 400, { error: '「更新日志」有 /tech/ 页面依赖，不能删' });
+      if (name === '站点日志' || name === '更新日志' || name === '技术博客') return json(res, 400, { error: '「站点日志」有 /tech/ 页面依赖，不能删' });
       const posts = await listPosts();
       const used = posts.filter((p) => p.category === name).length;
       if (used > 0) return json(res, 400, { error: `还有 ${used} 篇文章归在这个类型下，先把它们改到别的类型再删` });
@@ -636,7 +863,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (method === 'PUT') {
         const data = JSON.parse(await readBody(req));
-        const content = buildPostFile(data);
+        const content = buildPostFile(data, await readTaxonomy());
         await fs.mkdir(POSTS_DIR, { recursive: true });
         await fs.writeFile(fp, content, 'utf8');
         return json(res, 200, { ok: true, slug, content });
@@ -645,6 +872,50 @@ const server = http.createServer(async (req, res) => {
         if (existsSync(fp)) await fs.unlink(fp);
         return json(res, 200, { ok: true });
       }
+    }
+
+    // ===== v2.9.3（P1-8）：智能补齐 / 发布前检查 / 本地一键预览 =====
+    if (pathname === '/api/autofill' && method === 'POST') {
+      const data = JSON.parse((await readBody(req)) || '{}');
+      const tax = await readTaxonomy();
+      const title = String(data.title || '').trim();
+      const body = String(data.body || '');
+      const category = String(data.category || '').trim();
+      return json(res, 200, {
+        ok: true,
+        summary: autoSummary(body, 90),
+        titles: suggestTitles(title, body, category, tax),
+        tags: suggestTags(title, body, category, tax),
+        covers: await listCoverCandidates(category, tax),
+        defaultCover: pickDefaultCover(tax, category),
+        template: (tax.templates || {})[category] || '',
+      });
+    }
+
+    if (pathname === '/api/check' && method === 'POST') {
+      const data = JSON.parse((await readBody(req)) || '{}');
+      const tax = await readTaxonomy();
+      return json(res, 200, { ok: true, warnings: collectPostWarnings(data, tax) });
+    }
+
+    if (pathname === '/api/preview' && method === 'POST') {
+      const data = JSON.parse((await readBody(req)) || '{}');
+      const slug = String(data.slug || '').trim();
+      const fp = safePostPath(slug);
+      if (!fp || !existsSync(fp)) return json(res, 400, { error: '先保存文章，再预览' });
+      const b = await run('pnpm', ['build'], 180000, { PREVIEW_DRAFTS: '1' });
+      if (b.code !== 0) return json(res, 500, { error: '构建失败', log: b.out.slice(-4000) });
+      const open = await new Promise((resolve) => {
+        const s = net.connect(4330, '127.0.0.1');
+        s.once('connect', () => { s.destroy(); resolve(true); });
+        s.once('error', () => resolve(false));
+      });
+      if (!open) {
+        try {
+          spawn(process.execPath, ['node_modules/astro/bin/astro.mjs', 'preview', '--host', '127.0.0.1', '--port', '4330'], { cwd: ROOT, detached: true, stdio: 'ignore' }).unref();
+        } catch {}
+      }
+      return json(res, 200, { ok: true, url: `http://127.0.0.1:4330${slugToUrl(slug)}` });
     }
 
     if (pathname === '/api/publish' && method === 'POST') {

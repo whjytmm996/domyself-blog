@@ -2,8 +2,8 @@
 title: "v2.1.0 壁纸换成星空舱之后，雨滴和开场也一起换了"
 published: 2026-12-19T20:30:00+08:00
 description: "壁纸换成星空舱后，顺手把开场底图和首页特效也统一成星夜：星尘、柔光和偶尔划过的流星。"
-category: 更新日志
-tags: [首页, 动效, 主题, 后台]
+category: 站点日志
+tags: [视觉]
 changeType: 功能更新
 version: v2.1.0
 cover: "/images/covers/v2-1-0.jpg"

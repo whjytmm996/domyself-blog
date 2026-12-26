@@ -1,7 +1,7 @@
 ---
 title: "把作品摆上桌：底稿、刷题宝典和这座小站"
 published: 2026-12-18T19:00:00+08:00
-description: "整理一下我 GitHub 上公开的项目：只给自己用的记录系统「底稿」、单文件网络运维刷题宝典，以及你现在看到的 DoMyself 博客。"
+description: "把 GitHub 上公开的三个作品摆出来：只给自己用的记录系统「底稿」、单文件网络运维刷题宝典、以及这座 DoMyself 博客——各自解决什么问题、怎么打开就用、边界在哪，想找现成开源小工具的可以照着挑。"
 category: 项目作品
 tags: [GitHub, 运维, 开源]
 cover: /images/cover-projects.jpg

@@ -1,10 +1,12 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { CATEGORY_LIST, isLogCategory } from './taxonomy';
 
 export type Post = CollectionEntry<'posts'>;
 
 /** 已发布文章，置顶优先，其余按日期倒序 */
 export async function getPublishedPosts(): Promise<Post[]> {
-  const posts = await getCollection('posts', (p) => !p.data.draft);
+  // v2.9.3：本地后台「一键预览」（PREVIEW_DRAFTS=1 的构建）会把草稿也编出来，正式构建/部署不设这个变量
+  const posts = await getCollection('posts', (p) => !p.data.draft || process.env.PREVIEW_DRAFTS === '1');
   return posts.sort((a, b) => {
     if (a.data.pinned !== b.data.pinned) return a.data.pinned ? -1 : 1;
     return b.data.published.valueOf() - a.data.published.valueOf();
@@ -68,8 +70,9 @@ export function countBy(posts: Post[], pick: (p: Post) => string[]): { name: str
 }
 
 /**
- * 全站内容统计（唯一口径，首页 Hero / 侧边栏 / 归档共用）：
- * - 文章数 = 已发布文章（含更新日志）
+ * 全站内容统计（唯一口径，首页 Hero / 页脚 / 归档共用）：
+ * - 文章数 = 已发布文章（含站点日志）
+ * - 分类数 = taxonomy.json 里定义的分类数（含暂未开写的分类）
  * - 总字数 = 各篇 wordCount 之和（与文章页、列表页单篇字数同一算法）
  * - 最后更新 = 最新一篇文章的发布日期（按时间取最大，不受置顶影响）
  */
@@ -85,11 +88,34 @@ export function getSiteStats(posts: Post[]): SiteStats {
   const last = posts.length ? posts.reduce((a, b) => (a.data.published > b.data.published ? a : b)) : null;
   return {
     postCount: posts.length,
-    categoryCount: new Set(posts.map((p) => p.data.category)).size,
+    categoryCount: CATEGORY_LIST.length,
     tagCount: countBy(posts, (p) => p.data.tags).length,
     totalWords: posts.reduce((sum, p) => sum + wordCount(p.body), 0),
     lastUpdated: last ? last.data.published : null,
   };
+}
+
+/** 主内容文章（排除站点日志）：首页主列表、主 RSS、命令面板最近文章共用 */
+export function getFeedPosts(posts: Post[]): Post[] {
+  return posts.filter((p) => !isLogCategory(p.data.category));
+}
+
+/** 分类导览数据：按 taxonomy.json 顺序，带描述与篇数（与首页/分类页/侧栏同源） */
+export interface CategoryStat {
+  name: string;
+  desc: string;
+  count: number;
+  log: boolean;
+}
+
+export function getCategoryStats(posts: Post[]): CategoryStat[] {
+  const counts = new Map(countBy(posts, (p) => [p.data.category]).map((c) => [c.name, c.count]));
+  return CATEGORY_LIST.map((c) => ({
+    name: c.name,
+    desc: c.desc,
+    count: counts.get(c.name) ?? 0,
+    log: Boolean(c.log),
+  }));
 }
 
 /** 按发布时间倒序（不看置顶），首页「最新文章」用 */

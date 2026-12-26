@@ -5,8 +5,7 @@ import '@fontsource-variable/inter';
 import '@fontsource/zcool-kuaile/400.css';
 import '../styles/global.css';
 import site from '../data/site.json';
-import { getPublishedPosts, countBy, formatDate, tagHref } from '../lib/posts';
-import { getSiteStats } from '../lib/posts';
+import { getPublishedPosts, countBy, formatDate, tagHref, getSiteStats, getFeedPosts } from '../lib/posts';
 
 interface Props {
   title?: string;
@@ -37,9 +36,10 @@ const ogImage = /^https?:\/\//i.test(ogImageRaw)
 
 // v2.9.1：命令面板默认态数据——最近 5 篇非日志文章 + 热门标签（全站取自同一份文章集合）
 const allPosts = await getPublishedPosts();
+const siteStats = getSiteStats(allPosts);
+const siteUpdated = siteStats.lastUpdated ? formatDate(siteStats.lastUpdated) : '';
 const cmdkData = {
-  recent: [...allPosts]
-    .filter((p) => p.data.category !== '更新日志')
+  recent: getFeedPosts(allPosts)
     .sort((a, b) => b.data.published.valueOf() - a.data.published.valueOf())
     .slice(0, 5)
     .map((p) => ({ t: p.data.title, u: `/posts/${p.id}/`, c: p.data.category, d: formatDate(p.data.published) })),
@@ -115,7 +115,7 @@ const cmdkData = {
           <a class="nav-link" href="/" aria-current={active === 'home' ? 'page' : undefined}>首页</a>
           <a class="nav-link" href="/projects/" aria-current={active === 'projects' ? 'page' : undefined}>作品</a>
           <a class="nav-link" href="/archive/" aria-current={active === 'archive' ? 'page' : undefined}>归档</a>
-          <a class="nav-link" href="/tech/" aria-current={active === 'tech' ? 'page' : undefined}>更新日志</a>
+          <a class="nav-link" href="/tech/" aria-current={active === 'tech' ? 'page' : undefined}>站点日志</a>
           <a class="nav-link" href="/tags/" aria-current={active === 'taxonomy' ? 'page' : undefined}>标签</a>
           <a class="nav-link" href="/guestbook/" aria-current={active === 'guestbook' ? 'page' : undefined}>留言板</a>
           <a class="nav-link" href="/about/" aria-current={active === 'about' ? 'page' : undefined}>关于</a>
@@ -170,6 +170,16 @@ const cmdkData = {
           </div>
         </div>
 
+        <!-- v2.9.2：站点统计与站点信息从侧栏合并到页脚一处 -->
+        <div class="footer-site" aria-label="站点统计">
+          <span><b>{siteStats.postCount}</b> 篇文章</span>
+          <span><b>{siteStats.categoryCount}</b> 个分类</span>
+          <span><b>{siteStats.tagCount}</b> 个标签</span>
+          <span><b>{siteStats.totalWords.toLocaleString('en-US')}</b> 字</span>
+          <span>最后更新 {siteUpdated || '--'}</span>
+          <span>许可 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a></span>
+        </div>
+
         <div class="footer-brand" aria-hidden="true">
           <span>D</span><span>o</span><span>M</span><span>y</span><span>s</span><span>e</span><span>l</span><span>f</span>
         </div>
@@ -178,7 +188,7 @@ const cmdkData = {
           <span>© {new Date().getFullYear()} DoMyself</span>
           <a href="/projects/">作品</a>
           <a href="/archive/">文章</a>
-          <a href="/tech/">更新日志</a>
+          <a href="/tech/">站点日志</a>
           <a href="/guestbook/">留言板</a>
           <a href="/about/#contact">联系我</a>
           <a href="/rss.xml">RSS</a>
@@ -208,7 +218,7 @@ const cmdkData = {
           <path d="M4 6h16M4 12h16M4 18h10"></path>
         </svg>
       </a>
-      <a href="/tech/" aria-label="更新日志" aria-current={active === 'tech' ? 'page' : undefined}>
+      <a href="/tech/" aria-label="站点日志" aria-current={active === 'tech' ? 'page' : undefined}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"></path>
         </svg>

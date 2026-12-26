@@ -2,8 +2,8 @@
 title: "v1.2.0 留言板开了，头像也换了新的"
 published: 2026-12-18T17:00:00+08:00
 description: "加了留言板和站内评论的基础，换了个新头像，也开始给每次更新记一笔。"
-category: 更新日志
-tags: [留言板]
+category: 站点日志
+tags: []
 changeType: 功能更新
 version: v1.2.0
 cover: "/images/covers/v1-2-0.jpg"

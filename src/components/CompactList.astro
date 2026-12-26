@@ -1,0 +1,24 @@
+---
+// 紧凑文章列表（一行一篇）：归档页、分类页共用；样式在 global.css 的 .arc-* 里
+import { formatDate, wordCount, type Post } from '../lib/posts';
+
+interface Props {
+  posts: Post[];
+}
+const { posts } = Astro.props;
+---
+
+<ol class="arc-list">
+  {posts.map((p) => (
+    <li class="arc-row" data-cat={p.data.category}>
+      <a href={`/posts/${p.id}/`}>
+        <img class="arc-thumb" src={p.data.cover || '/images/cover-framework.jpg'} alt="" width="60" height="40" loading="lazy" decoding="async" />
+        <time class="arc-date mono" datetime={p.data.published.toISOString()}>{formatDate(p.data.published).slice(5)}</time>
+        <span class="arc-title">{p.data.title}</span>
+        {p.data.pinned && <span class="arc-pin">置顶</span>}
+        <span class="arc-cat">{p.data.category}</span>
+        <span class="arc-words mono">{wordCount(p.body)} 字</span>
+      </a>
+    </li>
+  ))}
+</ol>

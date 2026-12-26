@@ -2,8 +2,8 @@
 title: "v2.5.0 作品集能点开翻图了，手机上也不挡按钮"
 published: 2026-12-19T23:59:00+08:00
 description: "作品集截图和动图支持站内灯箱翻页，手机底部导航会自动让位，首页主列也重新排得更清爽。"
-category: 更新日志
-tags: [作品集, 首页, 互动, 全站]
+category: 站点日志
+tags: [视觉]
 changeType: 功能更新
 version: v2.5.0
 cover: "/images/covers/v2-5-0.jpg"

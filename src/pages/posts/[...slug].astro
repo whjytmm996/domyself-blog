@@ -12,19 +12,25 @@ import {
   wordCount,
   tagHref,
   categoryHref,
+  sortByDateDesc,
 } from '../../lib/posts';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
-  return posts.map((post, i) => ({
-    params: { slug: post.id },
-    props: {
-      post,
-      newer: i > 0 ? posts[i - 1] : undefined,
-      older: i < posts.length - 1 ? posts[i + 1] : undefined,
-      related: getRelatedPosts(post, posts, 3),
-    },
-  }));
+  // v2.9.2：上一篇/下一篇按发布时间排（不受置顶影响，避免置顶文插到时间线最前面）
+  const dated = sortByDateDesc(posts);
+  return posts.map((post) => {
+    const i = dated.findIndex((p) => p.id === post.id);
+    return {
+      params: { slug: post.id },
+      props: {
+        post,
+        newer: i > 0 ? dated[i - 1] : undefined,
+        older: i < dated.length - 1 ? dated[i + 1] : undefined,
+        related: getRelatedPosts(post, posts, 3),
+      },
+    };
+  });
 }
 
 const { post, newer, older, related } = Astro.props;
@@ -47,17 +53,16 @@ const tgShare = `https://t.me/share/url?url=${encodeURIComponent(canonical)}&tex
   <div class="shell page-body" style="padding-top: 28px;">
     <div class="layout">
       <article class="panel article-panel" data-pagefind-body>
-        <div class="article-cover">
-          <img src={cover} alt="" width="1200" height="675" />
-          <div class="article-cover-text">
+        <!-- v2.9.2 标题区压缩：面包屑 → 分类徽标 + 标题 → 摘要 → 元信息 → 封面 → 正文 -->
+        <header class="article-header">
+          <div class="article-top">
             <p class="crumb" data-pagefind-ignore>
               <a href="/">首页</a><span>/</span><a href="/archive/">文章</a><span>/</span><a href={categoryHref(post.data.category)}>{post.data.category}</a>
             </p>
-            <h1>{post.data.title}</h1>
+            <button class="focus-toggle" type="button" data-focus-toggle aria-pressed="false" title="纯净阅读：隐藏侧栏与背景，只留正文和目录">纯净阅读</button>
           </div>
-        </div>
-
-        <div class="article-head">
+          <h1 class="article-title">{post.data.title}</h1>
+          {post.data.description && <p class="article-desc">{post.data.description}</p>}
           <div class="article-meta">
             <time datetime={post.data.published.toISOString()} data-pagefind-meta="date">{formatDate(post.data.published)}</time>
             <span class="dot">·</span>
@@ -70,7 +75,11 @@ const tgShare = `https://t.me/share/url?url=${encodeURIComponent(canonical)}&tex
               <a class="tag" href={tagHref(tag)} data-pagefind-filter="tag">#{tag}</a>
             ))}
           </div>
-        </div>
+        </header>
+
+        <figure class="article-cover">
+          <img src={cover} alt="" width="1200" height="675" />
+        </figure>
 
         {toc.length > 1 && (
           <details class="toc-inline" data-pagefind-ignore>
@@ -110,7 +119,7 @@ const tgShare = `https://t.me/share/url?url=${encodeURIComponent(canonical)}&tex
           <div class="share-row">
             <button class="share-btn" type="button" data-copy-current>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path></svg>
-              复制本文链接
+              复制标题和链接
             </button>
             <a class="share-btn" href={tgShare} target="_blank" rel="noopener noreferrer">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.5 3.5 2.8 10.7c-1.3.5-1.3 1.2-.2 1.5l4.7 1.5 1.8 5.5c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.2-2.1 4.5 3.3c.8.5 1.4.2 1.6-.8l3-14c.3-1.2-.5-1.8-1.7-1.4Z"></path></svg>
@@ -124,15 +133,17 @@ const tgShare = `https://t.me/share/url?url=${encodeURIComponent(canonical)}&tex
           {stale && <p class="stale-note">这篇写于 {ageDays} 天前，部分内容可能已经过时，请留意甄别。</p>}
         </section>
 
-        {(newer || older) && (
-          <nav class="post-nav" aria-label="相邻文章" data-pagefind-ignore>
+        <nav class="post-nav" aria-label="相邻文章" data-pagefind-ignore>
             {newer ? (
               <a class="post-nav-item" href={`/posts/${newer.id}/`}>
                 <span class="post-nav-dir">← 上一篇</span>
                 <span class="post-nav-title">{newer.data.title}</span>
               </a>
             ) : (
-              <span></span>
+              <a class="post-nav-item post-nav-empty" href="/archive/">
+                <span class="post-nav-dir">← 没有上一篇了</span>
+                <span class="post-nav-title">回到归档看看</span>
+              </a>
             )}
             {older ? (
               <a class="post-nav-item post-nav-next" href={`/posts/${older.id}/`}>
@@ -140,10 +151,12 @@ const tgShare = `https://t.me/share/url?url=${encodeURIComponent(canonical)}&tex
                 <span class="post-nav-title">{older.data.title}</span>
               </a>
             ) : (
-              <span></span>
+              <a class="post-nav-item post-nav-next post-nav-empty" href="/#home-main">
+                <span class="post-nav-dir">后面没有了 →</span>
+                <span class="post-nav-title">去首页看精选</span>
+              </a>
             )}
           </nav>
-        )}
 
         {related.length > 0 && (
           <section class="related" aria-label="相关推荐" data-pagefind-ignore>
@@ -169,7 +182,7 @@ const tgShare = `https://t.me/share/url?url=${encodeURIComponent(canonical)}&tex
         <Comments postId={post.id} />
       </article>
 
-      <Sidebar toc={toc} />
+      <Sidebar toc={toc} mode="article" />
     </div>
   </div>
 </BaseLayout>
@@ -232,7 +245,9 @@ const tgShare = `https://t.me/share/url?url=${encodeURIComponent(canonical)}&tex
     }
     document.querySelectorAll('[data-copy-current]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        copyStr(location.origin + location.pathname, '已复制本文链接');
+        var titleEl = document.querySelector('.article-title');
+        var title = titleEl ? (titleEl.textContent || '').trim() : document.title;
+        copyStr(title + ' ' + location.origin + location.pathname, '已复制：标题 + 链接');
       });
     });
 
@@ -360,5 +375,29 @@ const tgShare = `https://t.me/share/url?url=${encodeURIComponent(canonical)}&tex
         });
       });
     }
+  })();
+</script>
+
+<script is:inline>
+  // v2.9.2 纯净阅读：隐藏侧栏与背景装饰，只留正文和目录；状态记在 localStorage
+  (function () {
+    var root = document.documentElement;
+    var btn = document.querySelector('[data-focus-toggle]');
+    if (!btn) return;
+    var KEY = 'ds_focus';
+    var on = false;
+    try { on = localStorage.getItem(KEY) === '1'; } catch (e) {}
+    function apply(v) {
+      root.classList.toggle('focus-read', v);
+      btn.setAttribute('aria-pressed', v ? 'true' : 'false');
+      btn.textContent = v ? '退出纯净阅读' : '纯净阅读';
+    }
+    apply(on);
+    btn.addEventListener('click', function () {
+      on = !on;
+      try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+      apply(on);
+      if (window.showToast) window.showToast(on ? '纯净阅读：开，只留正文和目录' : '纯净阅读：关');
+    });
   })();
 </script>

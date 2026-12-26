@@ -2,7 +2,7 @@
 title: "v1.1.0 换了夜景，也加上了雨声和后台"
 published: 2026-12-18T09:30:00+08:00
 description: "整站换了一套夜景，加了雨声电台，顺手把站点资料搬进后台，改文案不用再翻代码。"
-category: 更新日志
+category: 站点日志
 tags: [视觉, 工具]
 changeType: 功能更新
 version: v1.1.0

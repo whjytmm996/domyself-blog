@@ -2,8 +2,8 @@
 title: "一条国际短信投诉，从排查到回复的整晚"
 published: 2026-12-13T23:10:00+08:00
 description: "做海外短信最怕用户投诉收不到或者收到不明来源的短信。那晚从日志翻到通道，把流程顺了一遍。"
-category: 海外业务
-tags: [工作, 出海, 通信出海]
+category: 通信出海
+tags: [通信出海]
 cover: "/images/covers/work-sms-night.jpg"
 ---
 

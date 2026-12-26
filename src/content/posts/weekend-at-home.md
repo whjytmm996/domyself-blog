@@ -3,7 +3,7 @@ title: "周末没出门，把房间和小站都收拾了一遍"
 published: 2026-12-14T22:30:00+08:00
 description: "难得没排事的一个周末，把桌面清了清，顺手给小站换了几个小地方，整个人也跟着松下来。"
 category: 生活随笔
-tags: [生活, 随笔]
+tags: [随笔]
 cover: "/images/covers/life-weekend.jpg"
 ---
 

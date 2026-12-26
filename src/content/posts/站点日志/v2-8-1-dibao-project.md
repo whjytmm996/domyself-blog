@@ -2,8 +2,8 @@
 title: "v2.8.1 作品集补上「底稿」：记录、回看与沉淀"
 published: 2026-12-19T23:59:55+08:00
 description: "把 GitHub 上的「底稿」加入了作品集和项目介绍，配了新的封面和四张展示图；这篇日志只记这一项改动。"
-category: 更新日志
-tags: [作品集, 视觉, 开源]
+category: 站点日志
+tags: [视觉, 开源, GitHub]
 changeType: 体验优化
 version: v2.8.1
 cover: "/images/covers/v2-8-1.jpg"

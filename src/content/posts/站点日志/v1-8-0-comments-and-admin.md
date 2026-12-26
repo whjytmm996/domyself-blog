@@ -2,8 +2,8 @@
 title: "v1.8.0 文章能评论了，后台也能看统计了"
 published: 2026-12-19T11:05:00+08:00
 description: "每篇文章下面都能留言评论，后台多了评论管理和访问统计，顺手把站里的模板味压淡了些。"
-category: 更新日志
-tags: [评论, 后台]
+category: 站点日志
+tags: []
 changeType: 功能更新
 version: v1.8.0
 cover: "/images/covers/v1-8-0.jpg"

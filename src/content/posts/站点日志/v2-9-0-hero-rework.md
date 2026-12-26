@@ -2,8 +2,8 @@
 title: "v2.9.0 首页第一屏重排：左边是我，右边是最新一篇"
 published: 2026-12-26T12:40:00+08:00
 description: "第一屏从一整屏壁纸改成左右两栏：左边放头像、名字、签名和两个入口，右边直接摆最新一篇。标题去掉渐变改单色，字号加大。"
-category: 更新日志
-tags: [首页, 视觉, 排版]
+category: 站点日志
+tags: [视觉]
 changeType: 体验优化
 version: v2.9.0
 cover: "/images/covers/v2-9-0.jpg"

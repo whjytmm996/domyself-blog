@@ -4,7 +4,7 @@ published: 2026-12-26T12:30:00+08:00
 description: "异地这么久终于见面啦！在四川吃干锅、烧烤、火锅，看了电影，还看了“巴黎铁塔”，开心得不行。"
 cover: "/images/mianyang-cover.jpg"
 category: "生活随笔"
-tags: [生活, 随笔]
+tags: [随笔]
 pinned: false
 draft: false
 ---

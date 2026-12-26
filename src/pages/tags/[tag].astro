@@ -1,30 +1,50 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import PostList from '../../components/PostList.astro';
-import { getPublishedPosts } from '../../lib/posts';
+import CompactList from '../../components/CompactList.astro';
+import { getPublishedPosts, sortByDateDesc } from '../../lib/posts';
+import { TAG_ALIASES, isTrialTag } from '../../lib/tag-rules';
 
+// v2.9.3：标签治理（白名单 10 个在用 + 试用标记）；已下线的旧标签（生活/出海/全站/动效…）生成跳转页兜底，不留死链
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
   const tags = [...new Set(posts.flatMap((p) => p.data.tags))];
-  return tags.map((tag) => ({
+  const active = new Set(tags);
+  const paths = tags.map((tag) => ({
     params: { tag },
-    props: { posts: posts.filter((p) => p.data.tags.includes(tag)) },
+    props: { posts: sortByDateDesc(posts.filter((p) => p.data.tags.includes(tag))), redirectTo: '' },
   }));
+  for (const [oldTag, target] of Object.entries(TAG_ALIASES)) {
+    if (active.has(oldTag)) continue;
+    paths.push({
+      params: { tag: oldTag },
+      props: { posts: [], redirectTo: target ? `/tags/${encodeURIComponent(target)}/` : '/tags/' },
+    });
+  }
+  return paths;
 }
 
 const { tag } = Astro.params;
-const { posts } = Astro.props;
+const { posts, redirectTo } = Astro.props;
+if (redirectTo) return Astro.redirect(redirectTo, 301);
+const trial = isTrialTag(tag);
 ---
 
 <BaseLayout title={`#${tag}`} description={`标签 ${tag} 下的全部文章`} active="taxonomy">
   <header class="page-hero">
     <span class="page-kicker">TAG · 标签筛选</span>
     <h1 class="page-title"><span class="grad">#{tag}</span></h1>
-    <p class="page-desc">共 {posts.length} 篇。<a href="/tags/">全部标签 →</a></p>
+    <p class="page-desc">
+      共 {posts.length} 篇。{trial && <span class="tag-trial-badge" title="试用期标签：先写到 3 篇，再转正或回收">试用期 · 还没写满 3 篇</span>}<a href="/tags/">全部标签 →</a>
+    </p>
   </header>
   <div class="narrow page-body">
-    <div class="panel" data-reveal>
-      <PostList posts={posts} />
+    <div class="panel archive-panel" data-reveal>
+      <CompactList posts={posts} />
     </div>
   </div>
 </BaseLayout>
+
+<script>
+  import { bindRowKeys } from '../../scripts/compact-keys';
+  bindRowKeys();
+</script>

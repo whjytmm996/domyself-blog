@@ -2,8 +2,8 @@
 title: "v2.3.0 开场换了写法：星轨收笔、打字机签名和星屑散场"
 published: 2026-12-19T23:30:00+08:00
 description: "重写了首页开场：标题下画出星轨并点一颗星，签名句逐字敲出来，散场时撒一簇星屑。"
-category: 更新日志
-tags: [开场, 视觉, 动效, 星夜]
+category: 站点日志
+tags: [视觉]
 changeType: 功能更新
 version: v2.3.0
 cover: "/images/covers/v2-3-0.jpg"
