@@ -66,9 +66,9 @@ const hasHeroVideo = Boolean(
         <svg class="home-intro__trail" viewBox="0 0 640 48" fill="none" aria-hidden="true">
           <defs>
             <linearGradient id="introTrailGrad" x1="0" y1="0" x2="640" y2="0" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stop-color="#22d3ee"></stop>
-              <stop offset="0.52" stop-color="#8b7bff"></stop>
-              <stop offset="1" stop-color="#f472b6"></stop>
+              <stop offset="0" stop-color="#e2a05d"></stop>
+              <stop offset="0.52" stop-color="#f0c98f"></stop>
+              <stop offset="1" stop-color="#79b0bd"></stop>
             </linearGradient>
           </defs>
           <path class="home-intro__trail-line" pathLength="1" d="M10 34 C 86 14 150 10 212 24 C 258 34 300 40 356 32 C 414 24 462 14 516 12 C 560 10 596 13 628 10"></path>
@@ -90,11 +90,6 @@ const hasHeroVideo = Boolean(
 
     <div class="hero-inner">
       <div class="hero-lead">
-        <div class="hero-top">
-          <img class="hero-avatar" src={avatarSrc} alt={`${site.name} 头像`} width="64" height="64" />
-          <span class="hero-eyebrow">通信出海 · 代码 · 记录</span>
-        </div>
-
         <h1 class="hero-name">{site.name}</h1>
       <p class="hero-sign">{site.sign}</p>
       <p class="hero-bio">{site.bio}</p>
@@ -110,9 +105,7 @@ const hasHeroVideo = Boolean(
 
       <p class="hero-stats">
         <span><b>{stats.postCount}</b> 篇<span class="hero-stats-note">含 {logCount} 条日志</span></span>
-        <span class="hero-stats-dot" aria-hidden="true">·</span>
         <span><b>{stats.categoryCount}</b> 个分类</span>
-        <span class="hero-stats-dot" aria-hidden="true">·</span>
         <span>{lastUpdated ? `更新于 ${lastUpdated}` : '刚刚开始'}</span>
       </p>
 
@@ -141,8 +134,8 @@ const hasHeroVideo = Boolean(
 
       <aside class="hero-latest" aria-label="最新一篇">
         <div class="hl-head">
-          <span class="hl-label">LATEST</span>
-          <a class="hl-all" href="/archive/">全部 →</a>
+          <span class="hl-label">最新一篇</span>
+          <a class="hl-all" href="/archive/">全部</a>
         </div>
         {topPost ? (
           <a class="hl-card" href={`/posts/${topPost.id}/`}>
@@ -202,7 +195,9 @@ const hasHeroVideo = Boolean(
       <div class="main-col">
         {announcement && (
           <section class="panel announce announce--strip" data-reveal aria-label="站点公告">
-            <span class="announce-icon" aria-hidden="true">📢</span>
+            <span class="announce-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1Z"></path><path d="M16.5 8.5a5 5 0 0 1 0 7"></path><path d="M19 6a8.5 8.5 0 0 1 0 12"></path></svg>
+            </span>
             <p class="announce-strip-text">{announcement}</p>
           </section>
         )}
@@ -216,7 +211,7 @@ const hasHeroVideo = Boolean(
               </span>
               <h2 class="sec-title" id="start-title">从这里开始</h2>
             </div>
-            <a class="sec-link" href="/categories/">全部分类 →</a>
+            <a class="sec-link" href="/categories/">全部分类</a>
           </div>
           <div class="start-grid">
             {startCats.map((c) => (
@@ -254,7 +249,7 @@ const hasHeroVideo = Boolean(
               </span>
               <h2 class="sec-title" id="recent-title">最近文章</h2>
             </div>
-            <a class="sec-link" href="/archive/">全部文章 →</a>
+            <a class="sec-link" href="/archive/">全部文章</a>
           </div>
           {latest.length === 0 ? (
             <div class="empty">
@@ -277,7 +272,7 @@ const hasHeroVideo = Boolean(
                   </li>
                 ))}
               </ul>
-              <a class="sec-link home-logs-more" href="/changelog/">全部日志 →</a>
+              <a class="sec-link home-logs-more" href="/changelog/">全部日志</a>
             </div>
           )}
         </section>
