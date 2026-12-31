@@ -4,7 +4,6 @@ import '@fontsource-variable/space-grotesk';
 import '@fontsource-variable/inter';
 import '@fontsource/zcool-kuaile/400.css';
 import '../styles/global.css';
-import '../styles/redesign.css';
 import site from '../data/site.json';
 import { getPublishedPosts, countBy, formatDate, tagHref, getSiteStats, getFeedPosts } from '../lib/posts';
 
@@ -60,8 +59,7 @@ const cmdkData = {
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     {heroPoster && <link rel="preload" as="image" href={heroPoster} />}
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#0c0f14" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#f3f2ef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#f3f0fb" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />

@@ -139,7 +139,7 @@ const projects = [
 
 <BaseLayout title="作品集" description="DoMyself 的项目作品集：源选、底稿、网络运维刷题宝典、本博客与 CS2 环境管家。" active="projects">
   <header class="page-hero">
-    <span class="page-kicker">DoMyself / 作品集</span>
+    <span class="page-kicker">PROJECTS · 作品集</span>
     <h1 class="page-title"><span class="grad">做出来的东西</span></h1>
     <p class="page-desc">几个自己写、自己在用的项目。能公开的都给在线地址，页面里的截图是真实界面；没公开源码的会标明，不放示意图冒充实拍。</p>
   </header>
@@ -190,7 +190,7 @@ const projects = [
 
           <div class="pfx-info">
             <p class="pfx-lead">{p.lead}</p>
-            {p.gif || p.cover ? null : <p class="pfx-media-note">界面暂不公开 · 私有仓库</p>}
+            {p.gif || p.cover ? null : <p class="pfx-media-note">🔒 界面暂不公开 · 私有仓库</p>}
             <ul class="pfx-points">
               {p.points.map((pt) => <li>{pt}</li>)}
             </ul>
