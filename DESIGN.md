@@ -50,14 +50,16 @@ v2.9.7 起生效。实现集中在 `src/styles/aurora.css`（在 `global.css` �
 | 首页联系方式（`.contact-chip`） | 44px |
 | 归档年份（`.arc-year`） | 44×44px |
 | 标签（`.tag` / `.tag-pill` / `.chip` 等） | 44px |
-| 分类筛选（`.arc-filter` / `.tax-item a`） | 40px |
+| 分类筛选（`.arc-filter` / `.tax-item a` / `.tax-cat`） | 44px |
+| 按钮类（`.btn` / `.btn-sm` / `.focus-toggle` / `.tech-tab` / `.share-btn` / 作者联系方式） | 44px |
+| 其他（页脚链接、面包屑、目录、搜索框、回到顶部、弹层关闭） | 44px |
 | 顶栏按钮 / 独立 Dock / 移动 Dock | 44px |
 | 导航链接（宽屏触屏） | 44px |
 | 次级链接（.sec-link / .hl-all / 页脚链接 / 阅读更多） | 44px |
 
 ## 验收口径（数字）
 
-用 `D:\PROJECT_DOUBAO\_shots\auto\shot-aurora.mjs` 在 1440×900（桌面）与 390×844（`hasTouch: true`）抓 18 个页面：横向溢出 = 0、`pageerror` = 0、`contactChip/tag/arcYear` 最小高度 ≥44、`arcFilter` ≥40；截图落 `_shots\raw\review-1231d\`。
+用 `D:\PROJECT_DOUBAO\_shots\auto\shot-aurora.mjs` 在 1440×900（桌面）与 390×844（`hasTouch: true`）抓 18 个页面：横向溢出 = 0、`pageerror` = 0、`contactChip/tag/arcYear/arcFilter` 最小高度 ≥44；全站可点控件用 `check-touch-44.mjs` 排查，低于 44px 的只剩正文段落里的行内链接（不改变行高，属正常例外）；截图落 `_shots\raw\review-1231d\`。
 
 ## 不要做
 

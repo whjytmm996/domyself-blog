@@ -743,7 +743,7 @@ h1, h2, h3, h4 {
   .tags-cloud a,
   .tag-cloud .tag-pill,
   .tax-item a {
-    min-height: 40px;
+    min-height: 44px;
     display: inline-flex;
     align-items: center;
     padding: 0 14px;
@@ -767,11 +767,83 @@ h1, h2, h3, h4 {
   .hl-all,
   .footer-site a,
   .footer-meta a,
-  .read-more {
+  .read-more,
+  .widget-more,
+  .tax-cat,
+  .arc-count a,
+  .tech-more a,
+  .gb-foot-note a,
+  .article-meta a,
+  .post-meta a,
+  .skip-link,
+  .intro-replay {
     min-height: 44px;
     display: inline-flex;
     align-items: center;
   }
+
+  .heading-anchor,
+  .post-title a,
+  .tl-title a,
+  .page-desc a {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .post-title a,
+  .tl-title a,
+  .page-desc a {
+    min-width: 0;
+  }
+
+  .btn,
+  .btn-sm,
+  .focus-toggle,
+  .tech-tab,
+  .share-btn,
+  .author-links a,
+  .author-links button,
+  .lightbox-close,
+  .tl-title a,
+  .home-logs-list a,
+  .post-title a {
+    min-height: 44px;
+  }
+
+  .btn,
+  .btn-sm,
+  .focus-toggle,
+  .tech-tab,
+  .share-btn,
+  .author-links a,
+  .author-links button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .lightbox-close,
+  .to-top {
+    width: 44px;
+    height: 44px;
+  }
+
+  .sp-input {
+    min-height: 44px;
+    height: 44px;
+  }
+
+  .crumb a,
+  .toc-nav a,
+  .toc-inline summary {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .toc-nav a { display: flex; }
 
   .mobile-dock a,
   .mobile-dock button {
