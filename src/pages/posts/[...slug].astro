@@ -58,69 +58,73 @@ const xShare = `https://twitter.com/intent/tweet?url=${encUrl}&text=${encTitle}`
 <BaseLayout title={post.data.title} description={post.data.description} image={post.data.cover}>
   <div class="article-progress" id="progress" aria-hidden="true"></div>
 
-  <div class="article-shell shell page-body">
-    <div class="layout">
-      <article class="panel article-panel" data-pagefind-body>
-        <!-- v2.9.2 标题区压缩：面包屑 → 分类徽标 + 标题 → 摘要 → 元信息 → 封面 → 正文 -->
-        <header class="article-header">
-          <div class="article-top">
+  <div class="sk-page sk-article-page">
+    <div class="sk-article-grid">
+      <article class="sk-article" data-pagefind-body>
+        <header class="sk-article__head">
+          <div class="sk-article__top">
             <p class="crumb" data-pagefind-ignore>
               <a href="/">首页</a><span>/</span><a href="/archive/">文章</a><span>/</span><a href={categoryHref(post.data.category)}>{post.data.category}</a>
             </p>
-            <button class="focus-toggle" type="button" data-focus-toggle aria-pressed="false" title="纯净阅读：隐藏侧栏与背景，只留正文和目录">纯净阅读</button>
+            <button class="focus-toggle" type="button" data-focus-toggle aria-pressed="false" title="纯净阅读：收起挂件和背景">纯净阅读</button>
           </div>
-          <h1 class="article-title">{post.data.title}</h1>
-          {post.data.description && <p class="article-desc">{post.data.description}</p>}
-          <div class="article-meta">
+          <div class="sk-article__chips">
+            {post.data.pinned && <span class="sk-post__pin">置顶</span>}
+            <a class="sk-post__cat" href={categoryHref(post.data.category)} data-pagefind-meta="category" data-pagefind-filter="category">{post.data.category}</a>
+          </div>
+          <h1 class="article-title sk-article__title">{post.data.title}</h1>
+          {post.data.description && <p class="sk-article__desc">{post.data.description}</p>}
+          <div class="sk-article__meta">
             <time datetime={post.data.published.toISOString()} data-pagefind-meta="date">{formatDate(post.data.published)}</time>
-            <span class="dot">·</span>
-            <a href={categoryHref(post.data.category)} data-pagefind-meta="category" data-pagefind-filter="category">{post.data.category}</a>
-            <span class="dot">·</span>
+            <span aria-hidden="true">·</span>
             <span>{words} 字</span>
-            <span class="dot">·</span>
-            <span>{minutes} 分钟</span>
-            {post.data.tags.map((tag) => (
-              <a class="tag" href={tagHref(tag)} data-pagefind-filter="tag">#{tag}</a>
-            ))}
+            <span aria-hidden="true">·</span>
+            <span>约 {minutes} 分钟</span>
+            {post.data.pinned && <span class="sk-article__pin-note">置顶</span>}
           </div>
+          {post.data.tags.length > 0 && (
+            <div class="sk-article__tags">
+              {post.data.tags.map((tag) => (
+                <a class="sk-tag" href={tagHref(tag)} data-pagefind-filter="tag">#{tag}</a>
+              ))}
+            </div>
+          )}
         </header>
 
-        <figure class="article-cover">
-          <img src={cover} alt="" width="1200" height="675" />
+        <figure class="sk-article-cover">
+          <img src={cover} alt={`${post.data.title} 封面`} width="1600" height="1000" decoding="async" />
         </figure>
 
         {toc.length > 1 && (
-          <details class="toc-inline" data-pagefind-ignore>
+          <details class="sk-toc" data-sk-toc open>
             <summary>
-              <span class="toc-inline-title">
+              <span class="sk-toc__label">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h12M4 18h8"></path></svg>
                 文章目录
               </span>
               <em class="mono">{toc.length} 节</em>
-              <svg class="toc-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+              <svg class="sk-toc__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
             </summary>
-            <nav class="toc-nav" aria-label="文章目录">
+            <nav class="sk-toc__nav" aria-label="文章目录">
               <ul>
                 {toc.map((h) => (
-                  <li class={h.depth === 3 ? 'toc-l3' : ''}><a href={`#${h.slug}`} data-toc={h.slug}>{h.text}</a></li>
+                  <li class={h.depth === 3 ? 'is-l3' : ''}><a href={`#${h.slug}`} data-toc={h.slug}>{h.text}</a></li>
                 ))}
               </ul>
             </nav>
           </details>
         )}
 
-        <div class="prose">
+        <div class="prose sk-prose">
           <Content />
         </div>
 
-        <section class="license-card" aria-label="版权与分享" data-pagefind-ignore>
+        <section class="sk-license license-card" aria-label="版权与分享" data-pagefind-ignore>
           <div class="license-top">
             <img src={site.avatar || '/images/avatar-cyber.jpg'} alt="" width="38" height="38" loading="lazy" />
             <div>
               <b>版权与分享</b>
-              <span>
-                作者 {site.owner} · 发布于 {formatDate(post.data.published)} · 许可协议：<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>
-              </span>
+              <span>作者 {site.owner} · 发布于 {formatDate(post.data.published)} · 许可协议：<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a></span>
             </div>
             <span class="license-badge">CC BY-NC-SA 4.0</span>
           </div>
@@ -129,66 +133,53 @@ const xShare = `https://twitter.com/intent/tweet?url=${encUrl}&text=${encTitle}`
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path></svg>
               复制标题和链接
             </button>
-            <a class="share-btn" href={weiboShare} target="_blank" rel="noopener noreferrer">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="10" cy="14" rx="7" ry="5"></ellipse><circle cx="10" cy="14" r="2"></circle><path d="M16.5 4.5c2.5.6 4.4 2.5 5 5"></path><path d="M15.5 7.2c1.2.4 2 1.2 2.4 2.4"></path></svg>
-              微博
-            </a>
-            <a class="share-btn" href={xShare} target="_blank" rel="noopener noreferrer">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.7 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8L17.7 3Zm-1.1 16h1.7L7.5 4.9H5.7L16.6 19Z"></path></svg>
-              X
-            </a>
-            <a class="share-btn" href={tgShare} target="_blank" rel="noopener noreferrer">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.5 3.5 2.8 10.7c-1.3.5-1.3 1.2-.2 1.5l4.7 1.5 1.8 5.5c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.2-2.1 4.5 3.3c.8.5 1.4.2 1.6-.8l3-14c.3-1.2-.5-1.8-1.7-1.4Z"></path></svg>
-              Telegram
-            </a>
-            <button class="share-btn" type="button" data-native-share hidden>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"></path></svg>
-              系统分享
-            </button>
+            <a class="share-btn" href={weiboShare} target="_blank" rel="noopener noreferrer">微博</a>
+            <a class="share-btn" href={xShare} target="_blank" rel="noopener noreferrer">X</a>
+            <a class="share-btn" href={tgShare} target="_blank" rel="noopener noreferrer">Telegram</a>
+            <button class="share-btn" type="button" data-native-share hidden>系统分享</button>
           </div>
           {stale && <p class="stale-note">这篇写于 {ageDays} 天前，部分内容可能已经过时，请留意甄别。</p>}
         </section>
 
-        <nav class="post-nav" aria-label="相邻文章" data-pagefind-ignore>
-            {newer ? (
-              <a class="post-nav-item" href={`/posts/${newer.id}/`}>
-                <span class="post-nav-dir">← 上一篇</span>
-                <span class="post-nav-title">{newer.data.title}</span>
-              </a>
-            ) : (
-              <a class="post-nav-item post-nav-empty" href="/archive/">
-                <span class="post-nav-dir">← 没有上一篇了</span>
-                <span class="post-nav-title">回到归档看看</span>
-              </a>
-            )}
-            {older ? (
-              <a class="post-nav-item post-nav-next" href={`/posts/${older.id}/`}>
-                <span class="post-nav-dir">下一篇 →</span>
-                <span class="post-nav-title">{older.data.title}</span>
-              </a>
-            ) : (
-              <a class="post-nav-item post-nav-next post-nav-empty" href="/#home-main">
-                <span class="post-nav-dir">后面没有了 →</span>
-                <span class="post-nav-title">去首页看精选</span>
-              </a>
-            )}
-          </nav>
-      <p class="post-nav-loglink"><a href="/changelog/">改版记录都在站点日志 →</a></p>
+        <nav class="post-nav sk-postnav" aria-label="相邻文章" data-pagefind-ignore>
+          {newer ? (
+            <a class="post-nav-item" href={`/posts/${newer.id}/`}>
+              <span class="post-nav-dir">← 上一篇</span>
+              <span class="post-nav-title">{newer.data.title}</span>
+            </a>
+          ) : (
+            <a class="post-nav-item post-nav-empty" href="/archive/">
+              <span class="post-nav-dir">← 没有上一篇了</span>
+              <span class="post-nav-title">回到归档看看</span>
+            </a>
+          )}
+          {older ? (
+            <a class="post-nav-item post-nav-next" href={`/posts/${older.id}/`}>
+              <span class="post-nav-dir">下一篇 →</span>
+              <span class="post-nav-title">{older.data.title}</span>
+            </a>
+          ) : (
+            <a class="post-nav-item post-nav-next post-nav-empty" href="/archive/">
+              <span class="post-nav-dir">后面没有了 →</span>
+              <span class="post-nav-title">去归档翻翻</span>
+            </a>
+          )}
+        </nav>
+        <p class="post-nav-loglink"><a href="/changelog/">改版记录都在站点日志 →</a></p>
 
         {related.length > 0 && (
-          <section class="related" aria-label="相关推荐" data-pagefind-ignore>
-            <div class="related-head">
-              <h2>相关推荐</h2>
-              <span>同分类 / 同标签</span>
+          <section class="sk-related" aria-label="相关推荐" data-pagefind-ignore>
+            <div class="sk-section__head">
+              <div><span class="sk-kicker">RELATED</span><h2>相关推荐</h2></div>
+              <span class="sk-section__note">同分类 / 同标签</span>
             </div>
-            <div class="related-grid">
+            <div class="sk-related__grid">
               {related.map((p) => (
-                <a class="related-card" href={`/posts/${p.id}/`}>
-                  <img src={p.data.cover || '/images/cover-framework.jpg'} alt="" width="400" height="225" loading="lazy" decoding="async" />
+                <a class="sk-related__card" href={`/posts/${p.id}/`}>
+                  <img src={p.data.cover || '/images/cover-framework.jpg'} alt="" width="400" height="250" loading="lazy" decoding="async" />
                   <div>
-                    <span class="related-meta">{p.data.category} · {formatDate(p.data.published)}</span>
+                    <span class="sk-article__meta">{p.data.category} · {formatDate(p.data.published)}</span>
                     <b>{p.data.title}</b>
-                    <p>{p.data.description}</p>
                   </div>
                 </a>
               ))}
@@ -199,9 +190,43 @@ const xShare = `https://twitter.com/intent/tweet?url=${encUrl}&text=${encTitle}`
         <Comments postId={post.id} />
       </article>
 
-      <Sidebar toc={toc} mode="article" />
+      <aside class="sk-rail" aria-label="作者与文章信息">
+        <div class="sk-widget sk-widget--author">
+          <img src={site.avatar || '/images/avatar-cyber.jpg'} alt={`${site.owner} 头像`} width="56" height="56" loading="lazy" />
+          <b>{site.owner}</b>
+          <p>{site.bio}</p>
+          <div class="sk-widget__links">
+            <a href="/about/">关于</a>
+            <a href="/guestbook/">留言</a>
+            <a href={`https://github.com/${site.github}`} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          </div>
+        </div>
+        <div class="sk-widget sk-widget--stats">
+          <h2>这篇文章</h2>
+          <dl>
+            <div><dt>发布</dt><dd>{formatDate(post.data.published)}</dd></div>
+            <div><dt>字数</dt><dd>{words} 字</dd></div>
+            <div><dt>阅读</dt><dd>约 {minutes} 分钟</dd></div>
+            <div><dt>目录</dt><dd>{toc.length} 节</dd></div>
+            <div><dt>分类</dt><dd><a href={categoryHref(post.data.category)}>{post.data.category}</a></dd></div>
+          </dl>
+        </div>
+      </aside>
     </div>
   </div>
+
+  <script is:inline>
+    (function () {
+      var box = document.querySelector('[data-sk-toc]');
+      if (!box) return;
+      if (window.innerWidth < 960) box.removeAttribute('open');
+      box.querySelectorAll('[data-toc]').forEach(function (a) {
+        a.addEventListener('click', function () {
+          if (window.innerWidth < 960) box.removeAttribute('open');
+        });
+      });
+    })();
+  </script>
 </BaseLayout>
 
 <script is:inline>

@@ -1,0 +1,53 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import site from '../data/site.json';
+
+const neighbours = [
+  { name: 'rainzt.cn', href: 'https://rainzt.cn/', desc: '朝朝听雨：文章卡、置顶标记、日期字数阅读时长，这次文章卡的信息组织参考了它。' },
+  { name: 'chimneys.ai', href: 'https://chimneys.ai/', desc: 'chimney：整屏一件作品、编号和一句话价值，这次作品页的叙事结构参考了它。' },
+  { name: 'somoe.xyz', href: 'https://somoe.xyz/', desc: 'Somoe Side：胶囊导航、首屏主张、数据条、分类速览与标签速览，这次首页骨架参考了它。' },
+];
+---
+
+<BaseLayout title="友链" description="DoMyself 的友链页：暂未开放交换，先放几个常逛的参考站。" active="friends">
+  <div class="sk-page sk-friends">
+    <header class="sk-pagehead">
+      <span class="sk-kicker">FRIENDS</span>
+      <h1>友链</h1>
+      <p>友链位还空着，宁缺毋滥。想交换的话，先去 <a href="/guestbook/">留言板</a> 留一句你的站名和地址，或者邮件联系。</p>
+      <div class="sk-pagehead__links">
+        <a class="sk-btn sk-btn--primary" href="/guestbook/">去留言板 →</a>
+        <a class="sk-btn sk-btn--ghost" href="/about/#contact">联系方式 →</a>
+      </div>
+    </header>
+
+    <section class="sk-section" aria-labelledby="neighbours-title">
+      <div class="sk-section__head">
+        <div><span class="sk-kicker">NEIGHBOURS</span><h2 id="neighbours-title">常逛的站</h2></div>
+        <span class="sk-section__note">以下不是友链，只是本次改版实测参考过的站点</span>
+      </div>
+      <div class="sk-friendlist">
+        {neighbours.map((n, i) => (
+          <a class="sk-friend" href={n.href} target="_blank" rel="noopener noreferrer">
+            <span class="sk-cat__no mono">{String(i + 1).padStart(2, '0')}</span>
+            <b>{n.name}</b>
+            <p>{n.desc}</p>
+            <span class="sk-section__more">访问 ↗</span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="sk-section" aria-labelledby="rules-title">
+      <div class="sk-section__head">
+        <div><span class="sk-kicker">RULES</span><h2 id="rules-title">交换条件</h2></div>
+      </div>
+      <ul class="sk-rules">
+        <li>站点能正常访问，有持续更新的原创内容，不夹带灰产、外挂、盗版和诈骗。</li>
+        <li>先把本站加到你的友链里，再来留言板留站名、地址和一句介绍。</li>
+        <li>本站友链位暂未正式开放，合适的话我会在站点日志里补上。</li>
+      </ul>
+      <p class="sk-rules__contact">联系邮箱：<a href={`mailto:${site.email}`}>{site.email}</a> · Telegram：<a href={`https://t.me/${site.telegram}`} target="_blank" rel="noopener noreferrer">@{site.telegram}</a></p>
+    </section>
+  </div>
+</BaseLayout>

@@ -5,13 +5,14 @@ import '@fontsource-variable/inter';
 import '@fontsource/zcool-kuaile/400.css';
 import '../styles/global.css';
 import '../styles/editorial.css';
+import '../styles/skeleton.css';
 import site from '../data/site.json';
 import { getPublishedPosts, countBy, formatDate, tagHref, getSiteStats, getFeedPosts } from '../lib/posts';
 
 interface Props {
   title?: string;
   description?: string;
-  active?: 'home' | 'archive' | 'about' | 'taxonomy' | 'tech' | 'guestbook' | 'projects';
+  active?: 'home' | 'archive' | 'about' | 'taxonomy' | 'tech' | 'guestbook' | 'projects' | 'friends';
   image?: string;
 }
 
@@ -41,6 +42,11 @@ const siteStats = getSiteStats(allPosts);
 const logCount = allPosts.length - getFeedPosts(allPosts).length;
 const siteUpdated = siteStats.lastUpdated ? formatDate(siteStats.lastUpdated) : '';
 const feedAll = getFeedPosts(allPosts);
+const feedCount = feedAll.length;
+const projectCount = 5;
+const startMs = new Date(String((site as { startDate?: string }).startDate || '2026-12-16T00:00:00+08:00')).getTime();
+const runDays = Math.max(1, Math.floor((Date.now() - startMs) / 86400000));
+const icp = String((site as { icp?: string }).icp ?? '').trim();
 // 搜索面板的最近文章与标签都只统计文章（不含站点日志），避免标签数量大于文章总数
 const cmdkData = {
   recent: [...feedAll]
@@ -79,11 +85,20 @@ const cmdkData = {
           if (p.get('self') === '1') localStorage.setItem('ds_owner', '1');
           if (p.get('self') === '0') localStorage.removeItem('ds_owner');
           if (localStorage.getItem('ds_owner') === '1') d.classList.add('is-owner');
-          var t = localStorage.getItem('theme');
-          if (!t) t = 'dark';
-          d.dataset.theme = t;
+          // v3.0.0 外观三档：light / dark / system（默认跟随系统）；兼容旧 key 'theme'
+          var mode = '';
+          try { mode = localStorage.getItem('ds_theme_mode') || ''; } catch (e) {}
+          if (mode !== 'light' && mode !== 'dark' && mode !== 'system') {
+            var oldTheme = '';
+            try { oldTheme = localStorage.getItem('theme') || ''; } catch (e) {}
+            mode = oldTheme === 'light' || oldTheme === 'dark' ? oldTheme : 'system';
+          }
+          var prefersDark = !window.matchMedia || window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+          d.dataset.theme = resolved;
+          d.dataset.themeMode = mode;
           // 氛围特效：深色跟站点配置（星夜/雨夜全站一致；默认有动态壁纸即星夜），浅色背景是雨后窗景 → 雨夜
-          d.dataset.fx = t === 'dark' ? d.dataset.fxBase || 'rain' : 'rain';
+          d.dataset.fx = resolved === 'dark' ? d.dataset.fxBase || 'rain' : 'rain';
         } catch (e) {}
       })();
     </script>
@@ -92,6 +107,7 @@ const cmdkData = {
     <a class="skip-link" href="#main">跳到正文</a>
     <!-- 背景舞台 -->
     <div class="bg-stage" aria-hidden="true">
+      <div class="bg-static"></div>
       <div class="bg-image"></div>
       {active === 'home' && hasHeroVideo && (
         <div
@@ -108,46 +124,37 @@ const cmdkData = {
       <canvas id="fx"></canvas>
     </div>
 
-    <!-- 顶部导航 -->
-    <header class="topbar" data-pagefind-ignore>
-      <div class="topbar-inner">
-        <a class="brand-pill" href="/" aria-label="DoMyself 首页">
-          <img src={site.avatar || '/images/avatar-cyber.jpg'} alt="" width="34" height="34" />
-          <b>DoMyself</b>
-          <span class="brand-dot" aria-hidden="true"></span>
+    <!-- v3.0.0 顶部悬浮胶囊导航：首页/文章/项目/友链/留言/关于 + 搜索 + 雨声 + 亮暗 + RSS -->
+    <header class="sk-nav" data-pagefind-ignore>
+      <div class="sk-nav__wrap">
+        <a class="sk-nav__brand" href="/" aria-label="DoMyself 首页">
+          <img src={site.avatar || '/images/avatar-cyber.jpg'} alt="" width="30" height="30" />
+          <span>DoMyself</span>
         </a>
-        <nav class="nav-pill" aria-label="主导航">
-          <a class="nav-link" href="/" aria-current={active === 'home' ? 'page' : undefined}>首页</a>
-          <a class="nav-link" href="/projects/" aria-current={active === 'projects' ? 'page' : undefined}>作品</a>
-          <a class="nav-link" href="/archive/" aria-current={active === 'archive' ? 'page' : undefined}>归档</a>
-          <a class="nav-link" href="/changelog/" aria-current={active === 'changelog' ? 'page' : undefined}>站点日志</a>
-          <a class="nav-link" href="/tags/" aria-current={active === 'taxonomy' ? 'page' : undefined}>标签</a>
-          <a class="nav-link" href="/guestbook/" aria-current={active === 'guestbook' ? 'page' : undefined}>留言板</a>
-          <a class="nav-link" href="/about/" aria-current={active === 'about' ? 'page' : undefined}>关于</a>
-          <button class="icon-btn" id="cmdk-open" type="button" aria-label="打开命令面板搜索" title="搜索 (Ctrl/⌘ + K)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="7"></circle>
-              <path d="m20 20-3.5-3.5"></path>
-            </svg>
-          </button>
-          <button class="icon-btn" id="rain-top-btn" type="button" aria-label="播放或暂停雨声" title="雨声电台" aria-pressed="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3v6"></path>
-              <path d="M8 7l4 4 4-4"></path>
-              <path d="M4 16a8 8 0 0 0 16 0"></path>
-              <path d="M8 20v1M12 20v2M16 20v1"></path>
-            </svg>
-          </button>
-          <button class="icon-btn" id="theme-btn" type="button" aria-label="切换深浅色主题" title="切换深浅色主题">
-            <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"></path>
-            </svg>
-            <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="4"></circle>
-              <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
-            </svg>
-          </button>
+        <nav class="sk-nav__capsule" aria-label="主导航">
+          <a href="/" aria-current={active === 'home' ? 'page' : undefined}>首页</a>
+          <a href="/archive/" aria-current={active === 'archive' ? 'page' : undefined}>文章</a>
+          <a href="/projects/" aria-current={active === 'projects' ? 'page' : undefined}>项目</a>
+          <a href="/friends/" aria-current={active === 'friends' ? 'page' : undefined}>友链</a>
+          <a href="/guestbook/" aria-current={active === 'guestbook' ? 'page' : undefined}>留言</a>
+          <a href="/about/" aria-current={active === 'about' ? 'page' : undefined}>关于</a>
         </nav>
+        <div class="sk-nav__tools">
+          <button class="sk-nav__icon" id="cmdk-open" type="button" aria-label="打开搜索" title="搜索 (Ctrl/⌘ + K)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          </button>
+          <button class="sk-nav__icon" id="rain-top-btn" type="button" aria-label="播放或暂停雨声" title="雨声电台" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v6"></path><path d="M8 7l4 4 4-4"></path><path d="M4 16a8 8 0 0 0 16 0"></path><path d="M8 20v1M12 20v2M16 20v1"></path></svg>
+          </button>
+          <button class="sk-nav__icon sk-theme-btn" id="theme-btn" type="button" aria-label="外观：跟随系统，点击切换" title="外观：跟随系统（亮 / 暗 / 跟随系统）" data-theme-mode-btn>
+            <svg class="ti-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+            <svg class="ti-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"></path></svg>
+            <svg class="ti-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>
+          </button>
+          <a class="sk-nav__icon" href="/rss.xml" aria-label="RSS 订阅" title="RSS 订阅">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1.5" fill="currentColor" stroke="none"></circle></svg>
+          </a>
+        </div>
       </div>
     </header>
 
@@ -155,85 +162,50 @@ const cmdkData = {
       <slot />
     </main>
 
-    <!-- 页脚 -->
-    <footer class="site-footer" data-pagefind-ignore>
-      <div class="footer-inner">
-        <!-- v2.10.0：统计只留页脚这一处；运行计时与访问占位已移除 -->
-        <div class="footer-site" aria-label="站点统计">
-          <span><b>{siteStats.postCount - logCount}</b> 篇文章</span>
-          <span><b>{logCount}</b> 篇站点日志</span>
-          <span><b>{siteStats.categoryCount}</b> 个分类</span>
-          <span><b>{siteStats.tagCount}</b> 个标签</span>
-          <span><b>{siteStats.totalWords.toLocaleString('en-US')}</b> 字</span>
-          {siteUpdated && <span>最后更新 {siteUpdated}</span>}
-          <span>许可 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a></span>
+    <!-- v3.0.0 页脚：运行时间 / 统计 / 备案 / 自动年份 -->
+    <footer class="sk-footer" data-pagefind-ignore>
+      <div class="sk-footer__inner">
+        <div class="sk-footer__top">
+          <div class="sk-footer__brand">
+            <a href="/" class="sk-footer__logo"><img src={site.avatar || '/images/avatar-cyber.jpg'} alt="" width="36" height="36" loading="lazy" /><span><b>DoMyself</b><em>{site.sign}</em></span></a>
+            <p>{site.bio}</p>
+          </div>
+          <div class="footer-site sk-footer__stats" aria-label="站点统计">
+            <span><b>{feedCount}</b> 篇文章</span>
+            <span><b>{logCount}</b> 篇站点日志</span>
+            <span><b>{siteStats.categoryCount}</b> 个分类</span>
+            <span><b>{siteStats.tagCount}</b> 个标签</span>
+            <span><b>{projectCount}</b> 个项目</span>
+            <span><b>{siteStats.totalWords.toLocaleString('en-US')}</b> 字</span>
+          </div>
+          <nav class="sk-footer__links" aria-label="页脚导航">
+            <a href="/archive/">文章归档</a>
+            <a href="/projects/">项目作品</a>
+            <a href="/friends/">友情链接</a>
+            <a href="/guestbook/">留言板</a>
+            <a href="/changelog/">站点日志</a>
+            <a href="/about/#contact">联系我</a>
+            <a href="/rss.xml">RSS</a>
+          </nav>
         </div>
-
-        <div class="footer-brand" aria-hidden="true">
-          <span>D</span><span>o</span><span>M</span><span>y</span><span>s</span><span>e</span><span>l</span><span>f</span>
-        </div>
-
-        <div class="footer-meta">
-          <span>© <span id="copy-year">{new Date().getFullYear()}</span> DoMyself</span>
-          <a href="/projects/">作品</a>
-          <a href="/archive/">文章</a>
-          <a href="/changelog/">站点日志</a>
-          <a href="/guestbook/">留言板</a>
-          <a href="/about/#contact">联系我</a>
-          <a href="/rss.xml">RSS</a>
-          <a href="/sitemap-index.xml">Sitemap</a>
-          <span>Powered by Astro · Cloudflare Pages</span>
+        <div class="sk-footer__bottom">
+          <span>© <span id="copy-year">{new Date().getFullYear()}</span> DoMyself · 已运行 <b data-run-days>{runDays}</b> 天</span>
+          <span class="sk-footer__beian">{icp ? `备案号：${icp}` : '个人自留地 · 未办理 ICP 备案（Cloudflare Pages 托管）'}</span>
+          <span>Powered by Astro · Cloudflare Pages · {site.version}</span>
         </div>
       </div>
     </footer>
 <script is:inline>
   try { var cy = document.getElementById('copy-year'); if (cy) cy.textContent = String(new Date().getFullYear()); } catch (e) {}
+  try {
+    var st = new Date(document.documentElement.dataset.start || '2026-12-16T00:00:00+08:00').getTime();
+    var days = Math.max(1, Math.floor((Date.now() - st) / 86400000));
+    document.querySelectorAll('[data-run-days]').forEach(function (el) { el.textContent = String(days); });
+  } catch (e) {}
 </script>
 
-    <!-- 移动端底部 Dock -->
-    <nav class="mobile-dock" aria-label="快捷导航" data-pagefind-ignore>
-      <a href="/" aria-label="首页" aria-current={active === 'home' ? 'page' : undefined}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 10.5 12 3l9 7.5"></path>
-          <path d="M5 9.5V21h14V9.5"></path>
-          <path d="M9.5 21v-6h5v6"></path>
-        </svg>
-      </a>
-      <a href="/projects/" aria-label="作品" aria-current={active === 'projects' ? 'page' : undefined}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="4" width="18" height="13" rx="2"></rect>
-          <path d="M8 21h8M12 17v4"></path>
-        </svg>
-      </a>
-      <a href="/archive/" aria-label="归档" aria-current={active === 'archive' ? 'page' : undefined}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 6h16M4 12h16M4 18h10"></path>
-        </svg>
-      </a>
-      <a href="/changelog/" aria-label="站点日志" aria-current={active === 'changelog' ? 'page' : undefined}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"></path>
-        </svg>
-      </a>
-      <a href="/guestbook/" aria-label="留言板" aria-current={active === 'guestbook' ? 'page' : undefined}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 5h16v12H8l-4 4V5Z"></path>
-          <path d="M8 10h8M8 13h5"></path>
-        </svg>
-      </a>
-      <a href="/about/#contact" aria-label="联系方式">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 21l1.9-4.7A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4Z"></path>
-          <path d="M8.5 11h.01M12 11h.01M15.5 11h.01"></path>
-        </svg>
-      </a>
-      <a href="/about/" aria-label="关于" aria-current={active === 'about' ? 'page' : undefined}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="8" r="4"></circle>
-          <path d="M4 21a8 8 0 0 1 16 0"></path>
-        </svg>
-      </a>
-    </nav>
+    <!-- v3.0.0 旧移动端 Dock 已移除：统一由顶部胶囊导航承担 -->
+    <style is:inline>.mobile-dock{display:none !important}</style>
 
     <!-- 命令面板 -->
     <div class="cmdk" id="cmdk" hidden data-pagefind-ignore>
@@ -323,19 +295,51 @@ const cmdkData = {
         });
       })();
 
-      // ===== 主题切换 =====
+      // ===== v3.0.0 外观三档：浅色 / 深色 / 跟随系统 =====
       (function () {
+        var root = document.documentElement;
         var btn = document.getElementById('theme-btn');
-        if (!btn) return;
-        btn.addEventListener('click', function () {
-          var root = document.documentElement;
-          var next = root.dataset.theme === 'light' ? 'dark' : 'light';
-          root.dataset.theme = next;
-          root.dataset.fx = next === 'dark' ? root.dataset.fxBase || 'rain' : 'rain';
+        var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        var labels = { light: '浅色', dark: '深色', system: '跟随系统' };
+        function resolve(mode) {
+          if (mode === 'system') return mq && mq.matches ? 'dark' : 'light';
+          return mode === 'light' ? 'light' : 'dark';
+        }
+        function apply(mode, persist) {
+          if (mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = 'system';
+          var theme = resolve(mode);
+          root.dataset.themeMode = mode;
+          root.dataset.theme = theme;
+          root.dataset.fx = theme === 'dark' ? root.dataset.fxBase || 'rain' : 'rain';
           try {
-            localStorage.setItem('theme', next);
+            if (persist) localStorage.setItem('ds_theme_mode', mode);
+            localStorage.setItem('theme', theme);
           } catch (e) {}
-        });
+          if (btn) {
+            var text = '外观：' + labels[mode] + '，点击切换';
+            btn.setAttribute('aria-label', text);
+            btn.setAttribute('title', text + '（亮 / 暗 / 跟随系统）');
+          }
+          try { document.dispatchEvent(new CustomEvent('ds:theme-change', { detail: { mode: mode, theme: theme } })); } catch (e) {}
+        }
+        var current = root.dataset.themeMode || 'system';
+        apply(current, false);
+        if (btn) {
+          btn.addEventListener('click', function () {
+            var order = ['light', 'dark', 'system'];
+            var next = order[(order.indexOf(current) + 1) % order.length];
+            current = next;
+            apply(next, true);
+            if (window.showToast) window.showToast('外观：' + labels[next]);
+          });
+        }
+        if (mq) {
+          var onChange = function () {
+            if ((root.dataset.themeMode || 'system') === 'system') apply('system', false);
+          };
+          if (mq.addEventListener) mq.addEventListener('change', onChange);
+          else if (mq.addListener) mq.addListener(onChange);
+        }
       })();
 
       // ===== 移动端 Dock：滚过 Hero 再出现；下滑收起、上滑或停 650ms 再滑出；表单聚焦时让位 =====

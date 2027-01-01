@@ -1,49 +1,96 @@
 ---
-import { formatDate, readingTime, wordCount, tagHref, categoryHref, type Post } from '../lib/posts';
-import { isLogCategory } from '../lib/taxonomy';
+import { formatDate, wordCount, readingTime, categoryHref, tagHref } from '../lib/posts';
 
 interface Props {
-  posts: Post[];
+  posts: any[];
+  featuredFirst?: boolean;
+  pageSize?: number;
+  showPinned?: boolean;
+  variant?: 'list' | 'featured';
 }
-const { posts } = Astro.props;
+const { posts, featuredFirst = false, pageSize = 0, showPinned = true, variant = 'list' } = Astro.props;
+const cards = posts.map((p, i) => ({
+  post: p,
+  featured: variant === 'featured' || (featuredFirst && i === 0),
+}));
 ---
+<div class:list={['sk-post-list', { 'sk-post-list--paged': pageSize > 0 }]} data-sk-posts data-page-size={pageSize || undefined}>
+  {cards.map(({ post: p, featured }) => (
+    <article class:list={['sk-post', { 'sk-post--featured': featured, 'is-pinned': p.data.pinned }]} data-sk-post>
+      <a class="sk-post__cover" href={`/posts/${p.id}/`} tabindex="-1" aria-hidden="true">
+        <img src={p.data.cover || '/images/cover-framework.jpg'} alt="" width="1280" height="800" loading="lazy" decoding="async" />
+      </a>
+      <div class="sk-post__body">
+        <div class="sk-post__eyebrow">
+          {showPinned && p.data.pinned && <span class="sk-post__pin">置顶</span>}
+          <a class="sk-post__cat" href={categoryHref(p.data.category)}>{p.data.category}</a>
+          {p.data.tags.slice(0, 2).map((tag: string) => (
+            <a class="sk-post__tag" href={tagHref(tag)}>#{tag}</a>
+          ))}
+        </div>
+        <h3 class="sk-post__title"><a href={`/posts/${p.id}/`}>{p.data.title}</a></h3>
+        <p class="sk-post__desc">{p.data.description}</p>
+        <div class="sk-post__meta">
+          <time datetime={p.data.published.toISOString()}>{formatDate(p.data.published)}</time>
+          <span aria-hidden="true">·</span>
+          <span>{wordCount(p.body)} 字</span>
+          <span aria-hidden="true">·</span>
+          <span>约 {readingTime(p.body)} 分钟</span>
+        </div>
+      </div>
+    </article>
+  ))}
+  {pageSize > 0 && (
+    <nav class="sk-pager" data-sk-pager aria-label="文章分页"></nav>
+  )}
+</div>
 
-<ul class="post-list">
-  {posts.map((post) => {
-    const href = `/posts/${post.id}/`;
-    const cover = post.data.cover || '/images/cover-framework.jpg';
-    return (
-      <li data-reveal>
-        <article class="post-card">
-          <a class="post-cover" href={href} tabindex="-1" aria-hidden="true">
-            <img src={cover} alt="" loading="lazy" decoding="async" width="1200" height="675" />
-            {post.data.pinned && <span class="post-cover-badge">置顶</span>}
-            <span class="post-cover-date">{formatDate(post.data.published)}</span>
-            <span class="post-cover-go">阅读全文 →</span>
-          </a>
-          <div class="post-body">
-            <div class="post-meta">
-              <a class="post-cat" href={categoryHref(post.data.category)}>{post.data.category}</a>
-              {post.data.pinned && <span class="pin-chip">置顶</span>}
-              {isLogCategory(post.data.category) && <span class="type-badge" data-type={post.data.changeType}>{post.data.changeType}</span>}
-              {isLogCategory(post.data.category) && post.data.version && <span class="ver-badge mono">{post.data.version}</span>}
-              <span>{formatDate(post.data.published)}</span>
-              <span>·</span>
-              <span>{wordCount(post.body)} 字</span>
-              <span>·</span>
-              <span>{readingTime(post.body)} 分钟</span>
-            </div>
-            <h2 class="post-title"><a href={href}>{post.data.title}</a></h2>
-            <p class="post-excerpt">{post.data.description}</p>
-            <div class="post-foot">
-              <div class="post-tags">
-                {post.data.tags.map((tag) => <a class="tag" href={tagHref(tag)}>#{tag}</a>)}
-              </div>
-              <a class="read-more" href={href}>阅读全文 →</a>
-            </div>
-          </div>
-        </article>
-      </li>
-    );
-  })}
-</ul>
+{pageSize > 0 && (
+  <script is:inline>
+    (function () {
+      var lists = document.querySelectorAll('[data-sk-posts][data-page-size]');
+      lists.forEach(function (list) {
+        var size = parseInt(list.getAttribute('data-page-size') || '6', 10);
+        var items = Array.prototype.slice.call(list.querySelectorAll('[data-sk-post]'));
+        var pager = list.querySelector('[data-sk-pager]');
+        if (!pager || items.length <= size) { if (pager) pager.hidden = true; return; }
+        var pages = Math.ceil(items.length / size);
+        var cur = 1;
+        try {
+          var q = new URLSearchParams(location.search).get('page');
+          if (q && /^\d+$/.test(q)) cur = Math.min(pages, Math.max(1, parseInt(q, 10)));
+        } catch (e) {}
+        function render() {
+          items.forEach(function (el, i) {
+            var on = i >= (cur - 1) * size && i < cur * size;
+            el.hidden = !on;
+          });
+          var html = '';
+          html += '<button type="button" class="sk-pager__btn" data-page="' + (cur - 1) + '"' + (cur === 1 ? ' disabled' : '') + ' aria-label="上一页">← 上一页</button>';
+          for (var p = 1; p <= pages; p++) {
+            html += '<button type="button" class="sk-pager__btn' + (p === cur ? ' is-active' : '') + '" data-page="' + p + '"' + (p === cur ? ' aria-current="page"' : '') + '>' + p + '</button>';
+          }
+          html += '<button type="button" class="sk-pager__btn" data-page="' + (cur + 1) + '"' + (cur === pages ? ' disabled' : '') + ' aria-label="下一页">下一页 →</button>';
+          pager.innerHTML = html;
+          pager.hidden = false;
+        }
+        pager.addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-page]');
+          if (!btn || btn.disabled) return;
+          var next = parseInt(btn.getAttribute('data-page'), 10);
+          if (!next || next < 1 || next > pages || next === cur) return;
+          cur = next;
+          render();
+          var top = list.getBoundingClientRect().top + window.scrollY - 110;
+          window.scrollTo({ top: top, behavior: 'smooth' });
+          try {
+            var u = new URL(location.href);
+            if (cur === 1) u.searchParams.delete('page'); else u.searchParams.set('page', cur);
+            history.replaceState(null, '', u);
+          } catch (err) {}
+        });
+        render();
+      });
+    })();
+  </script>
+)}

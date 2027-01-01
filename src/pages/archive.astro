@@ -1,11 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import CompactList from '../components/CompactList.astro';
-import { getPublishedPosts, sortByDateDesc, countBy } from '../lib/posts';
+import PostList from '../components/PostList.astro';
+import { getPublishedPosts, sortByDateDesc, getFeedPosts, formatDate } from '../lib/posts';
+import { isLogCategory } from '../lib/taxonomy';
 
-// v2.9.3 归档紧凑化：一行一篇（日期 + 小缩略图 + 标题 + 分类 + 字数），按时间倒序（置顶不打乱时间线，只带徽标）
 const posts = sortByDateDesc(await getPublishedPosts());
-const cats = countBy(posts, (p) => [p.data.category]);
+const feedPosts = sortByDateDesc(getFeedPosts(posts));
+const logCount = posts.length - feedPosts.length;
 const byYear = new Map<number, typeof posts>();
 for (const post of posts) {
   const y = post.data.published.getUTCFullYear();
@@ -15,44 +16,48 @@ for (const post of posts) {
 const years = [...byYear.keys()].sort((a, b) => b - a);
 ---
 
-<BaseLayout title="文章归档" description="DoMyself 的全部文章，按年份归档。" active="archive">
-  <header class="page-hero">
-    <span class="page-kicker">DoMyself / 归档</span>
-    <h1 class="page-title"><span class="grad">文章归档</span></h1>
-    <p class="page-desc">共 <span data-arc-total>{posts.length}</span> 篇，按年份归档。<span class="pointer-only">按 <kbd>↑</kbd> <kbd>↓</kbd> 或 <kbd>J</kbd> <kbd>K</kbd> 移动，<kbd>Enter</kbd> 打开。</span><span class="touch-only">点一下就能看文章。</span></p>
-  </header>
-
-  <div class="narrow page-body">
-    <div class="panel archive-panel" data-reveal>
-      <div class="arc-bar">
-        <div class="arc-filters" role="group" aria-label="按分类筛选">
-          <button class="arc-filter is-active" type="button" data-arc-filter="all" aria-pressed="true">全部 <em>{posts.length}</em></button>
-          {cats.map((c) => (
-            <button class="arc-filter" type="button" data-arc-filter={c.name} aria-pressed="false">{c.name} <em>{c.count}</em></button>
-          ))}
-        </div>
-        <div class="arc-years" aria-label="按年份跳转">
-          {years.map((y) => (
-            <a class="arc-year mono" href={`#year-${y}`}>{y}</a>
-          ))}
-        </div>
+<BaseLayout title="全部文章" description="DoMyself 的全部文章与归档时间线。" active="archive">
+  <div class="sk-page sk-archive">
+    <header class="sk-pagehead">
+      <span class="sk-kicker">ARCHIVE</span>
+      <h1>全部文章</h1>
+      <p>共 <b>{feedPosts.length}</b> 篇文章 · <b>{logCount}</b> 篇站点日志。下方先按文章卡浏览，再按年份查完整时间线。</p>
+      <div class="sk-pagehead__links">
+        <a class="sk-btn sk-btn--primary" href="#all-articles">文章卡列表</a>
+        <a class="sk-btn sk-btn--ghost" href="#timeline">按年归档</a>
+        <a class="sk-btn sk-btn--ghost" href="/changelog/">只看站点日志</a>
       </div>
-      <p class="arc-count" data-arc-count>共 {posts.length} 篇 · <a href="/tags/" style="color: var(--accent); font-weight: 600;">按标签浏览 →</a></p>
+    </header>
 
-      {posts.length === 0 && <p class="empty">还没有文章，第一篇正在路上。</p>}
+    <section class="sk-section" id="all-articles" aria-labelledby="all-title">
+      <div class="sk-section__head">
+        <div><span class="sk-kicker">ARTICLES</span><h2 id="all-title">文章卡列表</h2></div>
+        <span class="sk-section__note">每页 6 篇 · 共 {feedPosts.length} 篇</span>
+      </div>
+      <PostList posts={feedPosts} pageSize={6} />
+    </section>
 
+    <section class="sk-section sk-timeline" id="timeline" aria-labelledby="timeline-title">
+      <div class="sk-section__head">
+        <div><span class="sk-kicker">TIMELINE</span><h2 id="timeline-title">按年归档</h2></div>
+        <span class="sk-section__note">文章与站点日志都在这条时间线上</span>
+      </div>
       {years.map((year) => (
-        <section class="arc-group" id={`year-${year}`} data-arc-group aria-label={`${year} 年`}>
-          <h2 class="year-heading"><span class="year-pill">{year}</span><span class="year-count">{byYear.get(year)!.length} 篇</span></h2>
-          <CompactList posts={byYear.get(year)!} />
-        </section>
+        <div class="sk-year" id={`year-${year}`}>
+          <h3 class="sk-year__head"><span class="mono">{year}</span><em>{byYear.get(year)!.length} 篇</em></h3>
+          <ul class="sk-year__list">
+            {byYear.get(year)!.map((p) => (
+              <li class:list={[{ 'is-log': isLogCategory(p.data.category) }]}>
+                <a href={`/posts/${p.id}/`}>
+                  <time datetime={p.data.published.toISOString()}>{formatDate(p.data.published)}</time>
+                  <span class="sk-year__title">{p.data.title}</span>
+                  <span class="sk-year__cat">{p.data.pinned ? '置顶 · ' : ''}{p.data.category}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       ))}
-    </div>
+    </section>
   </div>
 </BaseLayout>
-
-<script>
-  // 归档页：分类筛选 + J/K（↑↓）移动 + Enter 打开；当前行高亮
-  import { bindRowKeys } from '../scripts/compact-keys';
-  bindRowKeys();
-</script>

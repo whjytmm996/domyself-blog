@@ -135,104 +135,112 @@ const projects = [
     links: [],
   },
 ];
+const values: Record<string, string> = {
+  yuanxuan: '把 GitHub 开源应用做成一家能放心下载的手机商店。',
+  dibao: '只给自己用的记录系统：写一句，回看一张牌。',
+  opsquiz: '把故障判断练成可交付的能力。',
+  domyself: '一个安静记录代码、运维与生活的自留地。',
+  cs2: '网吧换机，一键找回自己的 CS2 配置。',
+};
+const total = projects.length;
 ---
 
-<BaseLayout title="作品集" description="DoMyself 的项目作品集：源选、底稿、网络运维刷题宝典、本博客与 CS2 环境管家。" active="projects">
-  <header class="page-hero">
-    <span class="page-kicker">DoMyself / 作品集</span>
-    <h1 class="page-title"><span class="grad">做出来的东西</span></h1>
-    <p class="page-desc">几个自己写、自己在用的项目。能公开的都给在线地址，页面里的截图是真实界面；没公开源码的会标明，不放示意图冒充实拍。</p>
-  </header>
+<BaseLayout title="项目作品" description="DoMyself 的项目作品集：源选、底稿、网络运维刷题宝典、DoMyself 与 CS2 环境管家。" active="projects">
+  <div class="sk-page sk-works">
+    <nav class="sk-workdots" aria-label="作品章节导航">
+      {projects.map((p, i) => (
+        <a href={`#${p.id}`} data-work-dot={p.id} aria-label={`${String(i + 1).padStart(2, '0')} ${p.name}`}>
+          <span class="sk-workdots__dot" aria-hidden="true"></span>
+          <span class="sk-workdots__label">{String(i + 1).padStart(2, '0')} {p.name}</span>
+        </a>
+      ))}
+    </nav>
 
-  <div class="pfx page-body">
     {projects.map((p, i) => (
-      <article class="pfx-card panel" id={p.id} data-reveal>
-        <div class="pfx-head">
-          <div class="pfx-title-row">
-            <span class="pfx-index mono">{String(i + 1).padStart(2, '0')}</span>
-            <div>
-              <h2 class="pfx-name">{p.name}</h2>
-              <p class="pfx-sub">{p.subtitle}</p>
+      <section class="sk-work" id={p.id} data-work-section aria-labelledby={`work-${p.id}`}>
+        <div class="sk-work__inner">
+          <header class="sk-work__head">
+            <div class="sk-work__top">
+              <span class="sk-work__no mono">{String(i + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}</span>
+              <span class="sk-work__status">{p.status}</span>
             </div>
-          </div>
-          <span class={`pfx-status is-${p.statusKind}`}>{p.status}</span>
-        </div>
-
-        <div class={`pfx-body${p.gif || p.cover ? '' : ' is-plain'}`}>
-          {p.gif || p.cover ? (
-            <div class="pfx-media">
-              {p.gif ? (
-                <a
-                  class="pfx-gif-link"
-                  href={p.gif}
-                  data-lightbox
-                  data-lightbox-group={p.id}
-                  data-caption={`${p.name} 界面演示（动图）`}
-                  aria-label={`放大查看：${p.name} 界面演示（动图）`}
-                >
-                  <img class="pfx-gif" src={p.gif} alt={`${p.name} 界面演示（多页轮播）`} loading="lazy" decoding="async" width="1000" height="625" />
+            {i === 0 && <p class="sk-work__page-note">WORKS · 做出来且在用的东西，截图都是真实界面</p>}
+            <h1 class="sk-work__name" id={`work-${p.id}`}>{p.name}</h1>
+            <p class="sk-work__value">{values[p.id]}</p>
+            <div class="sk-work__links">
+              {p.links.length > 0 ? p.links.map((l) => (
+                <a class="sk-btn sk-btn--primary" href={l.href} target={l.external ? '_blank' : undefined} rel={l.external ? 'noopener noreferrer' : undefined}>
+                  {l.label}{l.external ? ' ↗' : ' →'}
                 </a>
-              ) : (
-                <a
-                  class="pfx-gif-link"
-                  href={p.cover}
-                  data-lightbox
-                  data-lightbox-group={p.id}
-                  data-caption={`${p.name} 封面`}
-                  aria-label={`放大查看：${p.name} 封面`}
-                >
-                  <img class="pfx-gif" src={p.cover} alt={`${p.name} 封面`} loading="lazy" decoding="async" width="1280" height="800" />
-                </a>
+              )) : (
+                <span class="sk-work__private">私有开发中 · 暂不公开源码与界面</span>
               )}
-              {p.coverNote ? <p class="pfx-media-note">{p.coverNote}</p> : null}
+              {p.gif || p.cover ? (
+                <a class="sk-btn sk-btn--ghost" href={p.gif || p.cover} data-lightbox data-lightbox-group={p.id} data-caption={`${p.name} 真实界面`}>看大图 ↗</a>
+              ) : null}
             </div>
-          ) : null}
+          </header>
 
-          <div class="pfx-info">
-            <p class="pfx-lead">{p.lead}</p>
-            {p.gif || p.cover ? null : <p class="pfx-media-note">界面暂不公开 · 私有仓库</p>}
-            <ul class="pfx-points">
-              {p.points.map((pt) => <li>{pt}</li>)}
-            </ul>
-            <div class="pfx-stack">
-              {p.stack.map((s) => <span class="pfx-tag mono">{s}</span>)}
-            </div>
-            {p.links.length > 0 ? (
-              <div class="pfx-links">
-                {p.links.map((l) => (
-                  <a class="btn btn-primary btn-sm" href={l.href} target={l.external ? '_blank' : undefined} rel={l.external ? 'noopener noreferrer' : undefined}>
-                    {l.label}
-                    {l.external ? ' ↗' : ' →'}
-                  </a>
-                ))}
+          <div class="sk-work__stage">
+            {p.gif || p.cover ? (
+              <figure class="sk-work__figure">
+                <a href={p.gif || p.cover} data-lightbox data-lightbox-group={p.id} data-caption={`${p.name} · ${p.coverNote || '真实界面截图'}`} aria-label={`放大查看：${p.name} 界面截图`}>
+                  <img src={p.gif || p.cover} alt={`${p.name} 真实界面截图`} loading={i === 0 ? 'eager' : 'lazy'} decoding="async" width="1280" height="800" />
+                </a>
+                {p.coverNote && <figcaption>{p.coverNote}</figcaption>}
+              </figure>
+            ) : (
+              <div class="sk-work__noimg" role="img" aria-label={`${p.name} 界面暂不公开`}>
+                <span class="mono">{String(i + 1).padStart(2, '0')}</span>
+                <b>{p.name}</b>
+                <p>私有仓库开发中，界面暂不公开。<br />不放示意图冒充实拍。</p>
               </div>
-            ) : null}
+            )}
           </div>
-        </div>
 
-        {p.shots.length > 0 ? (
-          <div class="pfx-shots">
-            {p.shots.map((s) => (
-              <a
-                class="pfx-shot"
-                href={s.src}
-                data-lightbox
-                data-lightbox-group={p.id}
-                data-caption={s.alt}
-                aria-label={`查看大图：${s.alt}`}
-              >
-                <img src={s.src} alt={s.alt} loading="lazy" decoding="async" width="1280" height="800" />
-              </a>
-            ))}
-          </div>
-        ) : null}
-      </article>
+          <footer class="sk-work__foot">
+            <p class="sk-work__lead">{p.lead}</p>
+            <div class="sk-work__stack">
+              {p.stack.map((s) => <span class="mono">{s}</span>)}
+            </div>
+          </footer>
+        </div>
+        {i < total - 1 && (
+          <a class="sk-work__next" href={`#${projects[i + 1].id}`} aria-label={`下一个作品：${projects[i + 1].name}`}>
+            下一个作品 <span aria-hidden="true">↓</span>
+          </a>
+        )}
+      </section>
     ))}
 
-    <p class="pfx-foot">
-      想聊哪个项目，或者要一份更细的实现说明？
-      <a href="/about/#contact">去「关于 &amp; 联系方式」</a> 找 Telegram / 微信 / 邮箱。
-    </p>
+    <section class="sk-work__outro">
+      <span class="sk-kicker">END OF WORKS</span>
+      <h2>想聊哪个项目，或者要一份更细的实现说明？</h2>
+      <p>去留言板，或者从「关于」页找 Telegram / 微信 / 邮箱。</p>
+      <div class="sk-hero__actions">
+        <a class="sk-btn sk-btn--primary" href="/guestbook/">去留言板 →</a>
+        <a class="sk-btn sk-btn--ghost" href="/about/#contact">联系方式 →</a>
+      </div>
+    </section>
   </div>
   <Lightbox />
+  <script is:inline>
+    (function () {
+      var secs = Array.prototype.slice.call(document.querySelectorAll('[data-work-section]'));
+      var dots = Array.prototype.slice.call(document.querySelectorAll('[data-work-dot]'));
+      if (!secs.length || !dots.length) return;
+      function setActive(id) {
+        dots.forEach(function (d) { d.classList.toggle('is-active', d.getAttribute('data-work-dot') === id); });
+      }
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) {
+            if (en.isIntersecting) setActive(en.target.id);
+          });
+        }, { rootMargin: '-42% 0px -42% 0px', threshold: 0.01 });
+        secs.forEach(function (s) { io.observe(s); });
+      }
+      setActive(secs[0].id);
+    })();
+  </script>
 </BaseLayout>
