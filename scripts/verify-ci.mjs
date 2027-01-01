@@ -52,7 +52,9 @@ const home = read('index.html');
 check('home hero: 篇文章 + 篇站点日志', /<b>\d+<\/b>\s*篇文章/.test(home) && /<b>\d+<\/b>\s*篇站点日志/.test(home));
 check('home: no 含 N 条日志糊弄', !/含\s*\d+\s*条日志/.test(home));
 check('home: explore removed', !/class="explore-panel"/.test(home));
-check('home: 技术笔记 not empty', !/技术笔记<\/span>\s*<span[^>]*>\s*0 篇/.test(home) && /技术笔记[\s\S]{0,120}?[1-9]\d*\s*篇/.test(home));
+check('home: single category set', (home.match(/class="tax-cats"/g) || []).length === 1 && !/class="start-grid"/.test(home));
+const taxBlock = home.match(/<div class="tax-cats">[\s\S]*?<\/div>/)?.[0] || '';
+check('home: 技术笔记 not empty', /<span>技术笔记<\/span>\s*<em>[1-9]\d*<\/em>/.test(taxBlock));
 
 // 6. 文章页：上下篇不混日志 + 单独日志链接
 const vos = read('posts/vos-ai-helper/index.html');

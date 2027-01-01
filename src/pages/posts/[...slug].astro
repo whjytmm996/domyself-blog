@@ -58,7 +58,7 @@ const xShare = `https://twitter.com/intent/tweet?url=${encUrl}&text=${encTitle}`
 <BaseLayout title={post.data.title} description={post.data.description} image={post.data.cover}>
   <div class="article-progress" id="progress" aria-hidden="true"></div>
 
-  <div class="shell page-body" style="padding-top: 28px;">
+  <div class="article-shell shell page-body">
     <div class="layout">
       <article class="panel article-panel" data-pagefind-body>
         <!-- v2.9.2 标题区压缩：面包屑 → 分类徽标 + 标题 → 摘要 → 元信息 → 封面 → 正文 -->
@@ -117,7 +117,7 @@ const xShare = `https://twitter.com/intent/tweet?url=${encUrl}&text=${encTitle}`
           <div class="license-top">
             <img src={site.avatar || '/images/avatar-cyber.jpg'} alt="" width="38" height="38" loading="lazy" />
             <div>
-              <b>{post.data.title}</b>
+              <b>版权与分享</b>
               <span>
                 作者 {site.owner} · 发布于 {formatDate(post.data.published)} · 许可协议：<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>
               </span>

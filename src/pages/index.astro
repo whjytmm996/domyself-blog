@@ -2,7 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostList from '../components/PostList.astro';
 import Sidebar from '../components/Sidebar.astro';
-import { getPublishedPosts, formatDate, readingTime, getSiteStats, sortByDateDesc, getFeedPosts, getCategoryStats, categoryHref } from '../lib/posts';
+import { getPublishedPosts, formatDate, sortByDateDesc, getFeedPosts } from '../lib/posts';
 import { isLogCategory } from '../lib/taxonomy';
 import site from '../data/site.json';
 
@@ -10,19 +10,12 @@ const posts = await getPublishedPosts();
 // v2.5.0：首页门面去“日志仓库感”——主列表优先非日志文章，最新日志缩成一条窄带入口
 // v2.9.1：分区规则写死——精选 = 置顶文章；最新 = 非日志文章严格按时间倒序（不再因置顶提前混排）
 // v2.9.3：分类体系 5 类（技术笔记/项目作品/通信出海/生活随笔/站点日志），「从这里开始」只放前 4 个内容类
-const stats = getSiteStats(posts);
 const feedPosts = getFeedPosts(posts);
 const feedByDate = sortByDateDesc(feedPosts.length ? feedPosts : posts);
-// v2.9.4：精选（置顶）与「最近文章」不重复；「最近文章」只列非置顶
+// v2.10.0：精选（置顶）与「最近文章」不重复；统计口径统一收进页脚一处
 const featured = feedByDate.filter((p) => p.data.pinned);
 const latest = feedByDate.filter((p) => !p.data.pinned).slice(0, 6);
 const latestLogs = sortByDateDesc(posts.filter((p) => isLogCategory(p.data.category))).slice(0, 3);
-// v2.9.4：0 篇的分类不在首页「从这里开始」占格子（点进去是空页，等有内容再自动出现）
-const startCats = getCategoryStats(posts).filter((c) => !c.log && c.count > 0);
-const logCount = posts.length - feedPosts.length;
-const articleCount = feedPosts.length;
-const topPost = feedByDate[0] ?? posts[0];
-const lastUpdated = stats.lastUpdated ? formatDate(stats.lastUpdated) : '';
 const announcement = String((site as { announcement?: string }).announcement ?? '').trim();
 const status = String((site as { status?: string }).status ?? '').trim();
 const avatarSrc = site.avatar || '/images/avatar-cyber.jpg';
@@ -109,13 +102,6 @@ const hasHeroVideo = Boolean(
         <a class="hero-btn hero-btn--ghost" href="/about/">关于我</a>
       </div>
 
-      <p class="hero-stats">
-        <span><b>{articleCount}</b> 篇文章</span>
-        <span><b>{logCount}</b> 篇站点日志</span>
-        <span><b>{stats.categoryCount}</b> 个分类</span>
-        <span>{lastUpdated ? `更新于 ${lastUpdated}` : '刚刚开始'}</span>
-      </p>
-
       <!-- 联系方式：页面第一优先级 -->
       <div class="hero-contacts" aria-label="联系方式">
         <a class="contact-chip tg" href={`https://t.me/${site.telegram}`} target="_blank" rel="noopener noreferrer">
@@ -139,62 +125,40 @@ const hasHeroVideo = Boolean(
       </div>
       </div>
 
-      <aside class="hero-latest" aria-label="最新一篇">
-        <div class="hl-head">
-          <span class="hl-label">最新一篇</span>
-          <a class="hl-all" href="/archive/">全部</a>
-        </div>
-        {topPost ? (
-          <a class="hl-card" href={`/posts/${topPost.id}/`}>
-            <span class="hl-cover">
-              <img src={topPost.data.cover || '/images/cover-framework.jpg'} alt="" width="720" height="405" loading="eager" decoding="async" />
-            </span>
-            <span class="hl-body">
-              <span class="hl-cat">{topPost.data.category}</span>
-              <span class="hl-title">{topPost.data.title}</span>
-              <span class="hl-meta mono">{formatDate(topPost.data.published)} · {readingTime(topPost.body)} 分钟</span>
-            </span>
-          </a>
-        ) : (
-          <p class="hl-empty">第一篇正在路上。</p>
-        )}
-      </aside>
-    </div>
+      <div class="hero-foot">
+        <button class="intro-replay" type="button" data-intro-replay>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path></svg>
+          重看开场
+        </button>
 
-    <div class="hero-dock" aria-label="更多入口">
-        <a class="dock-item" href={`https://github.com/${site.github}`} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"></path></svg>
-          <span class="dock-tip">GitHub</span>
-        </a>
-        <a class="dock-item" href="/search/" aria-label="搜索">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-          <span class="dock-tip">搜索</span>
-        </a>
-        <a class="dock-item" href="/about/#contact" aria-label="联系方式">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 21l1.9-4.7A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4Z"></path></svg>
-          <span class="dock-tip">联系方式</span>
-        </a>
-        <a class="dock-item" href="/rss.xml" aria-label="RSS">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1.5" fill="currentColor" stroke="none"></circle></svg>
-          <span class="dock-tip">RSS</span>
-        </a>
-        {hasHeroVideo && (
-          <button class="dock-item hero-video-toggle" type="button" data-hero-video-toggle aria-label="动态壁纸开关" aria-pressed="false" hidden>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="3"></rect><path d="m17 10 4-2.5v9L17 14"></path></svg>
-            <span class="dock-tip">动态壁纸</span>
-          </button>
-        )}
+        <div class="hero-dock" aria-label="更多入口">
+          <a class="dock-item" href={`https://github.com/${site.github}`} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"></path></svg>
+            <span class="dock-tip">GitHub</span>
+          </a>
+          <a class="dock-item" href="/search/" aria-label="搜索">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+            <span class="dock-tip">搜索</span>
+          </a>
+          <a class="dock-item" href="/about/#contact" aria-label="联系方式">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 21l1.9-4.7A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4Z"></path></svg>
+            <span class="dock-tip">联系方式</span>
+          </a>
+          <a class="dock-item" href="/rss.xml" aria-label="RSS">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1.5" fill="currentColor" stroke="none"></circle></svg>
+            <span class="dock-tip">RSS</span>
+          </a>
+          {hasHeroVideo && (
+            <button class="dock-item hero-video-toggle" type="button" data-hero-video-toggle aria-label="动态壁纸开关" aria-pressed="false" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="3"></rect><path d="m17 10 4-2.5v9L17 14"></path></svg>
+              <span class="dock-tip">动态壁纸</span>
+            </button>
+          )}
+        </div>
       </div>
 
       <p class="hero-fx-hint"><span class="fx-dot" aria-hidden="true"></span><span class="pointer-only"><span data-fx-copy="rain">点一下雨夜会打雷，鼠标划过雨会跟着偏。</span><span data-fx-copy="star">点一下会亮起一簇星屑，鼠标划过星尘会跟着偏。</span></span><span class="touch-only"><span data-fx-copy="rain">点一下雨夜，会打一道雷。</span><span data-fx-copy="star">点一下，会亮起一簇星屑。</span></span></p>
-      <button class="intro-replay" type="button" data-intro-replay>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path></svg>
-        重看开场
-      </button>
-
-    <a class="scroll-hint" href="#home-main" aria-label="向下滚动">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-    </a>
+    </div>
   </section>
 
   <div class="home-main shell" id="home-main">
@@ -204,45 +168,6 @@ const hasHeroVideo = Boolean(
           <section class="panel announce announce--strip" data-reveal aria-label="站点公告">
             <span class="announce-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1Z"></path><path d="M16.5 8.5a5 5 0 0 1 0 7"></path><path d="M19 6a8.5 8.5 0 0 1 0 12"></path></svg></span>
             <p class="announce-strip-text">{announcement}</p>
-          </section>
-        )}
-
-        <!-- v2.9.3：分类升格为导览入口（P1-5）——只放内容类分类，站点日志不进这里 -->
-        <section class="panel start-panel" aria-labelledby="start-title" data-reveal>
-          <div class="sec-head">
-            <div class="sec-head-left">
-              <span class="sec-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="M8 15V9"></path><path d="M12 15V6"></path><path d="M16 15v-4"></path></svg>
-              </span>
-              <h2 class="sec-title" id="start-title">从这里开始</h2>
-            </div>
-            <a class="sec-link" href="/categories/">全部分类</a>
-          </div>
-          <div class="start-grid">
-            {startCats.map((c) => (
-              <a class="start-tile" href={categoryHref(c.name)}>
-                <span class="start-tile-head">
-                  <b>{c.name}</b>
-                  <span class="start-tile-count mono">{c.count} 篇</span>
-                </span>
-                <span class="start-tile-desc">{c.desc}</span>
-              </a>
-            ))}
-          </div>
-        </section>
-
-        {featured.length > 0 && (
-          <section class="panel featured-panel" aria-labelledby="featured-title" data-reveal>
-            <div class="sec-head">
-              <div class="sec-head-left">
-                <span class="sec-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z"></path></svg>
-                </span>
-                <h2 class="sec-title" id="featured-title">精选</h2>
-              </div>
-              <span class="sec-note">置顶与代表作</span>
-            </div>
-            <PostList posts={featured} />
           </section>
         )}
 
@@ -281,7 +206,22 @@ const hasHeroVideo = Boolean(
             </div>
           )}
         </section>
-</div>
+
+        {featured.length > 0 && (
+          <section class="panel featured-panel" aria-labelledby="featured-title" data-reveal>
+            <div class="sec-head">
+              <div class="sec-head-left">
+                <span class="sec-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z"></path></svg>
+                </span>
+                <h2 class="sec-title" id="featured-title">精选</h2>
+              </div>
+              <span class="sec-note">置顶与代表作</span>
+            </div>
+            <PostList posts={featured} />
+          </section>
+        )}
+      </div>
 
       <Sidebar hideContact />
     </div>
