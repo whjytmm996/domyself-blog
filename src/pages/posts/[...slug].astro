@@ -4,6 +4,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Sidebar from '../../components/Sidebar.astro';
 import Comments from '../../components/Comments.astro';
 import site from '../../data/site.json';
+import { isLogCategory } from '../../lib/taxonomy';
 import {
   getPublishedPosts,
   getRelatedPosts,
@@ -17,22 +18,24 @@ import {
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
-  // v2.9.2：上一篇/下一篇按发布时间排（不受置顶影响，避免置顶文插到时间线最前面）
-  const dated = sortByDateDesc(posts);
+  // v2.9.9：上一篇/下一篇只在同类里跳——文章归文章、站点日志归日志，互不串台
+  const datedArticles = sortByDateDesc(posts.filter((p) => !isLogCategory(p.data.category)));
+  const datedLogs = sortByDateDesc(posts.filter((p) => isLogCategory(p.data.category)));
   return posts.map((post) => {
-    const i = dated.findIndex((p) => p.id === post.id);
+    const isLog = isLogCategory(post.data.category);
+    const list = isLog ? datedLogs : datedArticles;
+    const i = list.findIndex((p) => p.id === post.id);
     return {
       params: { slug: post.id },
       props: {
         post,
-        newer: i > 0 ? dated[i - 1] : undefined,
-        older: i < dated.length - 1 ? dated[i + 1] : undefined,
+        newer: i > 0 ? list[i - 1] : undefined,
+        older: i < list.length - 1 ? list[i + 1] : undefined,
         related: getRelatedPosts(post, posts, 3),
       },
     };
   });
 }
-
 const { post, newer, older, related } = Astro.props;
 const { Content, headings } = await render(post);
 const toc = headings
@@ -170,6 +173,7 @@ const xShare = `https://twitter.com/intent/tweet?url=${encUrl}&text=${encTitle}`
               </a>
             )}
           </nav>
+      <p class="post-nav-loglink"><a href="/changelog/">改版记录都在站点日志 →</a></p>
 
         {related.length > 0 && (
           <section class="related" aria-label="相关推荐" data-pagefind-ignore>

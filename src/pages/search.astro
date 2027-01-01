@@ -1,5 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { getPublishedPosts, getFeedPosts, sortByDateDesc, formatDate } from '../lib/posts';
+const recents = sortByDateDesc(getFeedPosts(await getPublishedPosts())).slice(0, 3);
 ---
 
 <BaseLayout title="搜索" description="DoMyself 站内全文搜索：中文整词匹配，按时间倒序，也能随时按 Ctrl + K 唤起命令面板。">
@@ -20,6 +22,19 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <p class="sp-meta mono" id="sp-meta" aria-live="polite">搜不到就是真没有，不会硬凑结果。</p>
       </div>
       <ul class="sp-results" id="sp-results"></ul>
+      <div class="sp-rec" id="sp-rec" hidden>
+        <h2 class="sp-rec-title" id="sp-rec-title">推荐阅读 · 与搜索词无关</h2>
+        <ul class="sp-rec-list">
+          {recents.map((p) => (
+            <li>
+              <a class="sp-rec-link" href={`/posts/${p.id}/`}>
+                <span class="sp-rec-t">{p.data.title}</span>
+                <span class="sp-rec-m mono">{p.data.category} · {formatDate(p.data.published)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   </div>
 </BaseLayout>
@@ -32,6 +47,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   const clearBtn = document.getElementById('sp-clear') as HTMLButtonElement | null;
   const meta = document.getElementById('sp-meta');
   const list = document.getElementById('sp-results');
+const recEl = document.getElementById('sp-rec');
   let seq = 0;
 
   function setMeta(text: string) {
@@ -44,6 +60,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     if (clearBtn) clearBtn.hidden = !q;
     if (!q) {
       if (list) list.innerHTML = '';
+      if (recEl) recEl.hidden = true;
       setMeta('搜不到就是真没有，不会硬凑结果。');
       return;
     }
@@ -52,6 +69,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     if (mySeq !== seq || !list) return;
     if (!docs) {
       list.innerHTML = '';
+      if (recEl) recEl.hidden = true;
       setMeta('搜索索引没加载出来，刷新一下再试。');
       return;
     }
@@ -59,9 +77,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     const hits = searchDocs(docs, q, 30);
     if (!hits.length) {
       list.innerHTML = '';
-      setMeta(`没有找到和「${q}」相关的文章。换个短一点的词，或去归档翻翻。`);
+      if (recEl) recEl.hidden = false;
+      setMeta(`找到 0 篇 · 没有和「${q}」相关的内容，换个短一点的词，或者看看下面的推荐。`);
       return;
     }
+    if (recEl) recEl.hidden = true;
     setMeta(`找到 ${hits.length} 篇 · 按发布时间从新到旧`);
     list.innerHTML = hits
       .map(

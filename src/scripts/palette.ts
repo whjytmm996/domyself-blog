@@ -3,7 +3,7 @@
 import site from '../data/site.json';
 import { loadSearchIndex, searchDocs, escapeHtml } from './search-core';
 
-type Cmd = { label: string; hint: string; href?: string; action?: () => void; excerpt?: string };
+type Cmd = { label: string; hint: string; href?: string; action?: () => void; excerpt?: string; recommend?: boolean };
 
 type SearchData = {
   recent: { t: string; u: string; c: string; d: string }[];
@@ -34,6 +34,7 @@ if (overlay && input && listEl) {
   let active = 0;
   let seq = 0;
   let loading = false;
+  let recommendMode = false; // v2.9.9：没结果时兜底推荐不计入命中数
 
   const searchData = readSearchData();
   const recentItems: Cmd[] = searchData.recent.map((r) => ({ label: r.t, hint: `${r.c} · ${r.d}`, href: r.u }));
@@ -81,7 +82,7 @@ if (overlay && input && listEl) {
   function render() {
     // v2.9.4：无障碍播报结果数量（读屏能听到搜到了几条）
     if (statusEl) {
-      statusEl.textContent = loading ? '搜索中' : items.length ? `找到 ${items.length} 条结果` : '无匹配结果';
+      statusEl.textContent = loading ? '搜索中' : recommendMode ? '0 条结果 · 下面是推荐' : items.length ? `找到 ${items.length} 条结果` : '0 条结果';
     }
     if (!items.length) {
       listEl!.innerHTML = loading
@@ -89,7 +90,8 @@ if (overlay && input && listEl) {
         : '<li class="cmdk-empty mono">// 无匹配结果</li>';
       return;
     }
-    listEl!.innerHTML = items
+    const head = recommendMode ? '<li class="cmdk-sep mono" role="presentation">推荐 · 与搜索词无关</li>' : '';
+    listEl!.innerHTML = head + items
       .map(
         (it, i) =>
           `<li class="cmdk-item${i === active ? ' is-active' : ''}" role="option" aria-selected="${i === active}" data-i="${i}">
@@ -110,12 +112,10 @@ if (overlay && input && listEl) {
     else if (it.href) window.location.href = it.href;
   }
 
-  function fallbackItems(q: string): Cmd[] {
-    const shortQ = q.length > 16 ? q.slice(0, 16) + '…' : q;
-    return [
-      { label: `没找到「${shortQ}」相关文章`, hint: '去归档看看 →', href: '/archive/' },
-      { label: '按标签找找', hint: '全部标签 →', href: '/tags/' },
-    ];
+  function fallbackItems(): Cmd[] {
+    // v2.9.9：没搜到只给「推荐」，recommend 标记不被计入结果数
+    const picks = recentItems.slice(0, 3).map((it) => ({ ...it, recommend: true }));
+    return [...picks, { label: '去归档翻翻全部文章', hint: '/archive/', href: '/archive/', recommend: true }];
   }
 
   async function update(query: string) {
@@ -124,6 +124,7 @@ if (overlay && input && listEl) {
     active = 0;
     loading = false;
     if (!q) {
+    recommendMode = false;
       items = defaultItems.length ? defaultItems : commands;
       render();
       listEl!.scrollTop = 0;
@@ -158,7 +159,8 @@ if (overlay && input && listEl) {
       excerpt: h.excerptHtml,
     }));
     items = [...cmdHits, ...hits];
-    if (!items.length) items = fallbackItems(q);
+    recommendMode = items.length === 0;
+    if (recommendMode) items = fallbackItems();
     render();
   }
 

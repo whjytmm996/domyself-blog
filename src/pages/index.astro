@@ -20,6 +20,7 @@ const latestLogs = sortByDateDesc(posts.filter((p) => isLogCategory(p.data.categ
 // v2.9.4：0 篇的分类不在首页「从这里开始」占格子（点进去是空页，等有内容再自动出现）
 const startCats = getCategoryStats(posts).filter((c) => !c.log && c.count > 0);
 const logCount = posts.length - feedPosts.length;
+const articleCount = feedPosts.length;
 const topPost = feedByDate[0] ?? posts[0];
 const lastUpdated = stats.lastUpdated ? formatDate(stats.lastUpdated) : '';
 const announcement = String((site as { announcement?: string }).announcement ?? '').trim();
@@ -109,7 +110,8 @@ const hasHeroVideo = Boolean(
       </div>
 
       <p class="hero-stats">
-        <span><b>{stats.postCount}</b> 篇<span class="hero-stats-note">含 {logCount} 条日志</span></span>
+        <span><b>{articleCount}</b> 篇文章</span>
+        <span><b>{logCount}</b> 篇站点日志</span>
         <span><b>{stats.categoryCount}</b> 个分类</span>
         <span>{lastUpdated ? `更新于 ${lastUpdated}` : '刚刚开始'}</span>
       </p>
@@ -279,57 +281,9 @@ const hasHeroVideo = Boolean(
             </div>
           )}
         </section>
+</div>
 
-        <section aria-labelledby="explore-title" data-reveal>
-          <div class="sec-head">
-            <div class="sec-head-left">
-              <span class="sec-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"></path></svg>
-              </span>
-              <h2 class="sec-title" id="explore-title">逛逛小站</h2>
-            </div>
-          </div>
-          <div class="explore-grid">
-            <a class="explore-tile" href="/projects/">
-              <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg></i>
-              <b>作品集</b>
-              <span>项目截图 + 动图演示</span>
-            </a>
-            <a class="explore-tile" href="/archive/">
-              <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg></i>
-              <b>文章归档</b>
-              <span>按年份浏览全部文章</span>
-            </a>
-            <a class="explore-tile" href="/changelog/">
-              <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"></path></svg></i>
-              <b>站点日志</b>
-              <span>改版与修复 · 按时间 / 类型</span>
-            </a>
-            <a class="explore-tile" href="/tags/">
-              <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle></svg></i>
-              <b>标签分类</b>
-              <span>按主题聚合内容</span>
-            </a>
-            <a class="explore-tile" href="/guestbook/">
-              <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v12H8l-4 4V5Z"></path><path d="M8 10h8M8 13h5"></path></svg></i>
-              <b>留言板</b>
-              <span>留下你的脚印</span>
-            </a>
-            <a class="explore-tile" href="/search/">
-              <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></i>
-              <b>全站搜索</b>
-              <span>Ctrl / ⌘ + K 随时唤起</span>
-            </a>
-            <a class="explore-tile" href="/about/#contact">
-              <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 21l1.9-4.7A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4Z"></path></svg></i>
-              <b>联系我</b>
-              <span>TG / 微信 / 邮箱</span>
-            </a>
-          </div>
-        </section>
-      </div>
-
-      <Sidebar />
+      <Sidebar hideContact />
     </div>
   </div>
 </BaseLayout>

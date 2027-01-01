@@ -122,7 +122,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 }
 
 .hero-name {
-  font-size: clamp(56px, 8vw, 112px);
+  font-size: clamp(46px, 6.2vw, 88px);
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 0.98;
@@ -403,7 +403,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 
 /* ---------- 4. 首页 Hero：单栏刊头 + 底部「封面文章」横条 ---------- */
 .hero {
-  padding: clamp(104px, 12vh, 136px) 40px clamp(56px, 7vh, 84px);
+  padding: clamp(48px, 5.5vh, 60px) 40px clamp(22px, 2.6vh, 30px);
 }
 
 .hero::before {
@@ -577,7 +577,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
   inset: auto !important;
   width: 100% !important;
   max-width: none !important;
-  margin: 52px 0 0;
+  margin: 34px 0 0;
   transform: none !important;
   padding-top: 16px;
   border-top: 1px solid var(--line);
@@ -1721,4 +1721,112 @@ h1, h2, h3, h4 { text-wrap: balance; }
   .hero-contacts { gap: 0 22px; }
 
   .hero-btn { height: 44px; }
+}
+
+/* ==========================================================================
+   v2.9.9：浅色对比度加底 / 搜索推荐区 / 日志链接 / 首页紧凑 Hero
+   ========================================================================== */
+
+/* 浅色：文字变深一档，壁纸压淡，Hero 蒙层更实，正文区垫纸底 */
+[data-theme='light'] {
+  --muted: #5c584e;
+  --ink-2: #2f2c26;
+}
+[data-theme='light'] .bg-image {
+  filter: saturate(0.6) brightness(1.14) contrast(0.86);
+  opacity: 0.5;
+}
+[data-theme='light'] .hero::before {
+  background: linear-gradient(180deg, rgba(246, 242, 233, 0.95) 0%, rgba(246, 242, 233, 0.86) 52%, rgba(246, 242, 233, 0.97) 100%);
+}
+[data-theme='light'] .shell,
+[data-theme='light'] .site-footer {
+  background: var(--bg);
+}
+
+/* Hero 紧凑：首屏比例 < 85% */
+.hero-top { margin-bottom: 10px; }
+.hero-sign { margin-top: 10px; padding-top: 10px; }
+.hero-now { margin-top: 10px; }
+.hero-cta { margin-top: 12px; }
+.hero-stats { margin-top: 12px; padding-top: 10px; }
+.hero-contacts { margin-top: 6px; }
+.hero-latest { margin-top: 16px; padding-top: 10px; }
+.hero-dock { margin-top: 10px; padding-top: 8px; }
+.hl-cover { max-width: 260px; justify-self: end; }
+.hl-title { font-size: clamp(20px, 1.9vw, 28px); line-height: 1.28; }
+.hl-head { margin-bottom: 6px; }
+
+/* 文章页：相邻文章后的站点日志链接 */
+.post-nav-loglink {
+  margin: 14px 0 0;
+  font-size: 13px;
+  text-align: right;
+}
+.post-nav-loglink a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--muted);
+  border-bottom: 1px solid transparent;
+}
+.post-nav-loglink a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* 命令面板：推荐分隔行 */
+.cmdk-sep {
+  padding: 10px 14px 6px;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  list-style: none;
+  border-top: 1px dashed var(--line);
+  margin-top: 4px;
+}
+
+/* 搜索页：无结果时的独立推荐区 */
+.sp-rec {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.sp-rec[hidden] { display: none; }
+.sp-rec-title {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 10px;
+}
+.sp-rec-list { list-style: none; margin: 0; padding: 0; }
+.sp-rec-link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+.sp-rec-link:hover .sp-rec-t { color: var(--accent); }
+.sp-rec-t { font-size: 15.5px; font-weight: 550; line-height: 1.5; }
+.sp-rec-m { font-size: 11.5px; color: var(--muted); letter-spacing: 0.04em; }
+
+@media (max-width: 760px) {
+  .hero { padding: 40px 20px 18px; }
+  .hero-name { font-size: clamp(40px, 11vw, 56px); }
+  .hero-top { margin-bottom: 8px; }
+  .hero-sign { margin-top: 8px; padding-top: 8px; }
+  .hero-cta { margin-top: 10px; }
+  .hero-stats { margin-top: 10px; }
+  .hero-contacts { margin-top: 4px; }
+  .hero-dock { margin-top: 8px; }
+  .hl-cover { max-width: none; }
+  .post-nav-loglink { text-align: left; }
+  .sp-rec-link { min-height: 44px; justify-content: center; }
+}
+
+/* 移动端触控：导航链接、页脚链接与回顶按钮补足 44×44 */
+@media (pointer: coarse) {
+  .nav-link { min-width: 44px; justify-content: center; }
+  .footer-meta a { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .to-top, button.to-top { width: 44px !important; height: 44px !important; min-width: 44px; }
 }
